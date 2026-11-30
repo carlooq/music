@@ -192,10 +192,23 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .flight-cover button {background:#16424c;color:#fff4d8;border-color:#a6cec5}
 
 .puzzle-tools {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0;color:#ffe1a3;font-size:14px}
-.puzzle-stage {width:100%;aspect-ratio:1;border:2px solid #ba9561;border-radius:8px;overflow:hidden;background:#142833}
-.puzzle-board {display:grid;grid-template:repeat(5,1fr)/repeat(5,1fr);height:100%}
-.puzzle-board button {min-width:0;padding:0;border:0;border-radius:0;background-size:500% 500%;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px #0e162a88;touch-action:manipulation}
-.puzzle-board button[aria-pressed=true],.puzzle-board button:focus-visible {position:relative;outline:3px solid #fff0a5;outline-offset:-4px;box-shadow:inset 0 0 0 5px #473611;z-index:1}
-.puzzle-picture {width:100%;height:100%;display:block;object-fit:fill}
 .shop-puzzle [hidden] {display:none}
 .puzzle-replay {margin-top:10px}
+
+.detail.with-game:has(.shop-puzzle){width:min(720px,96vw)}
+.jigsaw-table{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;align-items:start}
+.jigsaw-mat,.jigsaw-rack{border:2px solid #977b53;border-radius:8px;background:#23383d}
+.jigsaw-mat{aspect-ratio:1;overflow:hidden}
+.jigsaw-mat svg,.jigsaw-mat img,.jigsaw-pieces svg{display:block;width:100%;height:100%}
+.jigsaw-mat path{fill:#243c40;stroke:#71817c;stroke-width:1.6;cursor:pointer}
+.jigsaw-mat path:focus-visible{stroke:#ffe09e;stroke-width:4}
+.jigsaw-mat path.fitted{stroke:#17252288;stroke-width:.7;cursor:default}
+.jigsaw-rack{background:#172a2c;padding:6px}
+.jigsaw-pieces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.jigsaw-pieces button{padding:0;aspect-ratio:1;border:1px solid #50615a;border-radius:6px;background:#243530;touch-action:none;user-select:none;position:relative}
+.jigsaw-pieces button[aria-pressed=true]{outline:2px solid #ffdb8d}
+.jigsaw-pieces .dragging{z-index:5;transform:translate(var(--dx),var(--dy));background:transparent;outline:0;border-color:transparent;cursor:grabbing}
+.jigsaw-pages{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.jigsaw-pages button{padding:4px 12px}
+.shop-puzzle [hidden]{display:none}
+@media(max-width:580px){.jigsaw-table{grid-template-columns:1fr}.jigsaw-pieces{grid-template-columns:repeat(6,minmax(0,1fr))}.jigsaw-pieces button{min-width:0}.jigsaw-mat{width:min(100%,52dvh);justify-self:center}}
