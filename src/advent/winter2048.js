@@ -3,6 +3,7 @@ import {currentPlayer, saveTiles, watchTiles} from "./scores.js";
 const directions=["left","up","down","right"];
 function slide(board,dir){
   const next=board.slice();
+  const joins=[];
   let gain=0;
   for(let line=0;line<4;line++){
     const indices=Array.from({length:4},(_,i)=>{
@@ -12,12 +13,12 @@ function slide(board,dir){
     const values=indices.map(i=>board[i]).filter(Boolean), merged=[];
     for(let i=0;i<values.length;i++){
       let v=values[i];
-      if(v===values[i+1]){v*=2;i++;gain+=v;}
+      if(v===values[i+1]){joins.push(indices[merged.length]);v*=2;i++;gain+=v;}
       merged.push(v);
     }
     indices.forEach((slot,i)=>{next[slot]=merged[i]||0;});
   }
-  return {next,gain,changed:next.some((v,i)=>v!==board[i])};
+  return {next,gain,joins,changed:next.some((v,i)=>v!==board[i])};
 }
 function spawn(board){
   const empty=board.map((v,i)=>v?-1:i).filter(i=>i>=0);
@@ -33,10 +34,14 @@ export function mount2048(host,test){
   const get=s=>host.querySelector(s), grid=get(".tiles-grid"), msg=get(".tiles-msg"), finish=get(".tiles-finish"), retry=get(".tiles-retry");
   const cells=Array.from({length:16},()=>{const el=document.createElement("span");grid.append(el);return el;});
   let board,score,uid,ended,saving,disposed=false,pointer=null;
-  function paint(fresh){
+  function paint(fresh,joins=[]){
     cells.forEach((c,i)=>{
       const v=board[i];c.textContent=v||"";c.dataset.level=v?Math.min(11,Math.log2(v)):0;
       c.classList.toggle("new-tile",i===fresh);
+      c.setAttribute("aria-label",v ? String(v) : "Puste pole");
+      if(joins.includes(i) && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+        c.animate([{transform:"scale(.90)"},{transform:"scale(1.05)",filter:"brightness(1.35)"},{transform:"scale(1)"}],{duration:280});
+      }
     });
     get(".tiles-score").textContent="Punkty: "+score;
   }
@@ -58,10 +63,10 @@ export function mount2048(host,test){
   }
   function move(dir){
     if(ended)return;
-    const {next,gain,changed}=slide(board,dir);
+    const {next,gain,joins,changed}=slide(board,dir);
     if(!changed)return;
     const won=!board.includes(2048)&&next.includes(2048)&&Math.max(...board)<2048;
-    board=next;score+=gain;paint(spawn(board));finish.disabled=score===0;
+    board=next;score+=gain;paint(spawn(board),joins);finish.disabled=score===0;
     if(won)msg.textContent="Masz 2048! Możesz grać dalej.";
     if(!directions.some(d=>slide(board,d).changed))end();
   }
