@@ -264,3 +264,7 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .tiles-grid span[data-level="11"]{color:#442714;text-shadow:none;outline:2px solid #fff2ae;outline-offset:-3px}
 .tiles-arrows{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.tiles-arrows button{font-size:20px;touch-action:manipulation}.tiles-score{margin:8px 0;color:#ffdd91;font-weight:bold}
 @media(prefers-reduced-motion:no-preference){.new-tile{animation:tiles-appear .15s ease-out}@keyframes tiles-appear{from{transform:scale(.75)}to{transform:scale(1)}}}
+
+.ninja canvas{display:block;width:min(100%,55dvh);height:auto;margin:auto;touch-action:none;user-select:none;border:2px solid #c29457;border-radius:12px}
+.ninja-hud{display:flex;justify-content:space-between;color:#ffdfa2;margin:8px 0;font-variant-numeric:tabular-nums}
+.ninja .ninja-start,.ninja .ninja-retry{margin:8px 0}

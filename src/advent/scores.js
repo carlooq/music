@@ -43,3 +43,7 @@ export const saveJump = (uid,halfMeters,test) => saveBest(uid,halfMeters,jumpFie
 const tilesField = test => test ? "advent2026Test2048" : "advent2026Live2048";
 export const watchTiles = (test,onRows,onError) => watchBest(tilesField(test),"desc",onRows,onError);
 export const saveTiles = (uid,points,test) => saveBest(uid,points,tilesField(test),(a,b)=>a>b);
+
+const ninjaField = test => test ? "advent2026TestNinja" : "advent2026LiveNinja";
+export const watchNinja = (test,rows,error) => watchBest(ninjaField(test),"desc",rows,error);
+export const saveNinja = (uid,points,test) => saveBest(uid,points,ninjaField(test),(a,b)=>a>b);
