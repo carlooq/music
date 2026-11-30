@@ -182,3 +182,11 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .tree-editor .motif-choices button { display:grid; place-items:center; background:#12292d; padding:5px; border-radius:10px; height:44px; }
 .motif-choices .bauble { width:30px; }
 .tree-editor fieldset button[aria-pressed=true] { outline:2px solid #ffe6a4; outline-offset:2px; }
+
+.flight-frame {position:relative;overflow:hidden;border:1px solid #90abaf;border-radius:12px;width:min(100%,390px,58dvh);margin:12px auto 0;background:#17283f}
+.flight-frame canvas {display:block;width:100%;height:auto;touch-action:none}
+.flight-counter {position:absolute;top:10px;left:10px;color:#ffe8a6;background:#102338db;padding:4px 10px;border-radius:20px;pointer-events:none}
+.flight-cover {position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;text-align:center;padding:24px;background:#06152399}
+.flight-cover[hidden]{display:none}
+.flight-cover p {color:#fff3d4;font-weight:700;text-shadow:0 2px 6px #031022}
+.flight-cover button {background:#16424c;color:#fff4d8;border-color:#a6cec5}

@@ -1,3 +1,4 @@
+import { mountFlight } from "./flight.js";
 import { mountTree } from "./tree.jsx";
 import { mountPairs } from "./pairs.js";
 const clock = new Intl.DateTimeFormat("en-CA", {timeZone:"Europe/Warsaw", year:"numeric", month:"2-digit", day:"2-digit"});
@@ -41,9 +42,12 @@ export function mountCalendar(root, {css,art,logo,preview=false,adminPreview=fal
     opening = button;
     function showDay() {
       if (!sheet.open) return;
-      get(".detail h2").textContent = day === 3 ? "Świąteczne pary" : day === 4 ? "Wspólna choinka" : day + " grudnia";
-      get(".day-message").hidden = day === 3 || day === 4;
-      if (day === 3) {
+      get(".detail h2").textContent = day === 2 ? "Flappy Mikołaj" : day === 3 ? "Świąteczne pary" : day === 4 ? "Wspólna choinka" : day + " grudnia";
+      get(".day-message").hidden = day >= 2 && day <= 4;
+      if (day === 2) {
+        detail.classList.add("with-game");
+        disposeGame = mountFlight(get(".day-game"));
+      } else if (day === 3) {
         detail.classList.add("with-game");
         disposeGame = mountPairs(get(".day-game"));
       } else if (day === 4) {

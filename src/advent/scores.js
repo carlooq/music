@@ -4,22 +4,30 @@ import { auth, db } from "../firebase-config.js";
 const field = "advent2026PairsBestMoves";
 export const currentPlayer = () => auth.currentUser?.uid;
 
-export function watchScores(onRows, onError) {
-  const top = query(collection(db, "userStats"), orderBy(field, "asc"), limit(20));
+function watchBest(key, direction, onRows, onError) {
+  const top = query(collection(db, "userStats"), orderBy(key, direction), limit(20));
   return onSnapshot(top, snap => onRows(snap.docs.map(row => ({
-    name: row.get("username") || "Gracz", moves: row.get(field), uid: row.id
+    name: row.get("username") || "Gracz", score: row.get(key), uid: row.id
   }))), onError);
 }
 
-export async function saveScore(uid, moves) {
+async function saveBest(uid, score, key, better) {
   if (!uid || currentPlayer() !== uid) throw new Error("account changed");
   const ref = doc(db, "userStats", uid);
   return runTransaction(db, async tx => {
     const snap = await tx.get(ref);
-    const previous = snap.get(field);
-    if (Number.isInteger(previous) && previous <= moves) return previous;
+    const previous = snap.get(key);
+    if (Number.isInteger(previous) && !better(score, previous)) return previous;
     if (!snap.exists()) throw new Error("missing player profile");
-    tx.update(ref, { [field]: moves });
-    return moves;
+    tx.update(ref, { [key]: score });
+    return score;
   });
 }
+
+export function watchScores(onRows, onError) {
+  return watchBest(field, "asc", rows => onRows(rows.map(r => ({...r, moves:r.score}))), onError);
+}
+export const saveScore = (uid, moves) => saveBest(uid, moves, field, (a,b) => a < b);
+const flight = "advent2026SantaBest";
+export const watchFlights = (onRows, onError) => watchBest(flight, "desc", onRows, onError);
+export const saveFlight = (uid, points) => saveBest(uid, points, flight, (a,b) => a > b);
