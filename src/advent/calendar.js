@@ -1,3 +1,4 @@
+import { auth } from "../firebase-config.js";
 import { mountLetter } from "./letter.js";
 import { mountPuzzle } from "./puzzle.js";
 import { mountTower } from "./tower.js";
@@ -30,6 +31,12 @@ export function mountCalendar(root, {css,art,logo,preview=false,onOpen=()=>{},ge
     disposeGame?.();
     disposeGame = undefined;
     detail.classList.remove("with-game");
+  }
+  const visited = new Set();
+  const viewerKey = () => "hitsteriada:advent:2026:" + (auth.currentUser?.uid || "guest") + ":";
+  function wasOpened(key) {
+    if (visited.has(key)) return true;
+    try { return localStorage.getItem(key) === "1"; } catch { return false; }
   }
   let opening = null;
   let revealTimer;
@@ -68,6 +75,11 @@ export function mountCalendar(root, {css,art,logo,preview=false,onOpen=()=>{},ge
       }
       get(".day-message").textContent = days[day] ?? "To okienko czeka na swoją niespodziankę.";
       detail.showModal();
+      const key = viewerKey() + day;
+      visited.add(key);
+      try { localStorage.setItem(key,"1"); } catch { /* Still remembered for this visit. */ }
+      lastCount=-1;
+      refresh();
     }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       showDay();
@@ -91,6 +103,7 @@ export function mountCalendar(root, {css,art,logo,preview=false,onOpen=()=>{},ge
   }
   let lockedDay = null;
   let lastCount = -1;
+  let lastViewer;
   const buttons=Array.from({length:24},(_,i)=>{
     const day=i+1, button=document.createElement("button");
     button.type="button"; button.className="door";
@@ -112,15 +125,19 @@ export function mountCalendar(root, {css,art,logo,preview=false,onOpen=()=>{},ge
   });
   function refresh(){
     const count=unlocked(new Date());
-    if(count===lastCount)return;
+    const viewer=viewerKey();
+    if(count===lastCount && lastViewer===viewer)return;
+    lastViewer=viewer;
     lastCount=count;
     if(lockedDay<=count)lockedDay=null;
     get(".status").textContent=lockedDay ? "Okienko "+lockedDay+" otworzy się "+lockedDay+" grudnia o 00:00 czasu polskiego." : count ? "Dostępne okienka: "+count+" z 24" : "Pierwsze okienko otworzy się 1 grudnia o północy.";
     buttons.forEach((b,i)=>{
       const locked=i>=count;
+      const opened=!locked && wasOpened(viewer+(i+1));
+      b.dataset.opened=String(opened);
       b.dataset.locked=String(locked);
       b.querySelector("i").hidden=!locked;
-      b.setAttribute("aria-label",(i+1)+" grudnia"+(locked?", zamknięte":", otwórz"));
+      b.setAttribute("aria-label",(i+1)+" grudnia"+(locked?", zamknięte":opened?", już otwarte, odwiedź ponownie":", otwórz"));
     });
   }
   const music = get(".music");
