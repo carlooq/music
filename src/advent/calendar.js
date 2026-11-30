@@ -1,3 +1,4 @@
+import { mountPuzzle } from "./puzzle.js";
 import { mountTower } from "./tower.js";
 import { mountFlight } from "./flight.js";
 import { mountTree } from "./tree.jsx";
@@ -43,8 +44,8 @@ export function mountCalendar(root, {css,art,logo,preview=false,adminPreview=fal
     opening = button;
     function showDay() {
       if (!sheet.open) return;
-      get(".detail h2").textContent = day === 2 ? "Flappy Mikołaj" : day === 3 ? "Świąteczne pary" : day === 4 ? "Wspólna choinka" : day === 8 ? "Wieża prezentów" : day + " grudnia";
-      get(".day-message").hidden = (day >= 2 && day <= 4) || day === 8;
+      get(".detail h2").textContent = day === 2 ? "Flappy Mikołaj" : day === 3 ? "Świąteczne pary" : day === 4 ? "Wspólna choinka" : day === 8 ? "Wieża prezentów" : day === 9 ? "Świąteczne puzzle" : day + " grudnia";
+      get(".day-message").hidden = (day >= 2 && day <= 4) || day === 8 || day === 9;
       if (day === 2) {
         detail.classList.add("with-game");
         disposeGame = mountFlight(get(".day-game"));
@@ -57,6 +58,9 @@ export function mountCalendar(root, {css,art,logo,preview=false,adminPreview=fal
       } else if (day === 8) {
         detail.classList.add("with-game");
         disposeGame = mountTower(get(".day-game"));
+      } else if (day === 9) {
+        detail.classList.add("with-game");
+        disposeGame = mountPuzzle(get(".day-game"));
       }
       get(".day-message").textContent = days[day] ?? "To okienko czeka na swoją niespodziankę.";
       detail.showModal();
