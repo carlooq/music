@@ -238,3 +238,9 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .jump-controls{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px}
 .jump-controls button{min-height:44px;touch-action:none;user-select:none}
 .jump-info{color:#ffe0a2}
+
+.jump canvas{border:2px solid #9db8c1;border-radius:14px;box-shadow:0 6px 20px #06141c80}
+.jump-controls .action{border-color:#eac67e;background:linear-gradient(135deg,#ffe6a9,#c79a54);color:#322815;font-weight:800}
+.jump-controls .left,.jump-controls .right{font-size:20px;touch-action:none}
+.jump-controls button:active{transform:translateY(1px)}
+.jump-save:empty{display:none}

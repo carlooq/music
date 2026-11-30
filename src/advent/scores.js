@@ -35,3 +35,7 @@ export const saveFlight = (uid, points) => saveBest(uid, points, flight, (a,b) =
 const tower = "advent2026LiveGiftTowerBest";
 export const watchTowers = (onRows, onError) => watchBest(tower, "desc", onRows, onError);
 export const saveTower = (uid, levels) => saveBest(uid, levels, tower, (a,b) => a > b);
+
+const jumpField = test => test ? "advent2026TestSkiHalfMeters" : "advent2026LiveSkiHalfMeters";
+export const watchJumps = (test,onRows,onError) => watchBest(jumpField(test),"desc",onRows,onError);
+export const saveJump = (uid,halfMeters,test) => saveBest(uid,halfMeters,jumpField(test),(a,b)=>a>b);

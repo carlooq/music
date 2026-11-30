@@ -79,7 +79,7 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
         disposeGame = mountPuzzle(get(".day-game"));
       } else if (day === 10) {
         detail.classList.add("with-game");
-        disposeGame = mountJump(get(".day-game"));
+        disposeGame = mountJump(get(".day-game"),testJump);
       }
       get(".day-message").textContent = days[day] ?? "To okienko czeka na swoją niespodziankę.";
       detail.showModal();
