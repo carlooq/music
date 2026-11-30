@@ -233,3 +233,8 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .door[data-opened="true"] { background:radial-gradient(ellipse at 75% 45%,#48665c,#132a30 75%); outline-color:#94b6a2; box-shadow:0 2px 3px #070d18; }
 .door[data-opened="true"]:not(.opening) .door-face { transform:rotateY(-48deg); }
 .door[data-opened="true"]::after { content:"✓"; position:absolute; right:6%; top:50%; transform:translateY(-50%); color:#ffdf91; font:bold clamp(18px,2.4vw,30px)/1 system-ui; pointer-events:none; }
+
+.jump canvas{display:block;width:100%;border:1px solid #c3ad79;border-radius:12px}
+.jump-controls{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px}
+.jump-controls button{min-height:44px;touch-action:none;user-select:none}
+.jump-info{color:#ffe0a2}

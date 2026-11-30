@@ -5902,6 +5902,7 @@ export default function App() {
 
   const adminPanelContent = showAdminPanel ? (
           <div className="hit-admin-panel-content w-full flex flex-col gap-5">
+            {adminUnlocked && <AdventBeta testJump songs={effectivePool} />}
             <div className="hit-admin-header flex items-center justify-between">
               <h2 style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 24 }}>PANEL ADMINA</h2>
               <button onClick={() => setShowAdminPanel(false)} className="text-xs" style={{ color: "var(--muted)" }}>

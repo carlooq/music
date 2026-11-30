@@ -1,3 +1,4 @@
+import { mountJump } from "./jump.js";
 import { auth } from "../firebase-config.js";
 import { mountLetter } from "./letter.js";
 import { mountPuzzle } from "./puzzle.js";
@@ -14,12 +15,16 @@ function unlocked(now) {
 // Add each day's content here as it is supplied.
 const days = {};
 const musicId = "pnm_0ECed-M";
-export function mountCalendar(root, {css,art,logo,preview=false,onOpen=()=>{},getSongs=()=>[]}) {
+export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,onOpen=()=>{},getSongs=()=>[]}) {
   root.innerHTML = '<style></style><button class="banner" type="button"><small class="tag">SANTAZIA · GRUDZIEŃ 2026</small><b>Kalendarz adwentowy</b><span>Otwórz kalendarz →</span></button><dialog class="sheet"><main class="page"><div class="wrap"><nav class="nav"><img class="logo" alt="Hitsteriada"><button type="button" class="back">← Ekran główny</button></nav><header class="hero"><div class="fairy-lights" aria-hidden="true"></div><div class="hero-copy"><small class="tag">ŚWIĄTECZNA EDYCJA</small><h1>Kalendarz<span>adwentowy</span></h1><span class="date">01 - 24 XII 2026</span></div><button class="music-toggle" type="button" aria-label="Muzyka w tle" aria-pressed="true">♫ Muzyka</button><div class="music" aria-hidden="true"></div></header><p class="status" role="status"></p><div class="grid"></div></div></main></dialog><dialog class="detail"><h2></h2><p class="day-message"></p><div class="day-game"></div><button class="close" type="button">Wróć do kalendarza</button></dialog>';
   root.querySelector("style").textContent=css;
   root.host.style.setProperty("--art", 'url("'+art+'")');
   const get = selector => root.querySelector(selector);
   const sheet=get(".sheet"), detail=get(".detail");
+  if(testJump){
+    get(".banner b").textContent="Test skoczni · 10 grudnia";
+    get(".back").textContent="← Panel admina";
+  }
   get(".logo").src = logo;
   const lights = get(".fairy-lights");
   for (let i = 0; i < 13; i++) {
@@ -52,8 +57,8 @@ export function mountCalendar(root, {css,art,logo,preview=false,onOpen=()=>{},ge
     opening = button;
     function showDay() {
       if (!sheet.open) return;
-      get(".detail h2").textContent = day === 1 ? "List od Mikołaja" : day === 2 ? "Flappy Mikołaj" : day === 3 ? "Świąteczne pary" : day === 4 ? "Wspólna choinka" : day === 8 ? "Wieża prezentów" : day === 9 ? "Świąteczne puzzle" : day + " grudnia";
-      get(".day-message").hidden = (day >= 1 && day <= 4) || day === 8 || day === 9;
+      get(".detail h2").textContent = day === 1 ? "List od Mikołaja" : day === 2 ? "Flappy Mikołaj" : day === 3 ? "Świąteczne pary" : day === 4 ? "Wspólna choinka" : day === 8 ? "Wieża prezentów" : day === 9 ? "Świąteczne puzzle" : day === 10 ? "Świąteczna skocznia" : day + " grudnia";
+      get(".day-message").hidden = (day >= 1 && day <= 4) || day === 8 || day === 9 || day === 10;
       if (day === 1) {
         detail.classList.add("with-game");
         disposeGame = mountLetter(get(".day-game"));
@@ -72,9 +77,13 @@ export function mountCalendar(root, {css,art,logo,preview=false,onOpen=()=>{},ge
       } else if (day === 9) {
         detail.classList.add("with-game");
         disposeGame = mountPuzzle(get(".day-game"));
+      } else if (day === 10) {
+        detail.classList.add("with-game");
+        disposeGame = mountJump(get(".day-game"));
       }
       get(".day-message").textContent = days[day] ?? "To okienko czeka na swoją niespodziankę.";
       detail.showModal();
+      if(testJump) return;
       const key = viewerKey() + day;
       visited.add(key);
       try { localStorage.setItem(key,"1"); } catch { /* Still remembered for this visit. */ }
@@ -109,7 +118,7 @@ export function mountCalendar(root, {css,art,logo,preview=false,onOpen=()=>{},ge
     button.type="button"; button.className="door";
     button.innerHTML='<span class="door-face"><strong>'+day+'</strong><i class="lock" aria-hidden="true"></i></span>';
     button.onclick=()=>{
-      if(day>unlocked(new Date())) {
+      if(!(testJump && day===10) && day>unlocked(new Date())) {
         lockedDay=day;
         lastCount=-1;
         refresh();
@@ -130,9 +139,9 @@ export function mountCalendar(root, {css,art,logo,preview=false,onOpen=()=>{},ge
     lastViewer=viewer;
     lastCount=count;
     if(lockedDay<=count)lockedDay=null;
-    get(".status").textContent=lockedDay ? "Okienko "+lockedDay+" otworzy się "+lockedDay+" grudnia o 00:00 czasu polskiego." : count ? "Dostępne okienka: "+count+" z 24" : "Pierwsze okienko otworzy się 1 grudnia o północy.";
+    get(".status").textContent=testJump && !lockedDay ? "Test administratora: otwórz okienko nr 10." : lockedDay ? "Okienko "+lockedDay+" otworzy się "+lockedDay+" grudnia o 00:00 czasu polskiego." : count ? "Dostępne okienka: "+count+" z 24" : "Pierwsze okienko otworzy się 1 grudnia o północy.";
     buttons.forEach((b,i)=>{
-      const locked=i>=count;
+      const locked=i>=count && !(testJump && i===9);
       const opened=!locked && wasOpened(viewer+(i+1));
       b.dataset.opened=String(opened);
       b.dataset.locked=String(locked);

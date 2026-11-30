@@ -4,7 +4,7 @@ import css from "./calendar.css?inline";
 import logo from "../assets/logo-v2.png";
 import art from "./winter.webp";
 
-export default function AdventBeta({ songs, onOpen }) {
+export default function AdventBeta({ songs, onOpen, testJump = false }) {
   const host = useRef(null);
   const library = useRef(songs);
   library.current = songs;
@@ -12,7 +12,7 @@ export default function AdventBeta({ songs, onOpen }) {
   openAction.current = onOpen;
   useEffect(() => {
     const root = host.current.shadowRoot || host.current.attachShadow({mode:"open"});
-    return mountCalendar(root, {css, art, logo, onOpen: () => openAction.current?.(), getSongs: () => library.current || []});
-  }, []);
+    return mountCalendar(root, {css, art, logo, testJump, onOpen: () => openAction.current?.(), getSongs: () => library.current || []});
+  }, [testJump]);
   return <div ref={host} />;
 }
