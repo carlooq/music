@@ -1,3 +1,4 @@
+import { mountLetter } from "./letter.js";
 import { mountPuzzle } from "./puzzle.js";
 import { mountTower } from "./tower.js";
 import { mountFlight } from "./flight.js";
@@ -44,9 +45,12 @@ export function mountCalendar(root, {css,art,logo,preview=false,adminPreview=fal
     opening = button;
     function showDay() {
       if (!sheet.open) return;
-      get(".detail h2").textContent = day === 2 ? "Flappy Mikołaj" : day === 3 ? "Świąteczne pary" : day === 4 ? "Wspólna choinka" : day === 8 ? "Wieża prezentów" : day === 9 ? "Świąteczne puzzle" : day + " grudnia";
-      get(".day-message").hidden = (day >= 2 && day <= 4) || day === 8 || day === 9;
-      if (day === 2) {
+      get(".detail h2").textContent = day === 1 ? "List od Mikołaja" : day === 2 ? "Flappy Mikołaj" : day === 3 ? "Świąteczne pary" : day === 4 ? "Wspólna choinka" : day === 8 ? "Wieża prezentów" : day === 9 ? "Świąteczne puzzle" : day + " grudnia";
+      get(".day-message").hidden = (day >= 1 && day <= 4) || day === 8 || day === 9;
+      if (day === 1) {
+        detail.classList.add("with-game");
+        disposeGame = mountLetter(get(".day-game"));
+      } else if (day === 2) {
         detail.classList.add("with-game");
         disposeGame = mountFlight(get(".day-game"));
       } else if (day === 3) {

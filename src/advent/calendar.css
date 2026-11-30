@@ -212,3 +212,15 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .jigsaw-pages button{padding:4px 12px}
 .shop-puzzle [hidden]{display:none}
 @media(max-width:580px){.jigsaw-table{grid-template-columns:1fr}.jigsaw-pieces{grid-template-columns:repeat(6,minmax(0,1fr))}.jigsaw-pieces button{min-width:0}.jigsaw-mat{width:min(100%,52dvh);justify-self:center}}
+
+.santa-envelope {isolation:isolate;position:relative;display:grid;place-items:center;gap:8px;width:100%;margin:16px 0;padding:24px 12px 18px;overflow:hidden;border:2px solid #bc9857;border-radius:10px;background:#ead9af;color:#493523;box-shadow:0 6px 16px #07121877}
+.santa-envelope::before {content:"";position:absolute;inset:0 0 30%;z-index:-1;background:linear-gradient(160deg,#fff1ce,#d6bf91);clip-path:polygon(0 0,100% 0,50% 100%)}
+.santa-post,.santa-letter small {font:600 11px/1.5 system-ui;letter-spacing:.08em}
+.santa-seal {display:grid;place-items:center;width:52px;height:52px;border-radius:48% 52% 46% 50%;background:radial-gradient(at 35% 30%,#bb4642,#722731);color:#ffe0a2;font-size:28px;box-shadow:inset 0 0 0 3px #8f373a,0 3px 4px #66402e77}
+.santa-letter {margin:14px 0;padding:clamp(16px,5vw,32px);border:1px solid #d5b16b;border-radius:4px;background:linear-gradient(115deg,#fff4d8,#edddba);color:#493626;font:16px/1.55 Georgia,serif}
+.santa-letter h3 {color:#85372f;margin:18px 0 10px}.day-game .santa-letter p {margin:12px 0}
+.santa-sign {text-align:right;font-style:italic}.santa-sign b {font-size:21px;color:#82352d}
+.santa-receipt {display:flex;align-items:center;gap:8px;padding:8px;color:#ffe4a3}.santa-receipt img {width:24px;height:24px}
+.santa-envelope[hidden],.santa-letter[hidden],.santa-receipt[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){.santa-letter:not([hidden]){animation:santa-unfold .4s ease-out;transform-origin:top}}
+@keyframes santa-unfold{from{opacity:.3;transform:perspective(680px) rotateX(-14deg) translateY(8px)}to{opacity:1;transform:none}}
