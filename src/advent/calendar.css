@@ -148,3 +148,27 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .pair-ranking summary { cursor:pointer; font-weight:700; color:#a5edef; }
 .pair-ranking ol { margin:10px 0; padding-left:2em; }
 .pair-ranking li { padding:3px; overflow-wrap:anywhere; }
+
+.tree-scene { position:relative; isolation:isolate; width:100%; aspect-ratio:4/5; background-size:cover; background-position:center; border-radius:14px; border:1px solid #806844; margin:12px 0; }
+.tree-ornament { position:absolute; width:44px; height:44px; transform:translate(-50%,-50%); border:0; background:transparent; padding:5px; }
+.tree-ornament span, .tree-editor fieldset button {
+  position:relative; display:grid; place-items:center; aspect-ratio:1; border-radius:50%;
+  color:#fff0c1; text-shadow:0 1px 2px #353130;
+  background:radial-gradient(ellipse at 29% 21%,#fff8cd 0%,transparent 17%),radial-gradient(circle at 34% 30%,var(--lacquer) 35%,#35242c 110%);
+  box-shadow:inset 0 -2px 3px #20192980,0 2px 4px #0e191d;
+}
+.tree-ornament span::before { content:""; position:absolute; width:9px; height:5px; background:#e9be70; bottom:98%; border-radius:2px 2px 0 0; }
+.tree-ornament[aria-pressed=true] span { outline:2px solid #fff3bb; outline-offset:2px; }
+.tree-pages,.tree-editor fieldset { display:flex; align-items:center; gap:9px; }
+.tree-pages { justify-content:center; }
+.tree-pages button,.tree-results button { border:1px solid #41605e; background:#182e31; border-radius:6px; padding:6px 12px; }
+.tree-note { display:grid; gap:5px; padding:12px; border-left:3px solid #d5ab66; background:#0f2329; margin:12px 0; }
+.tree-note a { color:#b0f3e8; }
+.tree-editor { padding-block:8px; }
+.tree-editor fieldset { border:0; padding:6px 0 12px; }
+.tree-editor fieldset button { width:42px; border:0; font-size:18px; }
+.tree-editor label { display:grid; gap:4px; }
+.tree-editor input { border:1px solid #526c6a; background:#10232b; color:white; padding:10px; font-size:16px; border-radius:8px; }
+.tree-results { display:grid; gap:4px; margin:6px 0; }
+.tree-results button { text-align:left; }
+.tree-editor>.back { margin:8px 6px 4px 0; }

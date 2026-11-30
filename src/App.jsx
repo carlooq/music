@@ -5908,7 +5908,7 @@ export default function App() {
                 ← Wróć
               </button>
             </div>
-            {adminUnlocked && <AdventBeta />}
+            {adminUnlocked && <AdventBeta songs={effectivePool} />}
 
             {error && (
               <div className="w-full rounded-lg p-3 text-sm" style={{ background: "rgba(232,97,93,0.12)", border: "1px solid var(--bad)", color: "var(--bad)" }}>

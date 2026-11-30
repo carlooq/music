@@ -1,3 +1,4 @@
+import { mountTree } from "./tree.jsx";
 import { mountPairs } from "./pairs.js";
 const clock = new Intl.DateTimeFormat("en-CA", {timeZone:"Europe/Warsaw", year:"numeric", month:"2-digit", day:"2-digit"});
 function unlocked(now) {
@@ -8,7 +9,7 @@ function unlocked(now) {
 // Add each day's content here as it is supplied.
 const days = {};
 const musicId = "pnm_0ECed-M";
-export function mountCalendar(root, {css,art,logo,preview=false,adminPreview=false}) {
+export function mountCalendar(root, {css,art,logo,preview=false,adminPreview=false,getSongs=()=>[]}) {
   root.innerHTML = '<style></style><button class="banner" type="button"><small class="tag">HITSTERIADA · BETA</small><b>Kalendarz adwentowy</b><span>Otwórz kalendarz →</span></button><dialog class="sheet"><main class="page"><div class="wrap"><nav class="nav"><img class="logo" alt="Hitsteriada"><button type="button" class="back">← Panel admina</button></nav><header class="hero"><div class="fairy-lights" aria-hidden="true"></div><div class="hero-copy"><small class="tag">ŚWIĄTECZNA EDYCJA</small><h1>Kalendarz<span>adwentowy</span></h1><span class="date">01 - 24 XII 2026</span></div><button class="music-toggle" type="button" aria-label="Muzyka w tle" aria-pressed="true">♫ Muzyka</button><div class="music" aria-hidden="true"></div></header><p class="status"></p><div class="grid"></div></div></main></dialog><dialog class="detail"><h2></h2><p class="day-message"></p><div class="day-game"></div><button class="close" type="button">Wróć do kalendarza</button></dialog>';
   root.querySelector("style").textContent=css;
   root.host.style.setProperty("--art", 'url("'+art+'")');
@@ -40,11 +41,14 @@ export function mountCalendar(root, {css,art,logo,preview=false,adminPreview=fal
     opening = button;
     function showDay() {
       if (!sheet.open) return;
-      get(".detail h2").textContent = day === 3 ? "Świąteczne pary" : day + " grudnia";
-      get(".day-message").hidden = day === 3;
+      get(".detail h2").textContent = day === 3 ? "Świąteczne pary" : day === 4 ? "Wspólna choinka" : day + " grudnia";
+      get(".day-message").hidden = day === 3 || day === 4;
       if (day === 3) {
         detail.classList.add("with-game");
         disposeGame = mountPairs(get(".day-game"));
+      } else if (day === 4) {
+        detail.classList.add("with-game");
+        disposeGame = mountTree(get(".day-game"), getSongs);
       }
       get(".day-message").textContent = days[day] ?? "To okienko czeka na swoją niespodziankę.";
       detail.showModal();
