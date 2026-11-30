@@ -1,11 +1,12 @@
 import {currentPlayer, saveFlight, watchFlights} from "./scores.js";
 
 const width = 360, height = 416, pilotX = 77, chimneyWidth = 45;
-function newRun() {
-  return { y:201, vy:0, points:0, distance:0, gates:[{x:350, center:202, gap:152, passed:false}] };
+function newRun(random = Math.random) {
+  return { y:201, vy:0, points:0, elapsed:0, distance:0, gates:[{x:350, center:145 + random()*125, gap:152, passed:false}] };
 }
 function advance(run, dt, random = Math.random) {
-  const speed = 103 + Math.min(run.points,30)*1.25;
+  run.elapsed += dt;
+  const speed = Math.min(205, 112 + run.elapsed * 1.65);
   run.distance += speed*dt;
   run.vy += 740*dt;
   run.y += run.vy*dt;
@@ -17,7 +18,18 @@ function advance(run, dt, random = Math.random) {
     if (!gate.passed && gate.x+chimneyWidth <= pilotX-17) {gate.passed=true;run.points++;}
   }
   const last = run.gates[run.gates.length-1];
-  if (last.x < width-156) run.gates.push({x:last.x+179,center:Math.max(108,Math.min(295,last.center+(random()-.5)*140)),gap:150-Math.min(24,run.points),passed:false});
+  if (last.x + 185 <= width) {
+    // Change altitude on every gate. Near the edges, turn back toward the middle.
+    const delta = 44 + random()*85;
+    const canRise = last.center - delta >= 92;
+    const canDrop = last.center + delta <= 320;
+    const rise = canRise && (!canDrop || random() < 0.5);
+    const center = Math.max(92, Math.min(320, last.center + (rise ? -delta : delta)));
+    const gap = Math.max(114, 147 - run.elapsed * 0.34) + random()*8;
+    // Leave enough flight time to change altitude as horizontal speed increases.
+    const spacing = 152 + random()*24 + Math.abs(center-last.center)*speed/310;
+    run.gates.push({x:last.x+spacing, center, gap, passed:false});
+  }
   if (run.gates[0].x < -chimneyWidth) run.gates.shift();
   return true;
 }
