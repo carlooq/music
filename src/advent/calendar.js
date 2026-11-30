@@ -58,7 +58,6 @@ export function mountCalendar(root, {css,art,logo,preview=false,adminPreview=fal
         detail.classList.add("with-game");
         disposeGame = mountTower(get(".day-game"));
       }
-      }
       get(".day-message").textContent = days[day] ?? "To okienko czeka na swoją niespodziankę.";
       detail.showModal();
     }
