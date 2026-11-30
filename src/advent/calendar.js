@@ -7,8 +7,8 @@ function unlocked(now) {
 // Add each day's content here as it is supplied.
 const days = {};
 const musicId = "pnm_0ECed-M";
-export function mountCalendar(root, {css,art,preview=false}) {
-  root.innerHTML = '<style></style><button class="banner" type="button"><small class="tag">HITSTERIADA · BETA</small><b>Kalendarz adwentowy</b><span>Otwórz kalendarz →</span></button><dialog class="sheet"><main class="page"><div class="wrap"><nav class="nav"><b class="logo">HITSTERIADA</b><button type="button" class="back">← Panel admina</button></nav><header class="hero"><div class="hero-copy"><small class="tag">ŚWIĄTECZNA EDYCJA</small><h1>Kalendarz<span>adwentowy</span></h1><span class="date">01 - 24 XII 2026</span></div><div class="music"></div></header><p class="status"></p><div class="grid"></div></div></main></dialog><dialog class="detail"><h2></h2><p></p><button class="close" type="button">Wróć do kalendarza</button></dialog>';
+export function mountCalendar(root, {css,art,preview=false,adminPreview=false}) {
+  root.innerHTML = '<style></style><button class="banner" type="button"><small class="tag">HITSTERIADA · BETA</small><b>Kalendarz adwentowy</b><span>Otwórz kalendarz →</span></button><dialog class="sheet"><main class="page"><div class="wrap"><nav class="nav"><b class="logo">HITSTERIADA</b><button type="button" class="back">← Panel admina</button></nav><header class="hero"><div class="hero-copy"><small class="tag">ŚWIĄTECZNA EDYCJA</small><h1>Kalendarz<span>adwentowy</span></h1><span class="date">01 - 24 XII 2026</span></div><button class="music-toggle" type="button" aria-label="Muzyka w tle" aria-pressed="true">♫ Muzyka</button><div class="music" aria-hidden="true"></div></header><p class="status"></p><div class="grid"></div></div></main></dialog><dialog class="detail"><h2></h2><p></p><button class="close" type="button">Wróć do kalendarza</button></dialog>';
   root.querySelector("style").textContent=css;
   root.host.style.setProperty("--art", 'url("'+art+'")');
   const get = selector => root.querySelector(selector);
@@ -56,15 +56,15 @@ export function mountCalendar(root, {css,art,preview=false}) {
     button.type="button"; button.className="door";
     button.innerHTML='<span class="door-face"><strong>'+day+'</strong><i class="lock" aria-hidden="true"></i></span>';
     button.onclick=()=>{
-      if(day>unlocked(new Date())) return refresh();
+      if(!adminPreview && day>unlocked(new Date())) return refresh();
       reveal(button, day);
     };
     get(".grid").append(button);
     return button;
   });
   function refresh(){
-    const count=unlocked(new Date());
-    get(".status").textContent=count ? "Dostępne okienka: "+count+" z 24" : "Pierwsze okienko otworzy się 1 grudnia o północy.";
+    const count=adminPreview ? 24 : unlocked(new Date());
+    get(".status").textContent=adminPreview ? "Podgląd admina · Możesz otworzyć każde okienko." : count ? "Dostępne okienka: "+count+" z 24" : "Pierwsze okienko otworzy się 1 grudnia o północy.";
     buttons.forEach((b,i)=>{
       b.disabled=i>=count;
       b.querySelector("i").hidden=!b.disabled;
@@ -72,15 +72,25 @@ export function mountCalendar(root, {css,art,preview=false}) {
     });
   }
   const music = get(".music");
-  function open() {
-    refresh();
-    sheet.showModal();
+  const toggle = get(".music-toggle");
+  function setMusic(enabled) {
+    toggle.setAttribute("aria-pressed", String(enabled));
+    toggle.textContent = enabled ? "♫ Wyłącz muzykę" : "♫ Włącz muzykę";
+    music.replaceChildren();
+    if (!enabled) return;
     const player = document.createElement("iframe");
+    player.tabIndex = -1;
     player.title = "Świąteczna muzyka kalendarza";
     player.allow = "autoplay; encrypted-media";
     player.referrerPolicy = "strict-origin-when-cross-origin";
-    player.src = "https://www.youtube.com/embed/" + musicId + "?autoplay=1&playsinline=1&controls=1&loop=1&playlist=" + musicId;
+    player.src = "https://www.youtube.com/embed/" + musicId + "?autoplay=1&playsinline=1&controls=0&loop=1&playlist=" + musicId;
     music.replaceChildren(player);
+  }
+  toggle.onclick = () => setMusic(!music.firstChild);
+  function open() {
+    refresh();
+    sheet.showModal();
+    setMusic(true);
   }
   function leave() {
     music.replaceChildren();
