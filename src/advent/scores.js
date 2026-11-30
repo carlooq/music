@@ -31,3 +31,7 @@ export const saveScore = (uid, moves) => saveBest(uid, moves, field, (a,b) => a 
 const flight = "advent2026SantaBest";
 export const watchFlights = (onRows, onError) => watchBest(flight, "desc", onRows, onError);
 export const saveFlight = (uid, points) => saveBest(uid, points, flight, (a,b) => a > b);
+
+const tower = "advent2026GiftTowerBest";
+export const watchTowers = (onRows, onError) => watchBest(tower, "desc", onRows, onError);
+export const saveTower = (uid, levels) => saveBest(uid, levels, tower, (a,b) => a > b);
