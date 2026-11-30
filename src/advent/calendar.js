@@ -111,27 +111,74 @@ export function mountCalendar(root, {css,art,logo,preview=false,adminPreview=fal
   }
   const music = get(".music");
   const toggle = get(".music-toggle");
-  function setMusic(enabled) {
-    toggle.setAttribute("aria-pressed", String(enabled));
-    toggle.textContent = enabled ? "♫ Wyłącz muzykę" : "♫ Włącz muzykę";
-    music.replaceChildren();
-    if (!enabled) return;
-    const player = document.createElement("iframe");
-    player.tabIndex = -1;
-    player.title = "Świąteczna muzyka kalendarza";
-    player.allow = "autoplay; encrypted-media";
-    player.referrerPolicy = "strict-origin-when-cross-origin";
-    player.src = "https://www.youtube.com/embed/" + musicId + "?autoplay=1&playsinline=1&controls=0&loop=1&playlist=" + musicId;
-    music.replaceChildren(player);
+  let frame, player, ready=false, playing=false, poll, deadline;
+  function label(text, active=false) {
+    toggle.textContent=text;
+    toggle.setAttribute("aria-label",text);
+    toggle.setAttribute("aria-pressed",String(active));
   }
-  toggle.onclick = () => setMusic(!music.firstChild);
+  function manual(show) {
+    music.classList.toggle("manual-start",show);
+    music.setAttribute("aria-hidden",String(!show));
+    if(frame) frame.tabIndex=show ? 0 : -1;
+  }
+  function stopMusic() {
+    clearInterval(poll);clearTimeout(deadline);
+    frame=null;ready=false;playing=false;
+    player?.destroy();player=null;
+    music.replaceChildren();manual(false);label("♫ Włącz muzykę");
+  }
+  function startMusic() {
+    stopMusic();
+    const iframe=document.createElement("iframe");
+    frame=iframe;
+    iframe.title="Świąteczna muzyka kalendarza";
+    iframe.tabIndex=-1;
+    iframe.allow="autoplay; encrypted-media";
+    iframe.referrerPolicy="strict-origin-when-cross-origin";
+    const params=new URLSearchParams({enablejsapi:"1",origin:location.origin,autoplay:"1",playsinline:"1",controls:"1",loop:"1",playlist:musicId});
+    iframe.src="https://www.youtube.com/embed/"+musicId+"?"+params;
+    music.append(iframe);
+    label("♫ Uruchamianie…");
+    function blocked() {
+      if(frame===iframe && !playing) label(music.classList.contains("manual-start") ? "Stuknij ▶ na odtwarzaczu" : "♫ Włącz muzykę");
+    }
+    function attach(){
+      if(frame!==iframe || !window.YT?.Player)return;
+      clearInterval(poll);
+      player=new window.YT.Player(iframe,{events:{
+        onReady(e){
+          if(frame!==iframe)return;
+          ready=true;
+          if(e.target.getPlayerState()===1) state(1);
+        },
+        onStateChange(e){if(frame===iframe)state(e.data);},
+        onAutoplayBlocked:blocked,
+        onError(){if(frame===iframe){stopMusic();label("♫ Spróbuj ponownie");}}
+      }});
+    }
+    function state(value){
+      if(value===1){playing=true;clearTimeout(deadline);manual(false);label("♫ Wyłącz muzykę",true);}
+      if(value===2 || value===0){playing=false;blocked();}
+    }
+    poll=setInterval(attach,150);attach();
+    deadline=setTimeout(blocked,3000);
+  }
+  toggle.onclick=()=>{
+    if(playing){stopMusic();return;}
+    if(!frame)startMusic();
+    // Keep the initialized player for a direct tap, including Safari's native play control.
+    manual(true);
+    label("Stuknij ▶ na odtwarzaczu");
+    if(ready){player.unMute();player.playVideo();}
+  };
   function open() {
     refresh();
     sheet.showModal();
-    setMusic(true);
+    startMusic();
   }
   function leave() {
-    music.replaceChildren();
+    stopMusic();
     resetReveal();
     if (detail.open) detail.close();
   }

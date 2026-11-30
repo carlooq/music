@@ -224,3 +224,7 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .santa-envelope[hidden],.santa-letter[hidden],.santa-receipt[hidden]{display:none}
 @media(prefers-reduced-motion:no-preference){.santa-letter:not([hidden]){animation:santa-unfold .4s ease-out;transform-origin:top}}
 @keyframes santa-unfold{from{opacity:.3;transform:perspective(680px) rotateX(-14deg) translateY(8px)}to{opacity:1;transform:none}}
+
+.hero:has(.manual-start){flex-wrap:wrap}
+.music.manual-start {position:static;width:min(100%,360px);height:200px;clip-path:none;pointer-events:auto;z-index:2}
+.music.manual-start iframe {display:block;width:100%;height:100%;border-radius:8px}
