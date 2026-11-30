@@ -6,21 +6,58 @@ function unlocked(now) {
 }
 // Add each day's content here as it is supplied.
 const days = {};
+const musicId = "pnm_0ECed-M";
 export function mountCalendar(root, {css,art,preview=false}) {
-  root.innerHTML = '<style></style><button class="banner" type="button"><small class="tag">HITSTERIADA · BETA</small><b>Kalendarz adwentowy</b><span>Otwórz kalendarz →</span></button><dialog class="sheet"><main class="page"><div class="wrap"><nav class="nav"><b class="logo">HITSTERIADA</b><button type="button" class="back">← Panel admina</button></nav><header class="hero"><small class="tag">ŚWIĄTECZNA EDYCJA</small><h1>Kalendarz<span>adwentowy</span></h1><span class="date">01 - 24 XII 2026</span></header><p class="status"></p><div class="grid"></div></div></main></dialog><dialog class="detail"><h2></h2><p></p><button class="close" type="button">Wróć do kalendarza</button></dialog>';
+  root.innerHTML = '<style></style><button class="banner" type="button"><small class="tag">HITSTERIADA · BETA</small><b>Kalendarz adwentowy</b><span>Otwórz kalendarz →</span></button><dialog class="sheet"><main class="page"><div class="wrap"><nav class="nav"><b class="logo">HITSTERIADA</b><button type="button" class="back">← Panel admina</button></nav><header class="hero"><div class="hero-copy"><small class="tag">ŚWIĄTECZNA EDYCJA</small><h1>Kalendarz<span>adwentowy</span></h1><span class="date">01 - 24 XII 2026</span></div><div class="music"></div></header><p class="status"></p><div class="grid"></div></div></main></dialog><dialog class="detail"><h2></h2><p></p><button class="close" type="button">Wróć do kalendarza</button></dialog>';
   root.querySelector("style").textContent=css;
   root.host.style.setProperty("--art", 'url("'+art+'")');
   const get = selector => root.querySelector(selector);
   const sheet=get(".sheet"), detail=get(".detail");
+  let opening = null;
+  let revealTimer;
+  function resetReveal() {
+    clearTimeout(revealTimer);
+    if (!opening) return;
+    opening.classList.remove("opening");
+    opening.querySelector(".sparkles")?.remove();
+    opening = null;
+  }
+  function reveal(button, day) {
+    if (opening || detail.open) return;
+    opening = button;
+    function showDay() {
+      if (!sheet.open) return;
+      get(".detail h2").textContent = day + " grudnia";
+      get(".detail p").textContent = days[day] ?? "To okienko czeka na swoją niespodziankę.";
+      detail.showModal();
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      showDay();
+      return;
+    }
+    const burst = document.createElement("span");
+    burst.className = "sparkles";
+    burst.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 12; i++) {
+      const spark = document.createElement("span");
+      const angle = Math.PI * 2 * i / 12;
+      spark.textContent = i % 2 ? "✦" : "❄";
+      spark.style.setProperty("--dx", Math.round(54 * Math.cos(angle)) + "px");
+      spark.style.setProperty("--dy", Math.round(40 * Math.sin(angle) - 12) + "px");
+      spark.style.setProperty("--delay", (140 + (i % 3) * 55) + "ms");
+      burst.append(spark);
+    }
+    button.append(burst);
+    button.classList.add("opening");
+    revealTimer = setTimeout(showDay, 980);
+  }
   const buttons=Array.from({length:24},(_,i)=>{
     const day=i+1, button=document.createElement("button");
     button.type="button"; button.className="door";
-    button.innerHTML='<strong>'+day+'</strong><i class="lock" aria-hidden="true"></i>';
+    button.innerHTML='<span class="door-face"><strong>'+day+'</strong><i class="lock" aria-hidden="true"></i></span>';
     button.onclick=()=>{
       if(day>unlocked(new Date())) return refresh();
-      get(".detail h2").textContent=day+" grudnia";
-      get(".detail p").textContent=days[day] ?? "To okienko czeka na swoją niespodziankę.";
-      detail.showModal();
+      reveal(button, day);
     };
     get(".grid").append(button);
     return button;
@@ -34,12 +71,29 @@ export function mountCalendar(root, {css,art,preview=false}) {
       b.setAttribute("aria-label",(i+1)+" grudnia"+(b.disabled?", zamknięte":", otwórz"));
     });
   }
-  function open(){refresh();sheet.showModal();}
+  const music = get(".music");
+  function open() {
+    refresh();
+    sheet.showModal();
+    const player = document.createElement("iframe");
+    player.title = "Świąteczna muzyka kalendarza";
+    player.allow = "autoplay; encrypted-media";
+    player.referrerPolicy = "strict-origin-when-cross-origin";
+    player.src = "https://www.youtube.com/embed/" + musicId + "?autoplay=1&playsinline=1&controls=1&loop=1&playlist=" + musicId;
+    music.replaceChildren(player);
+  }
+  function leave() {
+    music.replaceChildren();
+    resetReveal();
+    if (detail.open) detail.close();
+  }
+  sheet.addEventListener("close", leave);
+  detail.addEventListener("close", resetReveal);
   get(".banner").onclick=open;
   get(".back").onclick=()=>sheet.close();
   get(".close").onclick=()=>detail.close();
   refresh();
   if(preview) open();
   const timer=setInterval(refresh,1000);
-  return ()=>{clearInterval(timer);root.replaceChildren();};
+  return ()=>{clearInterval(timer);leave();root.replaceChildren();};
 }

@@ -17,6 +17,17 @@
   border: 0;
   border-radius: 6px;
   padding: 0;
+  perspective: 540px;
+  background: radial-gradient(ellipse at center,#ffe7a2,#b78337 40%,#372536 78%);
+  box-shadow: 0 2px 3px #070d18;
+}
+.door-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  transform-origin: left center;
   background: #18433f url("./advent-door.webp") center / 100% 100% no-repeat;
   box-shadow: 0 2px 3px #070d18;
 }
@@ -54,3 +65,33 @@
   border-radius: 5px 5px 0 0;
 }
 button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail{border:0;padding:0;color:inherit;background:#080e1d}.sheet{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0}.detail{width:min(360px,90vw);border:1px solid #3b6974;border-radius:18px;padding:28px}.detail h2{margin:0}.detail::backdrop{background:#040916c9}.detail .close{margin-top:8px}@media(max-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.door strong{font-size:clamp(28px,8vw,46px)}.hero{background-position:60% center}.hero h1{font-size:37px}.page{padding:12px}.hero,.banner{background-image:linear-gradient(90deg,#091024bd,transparent 90%),var(--art)}}
+
+.hero { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 18px; }
+.music { width: clamp(210px,28vw,360px); }
+.music iframe { display: block; width: 100%; height: 200px; border: 1px solid #538384; border-radius: 12px; background: #0c1521; }
+.door.opening { z-index: 1; }
+.opening .door-face { animation: swing-door 720ms cubic-bezier(.22,.74,.24,1) both; }
+@keyframes swing-door {
+  from { transform: rotateY(0); }
+  to { transform: rotateY(-83deg); filter: brightness(.78); }
+}
+.sparkles { position: absolute; inset: 0; pointer-events: none; }
+.sparkles span {
+  position: absolute; top: 50%; left: 50%; color: #d3fbff;
+  font: bold clamp(13px,1.7vw,21px)/1 serif;
+  text-shadow: 0 0 8px #46c6ff;
+  animation: advent-spark 730ms ease-out var(--delay) both;
+}
+.sparkles span:nth-child(even) { color: #ffdf85; text-shadow: 0 0 8px #f58944; }
+@keyframes advent-spark {
+  0% { opacity: 0; transform: translate(-50%,-50%) scale(.25); }
+  24% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(28deg) scale(1.1); }
+}
+@media (max-width: 700px) {
+  .hero { flex-direction: column; align-items: stretch; padding: 18px; }
+  .music { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening .door-face, .sparkles span { animation: none; }
+}
