@@ -1,7 +1,7 @@
 import { collection, doc, limit, onSnapshot, orderBy, query, runTransaction } from "firebase/firestore";
 import { auth, db } from "../firebase-config.js";
 
-const field = "advent2026PairsBestMoves";
+const field = "advent2026LivePairsBestMoves";
 export const currentPlayer = () => auth.currentUser?.uid;
 
 function watchBest(key, direction, onRows, onError) {
@@ -28,10 +28,10 @@ export function watchScores(onRows, onError) {
   return watchBest(field, "asc", rows => onRows(rows.map(r => ({...r, moves:r.score}))), onError);
 }
 export const saveScore = (uid, moves) => saveBest(uid, moves, field, (a,b) => a < b);
-const flight = "advent2026SantaBest";
+const flight = "advent2026LiveSantaBest";
 export const watchFlights = (onRows, onError) => watchBest(flight, "desc", onRows, onError);
 export const saveFlight = (uid, points) => saveBest(uid, points, flight, (a,b) => a > b);
 
-const tower = "advent2026GiftTowerBest";
+const tower = "advent2026LiveGiftTowerBest";
 export const watchTowers = (onRows, onError) => watchBest(tower, "desc", onRows, onError);
 export const saveTower = (uid, levels) => saveBest(uid, levels, tower, (a,b) => a > b);

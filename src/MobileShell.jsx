@@ -376,6 +376,7 @@ function MobileHomeView(props) {
   return (
     <div className="mob-stack mob-home-view">
       {!user ? <MobileAuthCard {...props} onGuide={() => props.onNavigate?.('guide')} /> : null}
+      {props.adventBanner}
       <MobilePlayHero {...props} onRequireLogin={props.onRequireLogin} />
       {user ? <MobileGuideHero onGuide={() => props.onNavigate?.('guide')} /> : null}
 

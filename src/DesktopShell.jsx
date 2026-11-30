@@ -628,6 +628,7 @@ export function DesktopHomeView(props) {
       />
 
       <div className="desk-main-stack">
+        {props.adventBanner}
         <div className="desk-hero-grid">
           <section className="desk-hero-left desk-panel cyan-glow">
             <div className="desk-panel-tag">GRAJ TERAZ</div>

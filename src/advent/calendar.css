@@ -37,13 +37,13 @@
   font-variant-numeric: lining-nums tabular-nums;
   text-shadow: 0 2px #6b331d, 0 3px 4px #0e1e21;
 }
-.door:disabled { opacity: 1; cursor: default; }
-.door:enabled {
+.door[data-locked="true"] { opacity: 1; cursor: default; }
+.door[data-locked="false"] {
   outline: 2px solid #ffdc8d;
   outline-offset: -2px;
   box-shadow: 0 0 9px #f7bd4c88;
 }
-.door:enabled:hover { filter: brightness(1.14); }
+.door[data-locked="false"]:hover { filter: brightness(1.14); }
 .lock {
   position: absolute;
   bottom: 13%;

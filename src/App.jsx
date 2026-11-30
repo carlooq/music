@@ -5908,7 +5908,6 @@ export default function App() {
                 ← Wróć
               </button>
             </div>
-            {adminUnlocked && <AdventBeta songs={effectivePool} />}
 
             {error && (
               <div className="w-full rounded-lg p-3 text-sm" style={{ background: "rgba(232,97,93,0.12)", border: "1px solid var(--bad)", color: "var(--bad)" }}>
@@ -7672,6 +7671,7 @@ export default function App() {
         onLogout={handleLogout}
         onSellDuplicates={handleSellAllDuplicates}
         onSellDuplicate={handleSellDuplicate}
+        adventBanner={<AdventBeta songs={effectivePool} onOpen={ensureLibraryLoaded} />}
         onEnsureLibrary={ensureLibraryLoaded}
         albumSellBusy={albumSellBusy}
         seasonLeaderboard={seasonLeaderboard}
@@ -7837,6 +7837,7 @@ export default function App() {
         onLogout={handleLogout}
         onSellDuplicates={handleSellAllDuplicates}
         onSellDuplicate={handleSellDuplicate}
+        adventBanner={<AdventBeta songs={effectivePool} onOpen={ensureLibraryLoaded} />}
         onEnsureLibrary={ensureLibraryLoaded}
         albumSellBusy={albumSellBusy}
         seasonLeaderboard={seasonLeaderboard}
@@ -8889,6 +8890,7 @@ export default function App() {
 
         {screen === "home" && !showStats && !showLeaderboard && !showAdminPanel && !showAchievements && (
           <div className="w-full flex flex-col gap-5">
+            <AdventBeta songs={effectivePool} onOpen={ensureLibraryLoaded} />
             {/* PASEK TOŻSAMOŚCI — kompaktowy, jedna linia zamiast całej formy */}
             <section
               className="w-full rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap"
