@@ -1,3 +1,4 @@
+import AdventBeta from "./advent/AdventBeta.jsx";
 import React, { useState, useEffect, useRef, useCallback, memo } from "react";
 import { isActiveGameplay, usePlayTimeTracking } from "./playTime.js";
 import {
@@ -5907,6 +5908,7 @@ export default function App() {
                 ← Wróć
               </button>
             </div>
+            {adminUnlocked && <AdventBeta />}
 
             {error && (
               <div className="w-full rounded-lg p-3 text-sm" style={{ background: "rgba(232,97,93,0.12)", border: "1px solid var(--bad)", color: "var(--bad)" }}>
