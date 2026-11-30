@@ -136,3 +136,15 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .detail h2 { color: #ffe4a8; font-family: Georgia,serif; }
 @media (max-width: 700px) { .hero { padding-top: 32px; } }
 @media (prefers-reduced-motion: reduce) { .hero::before { animation: none; } }
+
+.detail.with-game { width:min(510px,96vw); max-height:94dvh; padding:clamp(12px,3vw,24px); overflow:auto; }
+.day-game p { margin:8px 0; }
+.pair-count { color:#ffdf92; font-variant-numeric:tabular-nums; }
+.pair-board { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:clamp(3px,1vw,7px); }
+.pair-board button { display:grid; place-items:center; aspect-ratio:1; padding:0; border-radius:8px; color:#f1d599; border:1px solid #76918a; font-size:clamp(20px,6.6vw,32px); line-height:1; touch-action:manipulation; background:repeating-linear-gradient(45deg,transparent 0 6px,#b6fffa09 6px 8px),linear-gradient(145deg,#24484b,#102733); }
+.pair-board button:disabled { opacity:1; cursor:default; background:#fff0c8; }
+.pair-board button.matched { background:#badbc9; border-color:#64bc98; }
+.pair-ranking { margin:14px 0 4px; padding:10px 0; border-block:1px solid #425f61; }
+.pair-ranking summary { cursor:pointer; font-weight:700; color:#a5edef; }
+.pair-ranking ol { margin:10px 0; padding-left:2em; }
+.pair-ranking li { padding:3px; overflow-wrap:anywhere; }
