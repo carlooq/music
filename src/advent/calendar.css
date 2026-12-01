@@ -268,3 +268,6 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .ninja canvas{display:block;width:min(100%,55dvh);height:auto;margin:auto;touch-action:none;user-select:none;border:2px solid #c29457;border-radius:12px}
 .ninja-hud{display:flex;justify-content:space-between;color:#ffdfa2;margin:8px 0;font-variant-numeric:tabular-nums}
 .ninja .ninja-start,.ninja .ninja-retry{margin:8px 0}
+
+.door:has(.advent-caption){margin-bottom:2.5em}
+.advent-caption{position:absolute;top:100%;left:0;right:0;padding:4px 1px;color:#ffedc7;font:600 clamp(10px,2.4vw,14px)/1.15 system-ui;text-align:center;overflow-wrap:anywhere}

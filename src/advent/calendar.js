@@ -17,6 +17,17 @@ function unlocked(now) {
 }
 // Add each day's content here as it is supplied.
 const days = {};
+const titles = {
+  "1": "List od Mikołaja",
+  "2": "Flappy Mikołaj",
+  "3": "Świąteczne pary",
+  "4": "Wspólna choinka",
+  "8": "Wieża prezentów",
+  "9": "Świąteczne puzzle",
+  "10": "Świąteczna skocznia",
+  "11": "Świąteczne 2048",
+  "12": "Piernikowe Ninja"
+};
 const musicId = "pnm_0ECed-M";
 export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,onOpen=()=>{},getSongs=()=>[]}) {
   root.innerHTML = '<style></style><button class="banner" type="button"><small class="tag">SANTAZIA · GRUDZIEŃ 2026</small><b>Kalendarz adwentowy</b><span>Otwórz kalendarz →</span></button><dialog class="sheet"><main class="page"><div class="wrap"><nav class="nav"><img class="logo" alt="Hitsteriada"><button type="button" class="back">← Ekran główny</button></nav><header class="hero"><div class="fairy-lights" aria-hidden="true"></div><div class="hero-copy"><small class="tag">ŚWIĄTECZNA EDYCJA</small><h1>Kalendarz<span>adwentowy</span></h1><span class="date">01 - 24 XII 2026</span></div><button class="music-toggle" type="button" aria-label="Muzyka w tle" aria-pressed="true">♫ Muzyka</button><div class="music" aria-hidden="true"></div></header><p class="status" role="status"></p><div class="grid"></div></div></main></dialog><dialog class="detail"><h2></h2><p class="day-message"></p><div class="day-game"></div><button class="close" type="button">Wróć do kalendarza</button></dialog>';
@@ -25,7 +36,7 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
   const get = selector => root.querySelector(selector);
   const sheet=get(".sheet"), detail=get(".detail");
   if(testJump){
-    get(".banner b").textContent="Testy gier · 10, 11 i 12 grudnia";
+    get(".banner b").textContent="Santazia · Podgląd wszystkich dni";
     get(".back").textContent="← Panel admina";
   }
   get(".logo").src = logo;
@@ -60,7 +71,7 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
     opening = button;
     function showDay() {
       if (!sheet.open) return;
-      get(".detail h2").textContent = day === 1 ? "List od Mikołaja" : day === 2 ? "Flappy Mikołaj" : day === 3 ? "Świąteczne pary" : day === 4 ? "Wspólna choinka" : day === 8 ? "Wieża prezentów" : day === 9 ? "Świąteczne puzzle" : day === 10 ? "Świąteczna skocznia" : day === 11 ? "Świąteczne 2048" : day === 12 ? "Piernikowe Ninja" : day + " grudnia";
+      get(".detail h2").textContent = titles[day] || day + " grudnia";
       get(".day-message").hidden = (day >= 1 && day <= 4) || day === 8 || day === 9 || day === 10 || day === 11 || day === 12;
       if (day === 1) {
         detail.classList.add("with-game");
@@ -126,8 +137,14 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
     const day=i+1, button=document.createElement("button");
     button.type="button"; button.className="door";
     button.innerHTML='<span class="door-face"><strong>'+day+'</strong><i class="lock" aria-hidden="true"></i></span>';
+    if(testJump){
+      const caption=document.createElement("span");
+      caption.className="advent-caption";
+      caption.textContent=titles[day] || days[day] || "Do zaplanowania";
+      button.append(caption);
+    }
     button.onclick=()=>{
-      if(!(testJump && (day>=10 && day<=12)) && day>unlocked(new Date())) {
+      if(!testJump && day>unlocked(new Date())) {
         lockedDay=day;
         lastCount=-1;
         refresh();
@@ -148,14 +165,14 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
     lastViewer=viewer;
     lastCount=count;
     if(lockedDay<=count)lockedDay=null;
-    get(".status").textContent=testJump && !lockedDay ? "Test administratora: otwórz okienko nr 10, 11 lub 12." : lockedDay ? "Okienko "+lockedDay+" otworzy się "+lockedDay+" grudnia o 00:00 czasu polskiego." : count ? "Dostępne okienka: "+count+" z 24" : "Pierwsze okienko otworzy się 1 grudnia o północy.";
+    get(".status").textContent=testJump && !lockedDay ? "Podgląd administratora · Wszystkie 24 dni są dostępne." : lockedDay ? "Okienko "+lockedDay+" otworzy się "+lockedDay+" grudnia o 00:00 czasu polskiego." : count ? "Dostępne okienka: "+count+" z 24" : "Pierwsze okienko otworzy się 1 grudnia o północy.";
     buttons.forEach((b,i)=>{
-      const locked=i>=count && !(testJump && (i>=9 && i<=11));
+      const locked=!testJump && i>=count;
       const opened=!locked && wasOpened(viewer+(i+1));
       b.dataset.opened=String(opened);
       b.dataset.locked=String(locked);
       b.querySelector("i").hidden=!locked;
-      b.setAttribute("aria-label",(i+1)+" grudnia"+(locked?", zamknięte":opened?", już otwarte, odwiedź ponownie":", otwórz"));
+      b.setAttribute("aria-label",(i+1)+" grudnia"+(testJump?", "+(titles[i+1] || days[i+1] || "Do zaplanowania"):"")+(locked?", zamknięte":opened?", już otwarte, odwiedź ponownie":", otwórz"));
     });
   }
   const music = get(".music");
