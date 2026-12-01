@@ -1,3 +1,4 @@
+import { mountFlightLetter } from "./flightLetter.js";
 import { mountNinja } from "./ninja.js";
 import { mount2048 } from "./winter2048.js";
 import { mountJump } from "./jump.js";
@@ -66,7 +67,7 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
         disposeGame = mountLetter(get(".day-game"));
       } else if (day === 2) {
         detail.classList.add("with-game");
-        disposeGame = mountFlight(get(".day-game"));
+        disposeGame = mountFlightLetter(get(".day-game"), mountFlight);
       } else if (day === 3) {
         detail.classList.add("with-game");
         disposeGame = mountPairs(get(".day-game"));
