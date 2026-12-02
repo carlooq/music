@@ -8,7 +8,7 @@ import { mountPuzzle } from "./puzzle.js";
 import { mountTower } from "./tower.js";
 import { mountFlight } from "./flight.js";
 import { mountTree } from "./tree.jsx";
-import { mountPairs } from "./pairs.js";
+import { mountDuetsDay } from "./duets.js";
 const clock = new Intl.DateTimeFormat("en-CA", {timeZone:"Europe/Warsaw", year:"numeric", month:"2-digit", day:"2-digit"});
 function unlocked(now) {
   const parts = Object.fromEntries(clock.formatToParts(now).map(p => [p.type,p.value]));
@@ -20,7 +20,7 @@ const days = {};
 const titles = {
   "1": "List od Mikołaja",
   "2": "Flappy Mikołaj",
-  "3": "Świąteczne pary",
+  "3": "Świąteczne pary i duety",
   "4": "Wspólna choinka",
   "8": "Wieża prezentów",
   "9": "Świąteczne puzzle",
@@ -81,7 +81,7 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
         disposeGame = mountFlightLetter(get(".day-game"), mountFlight);
       } else if (day === 3) {
         detail.classList.add("with-game");
-        disposeGame = mountPairs(get(".day-game"));
+        disposeGame = mountDuetsDay(get(".day-game"));
       } else if (day === 4) {
         detail.classList.add("with-game");
         disposeGame = mountTree(get(".day-game"), getSongs);

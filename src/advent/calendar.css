@@ -271,3 +271,9 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 
 .door:has(.advent-caption){margin-bottom:2.5em}
 .advent-caption{position:absolute;top:100%;left:0;right:0;padding:4px 1px;color:#ffedc7;font:600 clamp(10px,2.4vw,14px)/1.15 system-ui;text-align:center;overflow-wrap:anywhere}
+
+.duet-menu,.duet-options{display:grid;gap:8px;margin:12px 0}
+.duet-menu[hidden]{display:none}
+.duet-menu .back,.duet-options .back{text-align:left;padding:12px 15px;border-radius:10px}
+.duet-quiz small{color:#eacb87}.duet-quiz h3{margin:12px 0}
+.duet-options button.correct{border-color:#85d4ad;background:#224d44;color:#fff4d6;opacity:1}
