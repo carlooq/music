@@ -3,6 +3,7 @@ import { mountNinja } from "./ninja.js";
 import { mount2048 } from "./winter2048.js";
 import { mountJump } from "./jump.js";
 import { auth } from "../firebase-config.js";
+import { mountSantaGifts } from "./santaGifts.js";
 import { mountLetter } from "./letter.js";
 import { mountPuzzle } from "./puzzle.js";
 import { mountTower } from "./tower.js";
@@ -22,6 +23,7 @@ const titles = {
   "2": "Flappy Mikołaj",
   "3": "Świąteczne pary i duety",
   "4": "Wspólna choinka",
+  "6": "Prezenty od Mikołaja",
   "8": "Wieża prezentów",
   "9": "Świąteczne puzzle",
   "10": "Świąteczna skocznia",
@@ -72,7 +74,7 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
     function showDay() {
       if (!sheet.open) return;
       get(".detail h2").textContent = titles[day] || day + " grudnia";
-      get(".day-message").hidden = (day >= 1 && day <= 4) || day === 8 || day === 9 || day === 10 || day === 11 || day === 12;
+      get(".day-message").hidden = (day >= 1 && day <= 4) || day === 6 || day === 8 || day === 9 || day === 10 || day === 11 || day === 12;
       if (day === 1) {
         detail.classList.add("with-game");
         disposeGame = mountLetter(get(".day-game"));
@@ -85,6 +87,9 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
       } else if (day === 4) {
         detail.classList.add("with-game");
         disposeGame = mountTree(get(".day-game"), getSongs);
+      } else if (day === 6) {
+        detail.classList.add("with-game");
+        disposeGame = mountSantaGifts(get(".day-game"), {preview: testJump, getSongs});
       } else if (day === 8) {
         detail.classList.add("with-game");
         disposeGame = mountTower(get(".day-game"));
