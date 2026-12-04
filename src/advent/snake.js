@@ -4,11 +4,10 @@ const keys = { ArrowUp:"up", ArrowDown:"down", ArrowLeft:"left", ArrowRight:"rig
 
 export function mountSnake(host) {
   host.innerHTML = `<article class="santa-letter">
-    <small>Biegun Północny, 5 grudnia 2026 r.</small>
     <h3>🐍 Sssss… ale ślisko!</h3>
     <p>Sssss… Coś tu dzisiaj nieźle mrozi! 🥶 Uważaj na zakrętach, bo na oblodzonej trasie łatwo stracić głowę… i ogon! Sprawdź, jak długo uda Ci się przetrwać!</p>
-    <p><b>Czy wiecie, że…?</b><br>10 grudnia 2015 roku w londyńskiej szkole The Harrodian School aż 1081 osób utworzyło łańcuch, wspólnie rozciągając <i>Christmas crackers</i> - świąteczne niespodzianki w papierowych opakowaniach, które otwierają się z trzaskiem!</p>
-    <p class="santa-sign">Szerokiej ślizgawki!<br><b>Wasz Mikołaj</b></p>
+    <p><b>Czy wiecie, że…?</b></p>
+    <p>Najdłuższy świąteczny łańcuch utworzony przez osoby trzymające się za pomocą Christmas crackers (świątecznych trzaskających cukierków) liczył aż 1081 uczestników! Rekord ustanowili uczniowie szkoły The Harrodian School w Wielkiej Brytanii w 2015 roku.</p>
     <button class="back snake-enter">Wejdź na lodowisko</button></article>
     <section class="snake-game" hidden>
       <div class="snake-hud"><strong>Bombki <b>0</b></strong><button class="back snake-toggle">Start</button></div>
