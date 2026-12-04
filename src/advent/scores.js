@@ -47,3 +47,7 @@ export const saveTiles = (uid,points,test) => saveBest(uid,points,tilesField(tes
 const ninjaField = test => test ? "advent2026TestNinja" : "advent2026LiveNinja";
 export const watchNinja = (test,rows,error) => watchBest(ninjaField(test),"desc",rows,error);
 export const saveNinja = (uid,points,test) => saveBest(uid,points,ninjaField(test),(a,b)=>a>b);
+
+const invadersField = test => test ? "advent2026TestInvaders" : "advent2026LiveInvaders";
+export const watchInvaders = (test,rows,error) => watchBest(invadersField(test),"desc",rows,error);
+export const saveInvaders = (uid,points,test) => saveBest(uid,points,invadersField(test),(a,b)=>a>b);
