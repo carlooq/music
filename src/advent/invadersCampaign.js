@@ -11,7 +11,11 @@ export const formations=[
   {name:"Karuzela",rows:["t..g..t",".fs.sf.","b.g.g.b"],flight:"orbit"},
   {name:"Na łeb, na szyję",rows:["sgs.sgs",".f.t.f.","s.bgb.s"],flight:"dive"},
   {name:"Gwardia koguta",rows:["gtgtgtg","f.s.s.f",".gg.gg."],flight:"orbit"},
-  {name:"Piernikowy Kogut",boss:"boss",hp:116},
+  {name:"Nożyce zwiadowców",rows:["s..t..s",".gs.sg.","s.f.f.s"],flight:"pincer"},
+  {name:"Boczny wiatr",ice:28,crosswind:58},
+  {name:"Wahadło dzwonników",rows:["t..t..t",".g.f.g.","bsb.bsb"],flight:"pendulum"},
+  {name:"Ostatnia eskorta",rows:["gts.stg",".f.g.f.","ss.t.ss",".g...g."],flight:"pincer"},
+  {name:"Piernikowy Kogut",boss:"boss",hp:124},
 ];
 export const types={
  b:["basic",1,50],g:["guard",4,120],s:["scout",2,90],
@@ -19,6 +23,7 @@ export const types={
 };
 export const mods=[
  {key:"magnet",name:"Magnes na prezenty",detail:"Paczki w pobliżu sań przyciąga pole magnetyczne."},
+ {key:"spark",name:"Dłuższy rozbłysk",detail:"Złota gwiazdka przyspiesza ostrzał przez 6 sekund."},
  {key:"rapid",name:"Szybki zamek",detail:"Każda broń strzela o 20% częściej."},
  {key:"shield",name:"Lodowa tarcza",detail:"Blokuje pierwsze trafienie w każdej kolejnej fali."},
  {key:"engine",name:"Lekkie płozy",detail:"Sanie reagują na ruch o 30% szybciej."},

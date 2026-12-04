@@ -14,7 +14,7 @@ const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
 
 export function mountInvaders(host,test) {
   host.innerHTML=`<section class="inv-game">
-    <div class="inv-hud"><strong>Fala <b class="inv-wave">1/12</b></strong><span class="inv-lives" aria-label="3 życia">♥ ♥ ♥</span><strong><b class="inv-points">0</b> pkt</strong></div>
+    <div class="inv-hud"><strong>Fala <b class="inv-wave">1/${total}</b></strong><span class="inv-lives" aria-label="3 życia">♥ ♥ ♥</span><strong><b class="inv-points">0</b> pkt</strong></div>
     <div class="inv-field"><canvas tabindex="0" width="720" height="840" aria-label="Pole gry. Przesuwaj sanie palcem lub strzałkami."></canvas>
       <div class="inv-overlay"><div><h3></h3><p></p><button class="back inv-action"></button><div class="inv-draft"></div></div></div></div>
     <div class="inv-controls" role="group" aria-label="Wybór broni"></div><p class="inv-hint"></p><small class="inv-build"></small>
@@ -133,7 +133,7 @@ export function mountInvaders(host,test) {
     if(e.kind==="boss"){
       const fast=e.hp<=e.max/2;
       angles=e.beat++%2===0?(fast?[-.82,-.55,-.28,0,.28,.55,.82]:[-.65,-.32,0,.32,.65]):[aim-.16,aim,aim+.16];
-      speed=fast?180:154;
+      speed=fast?188:160;
     }
     for(const a of angles)hazards.push({x:e.x,y:e.y+e.r,vx:Math.sin(a)*speed,vy:Math.cos(a)*speed});
   }
@@ -160,7 +160,7 @@ export function mountInvaders(host,test) {
       if(d.gift){
         if(levels[weapon]<maxLevel){levels[weapon]++;choose(weapon);announce(weapons[weapon].name+" · poziom "+levels[weapon]);}
         else {points+=150;announce("Broń maks. · +150 pkt");}
-      }else boost=4;
+      }else boost=owned.has("spark")?6:4;
       points+=25;hud();burst(ship.x,ship.y,"#ffdf89");
     }
     drops=drops.filter(d=>!d.used && d.y<H+12);
@@ -184,7 +184,7 @@ export function mountInvaders(host,test) {
     if(stage.ice && iceLeft>0 && (iceTime-=dt)<=0){
       iceLeft--;iceTime=wave<6?.58:.40;
       const x=30+Math.random()*300,r=12+Math.random()*8;
-      foes.push({kind:"ice",x,y:-20,r,hp:2,max:2,vx:(Math.random()-.5)*68,vy:96+Math.random()*58,value:65});
+      foes.push({kind:"ice",x,y:-20,r,hp:2,max:2,vx:stage.crosswind?(Math.floor(iceLeft/4)%2?1:-1)*stage.crosswind:(Math.random()-.5)*68,vy:96+Math.random()*58,value:65});
     }
     for(const e of foes){
       if(e.kind==="ice" || e.kind==="crumb"){
@@ -199,6 +199,14 @@ export function mountInvaders(host,test) {
         const flight=stage.flight;
         e.x=e.ox+29*Math.sin(age*(.9+wave*.09)+(flight==="split"?e.row*2:flight==="orbit"?e.col*.57:0));
         e.y=e.oy+(flight==="orbit"?23:7)*Math.sin(age*1.8+e.col*.53);
+        if(flight==="pincer"){
+          const closing=(1-Math.cos(age*1.6+e.row*.45))*.5;
+          e.x=e.ox-Math.sign(e.ox-W/2)*50*closing;
+        }else if(flight==="pendulum"){
+          const swing=age*1.45+e.row*.85;
+          e.x=e.ox+36*Math.sin(swing);
+          e.y=e.oy+21*(1-Math.cos(swing));
+        }
         if(e.kind==="scout")e.y+=(flight==="dive"?140:88)*Math.pow(Math.max(0,Math.sin(age*1.3+e.col)),4);
         if(e.kind==="scout" && Math.hypot(e.x-ship.x,e.y-ship.y)<e.r+8){hitShip();if(phase==="end")return;}
       }
@@ -210,7 +218,7 @@ export function mountInvaders(host,test) {
         const index=Math.floor(Math.random()*active.length),enemy=active[index];
         enemy.warn=.50;
         if(wave>=4 && active.length>1)active[(index+1)%active.length].warn=.63;
-        attack=stage.boss?(enemy.hp<=enemy.max/2?.9:1.26):Math.max(.7,1.52-wave*.08);
+        attack=stage.boss?(enemy.hp<=enemy.max/2?.9:1.26):Math.max(.67,1.52-wave*.08-(wave>=7?.04:0));
       }
     }
     if(fire<=0)volley();

@@ -63,7 +63,7 @@ export function invadersArt() {
       c.restore();
     }
   });
-  const auroras=["#215b6f","#524577","#784358","#295b62"].map(tint=>paint(360,420,c=>{
+  const auroras=["#215b6f","#524577","#784358","#295b62","#494782","#7b5043"].map(tint=>paint(360,420,c=>{
     c.drawImage(backdrop,0,0,360,420);
     const haze=c.createRadialGradient(100,115,0,100,115,235);
     haze.addColorStop(0,tint+"b0");haze.addColorStop(1,tint+"00");
