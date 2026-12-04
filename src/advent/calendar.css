@@ -305,3 +305,10 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 @keyframes miko-lid {0%,15%{opacity:1;transform:rotate(-5deg)}30%{transform:rotate(5deg)}100%{opacity:0;transform:translate(-12px,-38px) rotate(-30deg)}}
 @keyframes miko-rise {0%,22%{opacity:0;transform:translateY(17px) scale(.6)}80%{transform:scale(1.09)}100%{opacity:1;transform:none}}
 @keyframes miko-spark {0%{opacity:0}45%{opacity:1}100%{opacity:0;transform:translateY(-24px) scale(1.35)}}
+
+.snake-game {max-width:385px;margin:auto;color:#fff4d8}
+.snake-hud,.snake-pad {display:flex;align-items:center;justify-content:space-between;gap:6px;margin:9px 0}
+.snake-hud b {color:#ffd779}
+.snake-game canvas {display:block;width:100%;height:auto;box-sizing:border-box;touch-action:none;border:4px solid #bee6dc;border-radius:8px;box-shadow:0 0 0 2px #386959,0 5px 16px #041e26}
+.snake-pad button {flex:1;min-height:44px;background:linear-gradient(#2b6359,#183f3b);border:1px solid #82b8a5;border-radius:8px;color:#fff0d4;font-size:19px;touch-action:manipulation}
+.snake-pad button:active {background:#417a67}
