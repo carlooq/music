@@ -63,5 +63,43 @@ export function invadersArt() {
       c.restore();
     }
   });
-  return {basic:biscuit("basic"),guard:biscuit("guard"),scout:biscuit("scout"),boss,sleigh,backdrop};
+  const auroras=["#215b6f","#524577","#784358","#295b62"].map(tint=>paint(360,420,c=>{
+    c.drawImage(backdrop,0,0,360,420);
+    const haze=c.createRadialGradient(100,115,0,100,115,235);
+    haze.addColorStop(0,tint+"b0");haze.addColorStop(1,tint+"00");
+    c.fillStyle=haze;c.fillRect(0,0,360,420);
+    for(let i=0;i<36;i++){
+      const x=(i*89+12)%360,y=(i*i*17+10)%260;
+      dot(c,x,y,1,"#e7e7fa");
+      if(i%5===0)shape(c,"M"+(x-3)+" "+y+" h6 M"+x+" "+(y-3)+" v6",null,"#c4f1ef99",.8);
+    }
+  }));
+  const bell=paint(44,46,c=>{
+    shape(c,"M6 32 Q12 30 12 20 Q12 6 22 6 Q33 6 33 21 Q33 28 39 33 L38 37 L6 37Z","#e8ae4a","#86502c",2);
+    shape(c,"M10 28 Q22 32 35 27 M8 34 L37 34",null,"#ffefb0",2);dot(c,22,39,4,"#ffc970");
+    dot(c,18,19,2,"#443543");dot(c,26,19,2,"#443543");
+    shape(c,"M21 7 Q8 -1 9 7 Q10 12 21 9 Q36 12 34 4 Q30 -1 21 7Z","#cd4455","#7a2d34");
+  });
+  const splitter=paint(42,44,c=>{
+    shape(c,"M21 1 L27 12 L39 13 L33 24 L38 37 L24 34 L14 43 L11 29 L1 23 L13 16Z","#b96c44","#ffdfaf",2);
+    shape(c,"M22 4 L17 16 L23 20 L17 29 L21 36",null,"#fff2c6",2);dot(c,14,20,2,"#452c30");dot(c,28,21,2,"#452c30");
+  });
+  const ice=paint(44,44,c=>{
+    shape(c,"M3 16 L14 3 L33 5 L42 23 L27 41 L9 36Z","#6ab5cd","#d6faff",2);
+    shape(c,"M3 16 L20 13 L33 5 L30 27 L27 41 L17 29Z","#a7dce4");
+    shape(c,"M3 16 L20 13 L30 27 L42 23 M20 13 L17 29 L9 36",null,"#e3ffff",1.3);
+  });
+  const baker=paint(84,84,c=>{
+    c.drawImage(biscuit("guard"),7,13,70,69);
+    shape(c,"M18 22 Q7 9 21 7 Q25 -1 36 6 Q45 -3 53 5 Q66 0 70 11 Q75 20 61 24 L60 30 L23 30Z","#fff2d6","#b09781",2);
+    shape(c,"M22 23 L61 23",null,"#d34454",3);
+    shape(c,"M24 49 L59 49 L63 65 L21 65Z","#f2eadc","#876544",2);
+  });
+  const gift=paint(30,30,c=>{
+    shape(c,"M3 11 H27 V27 H3Z","#c6314f","#ffe196",1.6);
+    shape(c,"M1 9 H29 V14 H1Z","#eb5864","#ffdda1",1.5);
+    shape(c,"M13 9 H17 V27 H13Z","#ffe39a");
+    shape(c,"M15 9 Q0 7 6 3 Q11 0 15 9 Q21 -1 25 4 Q27 8 15 9Z","#f9ca71","#fff0bc",1.3);
+  });
+  return {auroras,bell,splitter,crumb:splitter,ice,baker,gift,basic:biscuit("basic"),guard:biscuit("guard"),scout:biscuit("scout"),boss,sleigh,backdrop};
 }

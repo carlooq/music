@@ -336,3 +336,9 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .inv-controls button{flex:1;min-height:44px;background:#16323f;border:1px solid #467076;color:#e3eeee;border-radius:8px;font:600 14px system-ui}
 .inv-controls button[aria-pressed=true]{border:2px solid var(--ammo);color:var(--ammo);background:#244751}
 .inv-game .inv-hint{margin:4px 0 7px}.inv-game details{margin:8px 0}.inv-game ol{text-align:left}.inv-game .inv-status:empty{display:none}
+.inv-action[hidden]{display:none}
+.inv-draft{display:grid;gap:6px;max-height:46dvh;overflow-y:auto}
+.inv-draft button{text-align:left;padding:7px 10px}
+.inv-draft strong,.inv-draft small{display:block}
+.inv-draft small{font-weight:400;line-height:1.2}
+.inv-build{display:block;color:#ffdd9e}.inv-build:empty{display:none}
