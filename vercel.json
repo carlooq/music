@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/advent-word.js": {
+      "includeFiles": "server/word-game/*"
+    }
+  }
+}
