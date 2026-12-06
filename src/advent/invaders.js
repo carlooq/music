@@ -13,6 +13,24 @@ const total=formations.length, maxLevel=10;
 const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
 
 export function mountInvaders(host,test) {
+  host.innerHTML = `<article class="santa-letter">
+    <h3>🍪 Czy wiecie, skąd wzięła się nazwa piernika?</h3>
+    <p>Wbrew pozorom piernik nie zawdzięcza swojej nazwy ani miodowi, ani imbirowi! Pochodzi ona od dawnego słowa „pierny”, oznaczającego… pieprzny. To właśnie korzenne, wyraziste przyprawy, w tym pieprz, nadawały dawnym wypiekom charakterystyczny smak.</p>
+    <p>Co ciekawe, pierniki nie zawsze były słodkim, miękkim przysmakiem, jaki znamy dzisiaj. W średniowieczu kosztowne przyprawy sprawiały, że były to produkty wyjątkowe, a ich wypiekiem zajmowali się wyspecjalizowani rzemieślnicy.</p>
+    <p>Tak więc za niewinną nazwą piernika kryje się całkiem ostry charakter! A skoro tak, to nic dziwnego, że nasi dzisiejsi Piernikowi Najeźdźcy nie przybywają z pokojowymi zamiarami… 🍪🚀</p>
+  </article><button type="button" class="back">Przejdź do gry</button>`;
+  let stopGame;
+  host.querySelector("button").onclick = () => {
+    stopGame = mountInvadersGame(host,test);
+    host.querySelector(".inv-action").focus({preventScroll:true});
+  };
+  return () => {
+    if (stopGame) stopGame();
+    else host.replaceChildren();
+  };
+}
+
+function mountInvadersGame(host,test) {
   host.innerHTML=`<section class="inv-game">
     <div class="inv-hud"><strong>Fala <b class="inv-wave">1/${total}</b></strong><span class="inv-lives" aria-label="3 życia">♥ ♥ ♥</span><strong><b class="inv-points">0</b> pkt</strong></div>
     <div class="inv-field"><canvas tabindex="0" width="720" height="840" aria-label="Pole gry. Przesuwaj sanie palcem lub strzałkami."></canvas>
