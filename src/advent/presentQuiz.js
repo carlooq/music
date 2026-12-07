@@ -68,10 +68,17 @@ export function mountPresentDay(host) {
           answered = true;
           const correct = (i === 0) === truth;
           if (correct) points++;
-          buttons.forEach((b,j) => { b.disabled = true; b.classList.toggle("correct", (j === 0) === truth); });
+          const rightButton = buttons[truth ? 0 : 1];
+          for (const option of buttons) option.disabled = true;
+          rightButton.classList.add("correct");
+          rightButton.append(" · ✓ Poprawna odpowiedź");
+          if (!correct) {
+            button.classList.add("incorrect");
+            button.append(" · ✗ Błędna odpowiedź");
+          }
           const status = host.querySelector('[role="status"]');
           const verdict = document.createElement("strong"), note = document.createElement("p");
-          verdict.textContent = (correct ? "Dobra odpowiedź! " : "Poprawna odpowiedź: ") + (truth ? "PRAWDA" : "FAŁSZ");
+          verdict.textContent = (correct ? "Dobra odpowiedź! " : "Błędna odpowiedź. Poprawna odpowiedź: ") + (truth ? "PRAWDA" : "FAŁSZ");
           note.textContent = (truth ? "Ciekawostka: " : "Wyjaśnienie: ") + explanation;
           status.append(verdict, note);
           next.hidden = false;
