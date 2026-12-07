@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 
-const answer = "wstążka";
+const answer = "gwiazdka";
 let model;
 function loadModel() {
   if (model) return model;

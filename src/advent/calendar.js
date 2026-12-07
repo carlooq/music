@@ -119,7 +119,7 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
         disposeGame = mountNinja(get(".day-game"),testJump);
       } else if (day === 13) {
         detail.classList.add("with-game");
-        disposeGame = mountWordGame(get(".day-game"), viewerKey() + "word13:" + (testJump ? "preview" : "play"));
+        disposeGame = mountWordGame(get(".day-game"), viewerKey() + "word13:v2:" + (testJump ? "preview" : "play"));
       }
       get(".day-message").textContent = days[day] ?? "To okienko czeka na swoją niespodziankę.";
       detail.showModal();

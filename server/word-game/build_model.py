@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).parent
-TARGET = "wstążka"
+TARGET = "gwiazdka"
 LIMIT = 240000
 VALID = re.compile(r"[a-ząćęłńóśźż]+(?:-[a-ząćęłńóśźż]+)*")
 BUCKETS = 2000000
