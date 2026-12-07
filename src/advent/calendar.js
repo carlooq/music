@@ -9,7 +9,7 @@ import { mountInvaders } from "./invaders.js";
 import { mountSantaGifts } from "./santaGifts.js";
 import { mountLetter } from "./letter.js";
 import { mountPuzzle } from "./puzzle.js";
-import { mountTower } from "./tower.js";
+import { mountPresentDay } from "./presentQuiz.js";
 import { mountFlight } from "./flight.js";
 import { mountTree } from "./tree.jsx";
 import { mountDuetsDay } from "./duets.js";
@@ -29,7 +29,7 @@ const titles = {
   "5": "Świąteczny Snake",
   "6": "Prezenty od Mikołaja",
   "7": "Piernikowi Najeźdźcy",
-  "8": "Wieża prezentów",
+  "8": "Wieża prezentów i quiz",
   "9": "Świąteczne puzzle",
   "10": "Świąteczna skocznia",
   "11": "Świąteczne 2048",
@@ -104,7 +104,7 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
         disposeGame = mountInvaders(get(".day-game"), testJump);
       } else if (day === 8) {
         detail.classList.add("with-game");
-        disposeGame = mountTower(get(".day-game"));
+        disposeGame = mountPresentDay(get(".day-game"));
       } else if (day === 9) {
         detail.classList.add("with-game");
         disposeGame = mountPuzzle(get(".day-game"));
