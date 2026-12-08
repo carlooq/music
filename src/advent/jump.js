@@ -1,12 +1,27 @@
 import {currentPlayer, saveJump, watchJumps} from "./scores.js";
-import {advance, clamp, fresh, prepareLanding, push, stepTime} from "./jumpPhysics.js";
-import {createScene} from "./jumpScene.js";
+import {JumpSimulation, FIXED_DT} from "./skiJumpWeb/physics.js";
+import {SkiRenderer} from "./skiJumpWeb/renderer.js";
+import {HillProfile} from "./skiJumpWeb/hills.js";
+import notice from "./skiJumpWeb/LICENSE.txt?raw";
 
 export function mountJump(host,test=false){
-  host.innerHTML='<section class="jump"><canvas style="touch-action:none" aria-label="Skocznia widziana z boku" tabindex="0"></canvas><p class="jump-info" role="status"></p><div class="jump-controls"><button class="back left" aria-label="Pochyl do tyłu">←</button><button class="back action">Start</button><button class="back right" aria-label="Pochyl do przodu">→</button></div><p class="jump-save" role="status"></p><button class="back jump-retry" hidden>Ponów zapis</button><details class="jump-help"><summary>Sterowanie</summary><p>Wybij się na złotym progu. W locie przeciągnij palcem lub myszą w dół, żeby pochylić się nad nartami, albo w górę, żeby się wyprostować. Tuż nad śniegiem wciśnij „Telemark”. Możesz też użyć strzałek i spacji.</p></details><details class="pair-ranking"><summary>Najdłuższe skoki · Top 20</summary><ol></ol></details></section>';
-  const get=s=>host.querySelector(s),canvas=get("canvas"),action=get(".action"),info=get(".jump-info");
-  let draw=createScene(canvas);
-  let r=fresh(),steer=0,frame=0,last=null,remainder=0,drag=null;
+  host.innerHTML=`<section class="jump"><div class="jump-stage" tabindex="0" aria-label="Skocznia K110">
+    <div class="jump-hud"></div></div><p class="jump-info" role="status"></p>
+    <div class="jump-controls"><button class="back left" aria-label="Odchyl się">←</button><button class="back action">Start</button><button class="back right" aria-label="Pochyl się">→</button></div>
+    <p class="jump-save" role="status"></p><button class="back jump-retry" hidden>Ponów zapis</button>
+    <details class="jump-help"><summary>Sterowanie</summary><p>Wybij się tuż przed końcem rozbiegu. W locie przeciągnij palec w dół, żeby pochylić się nad nartami. Kiedy zbliżysz się do śniegu, naciśnij „Ląduj”. Na klawiaturze użyj strzałek i spacji.</p></details>
+    <details class="pair-ranking"><summary>Najdłuższe skoki · Top 20</summary><ol></ol></details>
+    <details class="jump-help"><summary>Silnik gry · SkiJumpWeb</summary><pre></pre></details></section>`;
+  const get=selector=>host.querySelector(selector);
+  get("pre").textContent=notice;
+  const stage=get(".jump-stage"), action=get(".action"), info=get(".jump-info"), hud=get(".jump-hud");
+  const profile=new HillProfile("svk");
+  const newJump=()=>new JumpSimulation(profile,{rules:"dsj210",seed:Math.floor(Math.random()*1e8),windStrength:.65});
+  const renderer=new SkiRenderer(stage,{presentation:"classic",resolution:"sharp",camera:"close",weather:"snow",renderer:"webgl"});
+  renderer.setHill(profile);
+  const suit={suit:"#bf3440",helmet:"#fbf1db",skis:"#d5a755"};
+  let sim=newJump(),frame=0,last=null,remainder=0,steer=0,drag=null,queuedLanding=false;
+  const halfMetres=()=>Math.round(sim.result.distance*2);
   let uid,attempt=0,disposed=false;
   const message=get(".jump-save"),retry=get(".jump-retry"),list=get("ol");
   async function submit(){
@@ -15,7 +30,7 @@ export function mountJump(host,test=false){
     if(!uid){message.textContent="Zaloguj się, aby zapisywać rekordy.";return;}
     message.textContent="Zapisywanie…";
     try{
-      const best=await saveJump(uid,r.distance,test);
+      const best=await saveJump(uid,halfMetres(),test);
       if(!disposed && token===attempt)message.textContent="Twój rekord: "+best/2+" m";
     }catch{
       if(!disposed && token===attempt){message.textContent="Nie udało się zapisać skoku.";retry.hidden=false;}
@@ -31,63 +46,80 @@ export function mountJump(host,test=false){
     });
     if(!rows.length)list.textContent="Czekamy na pierwszy ustany skok.";
   },()=>{list.textContent="Nie udało się pobrać rankingu.";});
-  function ui(){
-    const labels={ready:"Start",ramp:r.pushed?"Wybicie":"Wybij się",air:r.landing?"Lądowanie":"Telemark",landed:"Jeszcze raz",fall:"Jeszcze raz"};
-    action.textContent=labels[r.phase];
-    action.disabled=(r.phase==="ramp" && r.pushed) || (r.phase==="air" && !!r.landing);
-    const wind="Wiatr "+Math.abs(r.wind).toFixed(1)+" m/s "+(r.wind>=0?"pod narty":"w plecy");
-    const result=r.phase==="landed"?"Telemark!":!r.landing?"Upadek bez telemarku.":r.landing<.09?"Spóźniony telemark.":"Utrata równowagi.";
-    const timing=r.quality>.75?"Dobre wybicie":r.pushed?(r.extension<.19?"Spóźnione wybicie":"Wczesne wybicie"):"Bez wybicia";
-    info.textContent=r.phase==="landed" || r.phase==="fall"?result+" · "+r.distance/2+" m":r.phase==="air"?timing+" · "+wind:wind;
+  function render(dt=0){
+    const s=sim.state;
+    renderer.render(s,suit,dt);
+    const kmh=Math.round(3.6*s.speed);
+    const metric=s.phase==="inrun"?Math.ceil(-s.x)+" m do progu":s.phase==="flight"?Math.max(0,s.height).toFixed(1)+" m nad śniegiem":"K110";
+    hud.textContent=kmh+" km/h · "+metric;
+    let label="Start",hint="Świąteczna skocznia · K110",disabled=false;
+    if(s.phase==="inrun"){
+      label=s.takeoff?"Wybicie":"Wybij się";disabled=s.takeoff;
+      hint=s.takeoff?(s.quality>.55?"Dobre wybicie":"Za wczesne wybicie"):"Wybij się przy końcu progu.";
+    }else if(s.phase==="flight"){
+      disabled=queuedLanding || s.landing!=="none";
+      label=disabled?"Lądowanie":"Ląduj";
+      const ground=profile.atX(s.x);
+      const closing=-s.vy-s.vx*Math.tan(ground.angle);
+      const approach=closing>0 && s.height/closing<.85 && s.flightTime>.5;
+      hint=disabled?"Telemark przygotowany.":approach?"Teraz ląduj!":s.takeoff?"Lot · kontroluj pochylenie":"Zjazd z progu bez wybicia";
+    }else if(sim.result){
+      label="Jeszcze raz";
+      hint=(sim.result.crashed?"Upadek":"Ustany telemark")+" · "+halfMetres()/2+" m";
+    }
+    if(action.textContent!==label)action.textContent=label;
+    action.disabled=disabled;
+    if(info.textContent!==hint)info.textContent=hint;
   }
   function tick(now){
-    if(last!==null)remainder+=Math.min(.1,(now-last)/1000);
-    last=now;
-    while(remainder>=stepTime){
-      const before=r.phase;
-      advance(r,stepTime,steer);
-      remainder-=stepTime;
-      if(r.phase!==before){
-        ui();
-        if(r.phase==="landed")submit();
-      }
+    const dt=last===null?0:Math.min(.12,(now-last)/1000);
+    last=now;remainder+=dt;
+    while(remainder>=FIXED_DT){
+      const alreadyScored=!!sim.result;
+      if(queuedLanding && sim.land("telemark"))queuedLanding=false;
+      sim.step(FIXED_DT,steer);
+      if(!alreadyScored && sim.result && !sim.result.crashed)submit();
+      remainder-=FIXED_DT;
     }
-    draw(r);
-    if(r.phase==="air" || r.phase==="ramp" || r.v>0)frame=requestAnimationFrame(tick);
+    render(dt);
+    if(sim.state.phase!=="finished")frame=requestAnimationFrame(tick);
   }
   function press(){
-    if(r.phase==="ramp")push(r);
-    else if(r.phase==="air")prepareLanding(r);
-    else{
-      cancelAnimationFrame(frame);attempt++;uid=currentPlayer();message.textContent="";retry.hidden=true;
-      r=fresh();r.phase="ramp";last=null;remainder=0;steer=0;frame=requestAnimationFrame(tick);
+    const s=sim.state;
+    if(s.phase==="inrun")sim.takeoff();
+    else if(s.phase==="flight"){
+      if(s.landing==="none")queuedLanding=!sim.land("telemark");
+    }else{
+      cancelAnimationFrame(frame);attempt++;uid=currentPlayer();retry.hidden=true;message.textContent="";
+      sim=newJump();sim.start();renderer.cameraReady=false;
+      last=null;remainder=0;steer=0;drag=null;queuedLanding=false;frame=requestAnimationFrame(tick);
     }
-    ui();
-    canvas.focus({preventScroll:true});
+    render();stage.focus({preventScroll:true});
   }
-  canvas.onpointerdown=e=>{
-    if(r.phase!=="air" || drag)return;
-    canvas.setPointerCapture(e.pointerId);
-    drag={id:e.pointerId,y:e.clientY};
-  };
-  canvas.onpointermove=e=>{
-    if(drag?.id===e.pointerId){
-      r.lean=clamp(r.lean+(e.clientY-drag.y)/95,-.9,.9);
-      drag.y=e.clientY;
-    }
-  };
-  canvas.onlostpointercapture=()=>{drag=null;steer=0;};
   action.onclick=press;
-  for(const [name,dir] of [[".left",-1],[".right",1]]){
-    const b=get(name);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);steer=dir;};b.onlostpointercapture=()=>{if(steer===dir)steer=0;};
+  stage.onpointerdown=e=>{
+    if(sim.state.phase!=="flight" || drag)return;
+    stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,y:e.clientY};
+  };
+  stage.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return;
+    sim.control((drag.y-e.clientY)/130);drag.y=e.clientY;
+  };
+  stage.onlostpointercapture=()=>{drag=null;};
+  for(const [selector,dir] of [[".left",1],[".right",-1]]){
+    const button=get(selector);
+    button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);steer=dir;};
+    button.onlostpointercapture=()=>{if(steer===dir)steer=0;};
   }
-  function key(e){if(!e.target.closest(".jump-controls,canvas"))return;if(!["Space","ArrowLeft","ArrowRight"].includes(e.code))return;e.preventDefault();
-    if(e.code==="Space"){if(e.type==="keydown"&&!e.repeat && !action.disabled)press();}
-    else steer=e.type==="keyup"?0:e.code==="ArrowLeft"?-1:1;
+  function key(e){
+    if(!e.target.closest(".jump-stage,.jump-controls") || !["Space","ArrowLeft","ArrowRight"].includes(e.code))return;
+    e.preventDefault();
+    if(e.code==="Space"){if(e.type==="keydown"&&!e.repeat&&!action.disabled)press();}
+    else steer=e.type==="keyup"?0:e.code==="ArrowLeft"?1:-1;
   }
   host.addEventListener("keydown",key);host.addEventListener("keyup",key);
-  const resize=new ResizeObserver(()=>{draw=createScene(canvas);draw(r);});
-  resize.observe(canvas);
-  draw(r);ui();
-  return ()=>{disposed=true;resize.disconnect();unsubscribe();cancelAnimationFrame(frame);host.removeEventListener("keydown",key);host.removeEventListener("keyup",key);host.replaceChildren();};
+  const resize=new ResizeObserver(()=>render());resize.observe(stage);
+  renderer.ready.then(()=>{if(!disposed)render();});
+  return ()=>{disposed=true;resize.disconnect();unsubscribe();cancelAnimationFrame(frame);renderer.dispose();
+    host.removeEventListener("keydown",key);host.removeEventListener("keyup",key);host.replaceChildren();};
 }

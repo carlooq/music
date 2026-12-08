@@ -373,3 +373,6 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
   .jump canvas{height:62dvh;min-height:0}
   .detail:has(.jump) h2{font-size:18px}
 }
+.jump-stage{position:relative;touch-action:none;border-radius:12px;overflow:hidden;background:#18273c}
+.jump-stage .jump-hud{position:absolute;z-index:1;top:8px;left:8px;background:#102239e6;color:#ffefcf;padding:5px 9px;border-radius:6px;pointer-events:none;font:bold 13px system-ui}
+.jump-help pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
