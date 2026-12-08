@@ -1,5 +1,9 @@
 import { clamp, lerp, smoothstep, round, Random, Events, wrapAngle } from './core.js';
 import { HillProfile } from './hills.js';
+// Trunk angle relative to the skis, shared with the articulated athlete.
+export function trunkAngle(lean) {
+    return (.65 + .52 * clamp(lean, -1.25, 1.25));
+}
 export const PHYSICS_VERSION = 'sjw-1';
 export const FIXED_DT = 1 / 120;
 export const CLASSIC_PHYSICS_VERSION = 'sjw-dsj210-1';
@@ -203,7 +207,8 @@ export class JumpSimulation {
             if (this.options.assist)
                 s.lean = lerp(s.lean, -.04, 1 - Math.exp(-2.4 * dt));
             const rx = Math.max(2, s.vx + s.wind), ry = s.vy, air = Math.hypot(rx, ry), flow = Math.atan2(ry, rx);
-            let target = flow + .205 + s.lean * .6;
+            const trunk = trunkAngle(s.lean);
+            let target = flow + .205 + (trunk - .42) * .70;
             if (s.landing !== 'none')
                 target = lerp(target, .33, smoothstep(0, .45, s.flightTime - s.landingTime));
             s.angularVelocity += (wrapAngle(target - s.pitch) * 11 - s.angularVelocity * 5.5) * dt;
@@ -212,8 +217,13 @@ export class JumpSimulation {
             const efficiency = Math.exp(-error * error * 1.7);
             const deploy = s.landing === 'none' ? 1 : lerp(1, .28, smoothstep(.06, .6, s.flightTime - s.landingTime));
             // Lift / drag coefficients are an authored approximation, not recovered DSJ2 constants.
-            const lift = (.21 / this.hill.k) * air * air * (.16 + .84 * efficiency) * deploy;
-            const drag = (.12 / this.hill.k) * air * air * (1 + 2.8 * error * error + (1 - deploy) * 2.6);
+            // Opening the hips presents more frontal area. Folding all the way
+            // against the skis also sheds lift, even before the skis pitch down.
+            const postureError = (trunk - .42) / .48;
+            const bodyLift = Math.exp(-postureError * postureError);
+            const frontalArea = Math.sin(trunk);
+            const lift = (.225 / this.hill.k) * air * air * (.18 + .82 * efficiency * bodyLift) * deploy;
+            const drag = (.12 / this.hill.k) * air * air * (.66 + 2.5 * frontalArea * frontalArea + 2.2 * error * error + (1 - deploy) * 2.6);
             const ax = -drag * rx / air - lift * ry / air;
             const ay = -9.81 - drag * ry / air + lift * rx / air;
             s.vx = Math.max(2, s.vx + ax * dt);

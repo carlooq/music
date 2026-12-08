@@ -1,5 +1,5 @@
 import {currentPlayer, saveJump, watchJumps} from "./scores.js";
-import {JumpSimulation, FIXED_DT} from "./skiJumpWeb/physics.js";
+import {JumpSimulation, FIXED_DT, trunkAngle} from "./skiJumpWeb/physics.js";
 import {SkiRenderer} from "./skiJumpWeb/renderer.js";
 import {HillProfile} from "./skiJumpWeb/hills.js";
 import notice from "./skiJumpWeb/LICENSE.txt?raw";
@@ -7,7 +7,7 @@ import notice from "./skiJumpWeb/LICENSE.txt?raw";
 export function mountJump(host,test=false){
   host.innerHTML=`<section class="jump"><div class="jump-stage" tabindex="0" aria-label="Skocznia K110">
     <div class="jump-hud"></div></div><p class="jump-info" role="status"></p>
-    <div class="jump-controls"><button class="back left" aria-label="Odchyl się">←</button><button class="back action">Start</button><button class="back right" aria-label="Pochyl się">→</button></div>
+    <div class="jump-controls"><button class="back left" aria-label="Odchyl się">Odchyl się</button><button class="back action">Start</button><button class="back right" aria-label="Pochyl się">Pochyl się</button></div>
     <p class="jump-save" role="status"></p><button class="back jump-retry" hidden>Ponów zapis</button>
     <details class="jump-help"><summary>Sterowanie</summary><p>Wybij się tuż przed końcem rozbiegu. W locie przeciągnij palec w dół, żeby pochylić się nad nartami. Kiedy zbliżysz się do śniegu, naciśnij „Ląduj”. Na klawiaturze użyj strzałek i spacji.</p></details>
     <details class="pair-ranking"><summary>Najdłuższe skoki · Top 20</summary><ol></ol></details>
@@ -51,7 +51,8 @@ export function mountJump(host,test=false){
     renderer.render(s,suit,dt);
     const kmh=Math.round(3.6*s.speed);
     const metric=s.phase==="inrun"?Math.ceil(-s.x)+" m do progu":s.phase==="flight"?Math.max(0,s.height).toFixed(1)+" m nad śniegiem":"K110";
-    hud.textContent=kmh+" km/h · "+metric;
+    const posture=s.phase==="flight" && s.landing==="none"?" · Tułów "+Math.round(trunkAngle(s.lean)*180/Math.PI)+"°":"";
+    hud.textContent=kmh+" km/h · "+metric+posture;
     let label="Start",hint="Świąteczna skocznia · K110",disabled=false;
     if(s.phase==="inrun"){
       label=s.takeoff?"Wybicie":"Wybij się";disabled=s.takeoff;
@@ -96,9 +97,14 @@ export function mountJump(host,test=false){
     }
     render();stage.focus({preventScroll:true});
   }
-  action.onclick=press;
+  // Accept the press immediately, including the first tap after a steering drag.
+  action.onpointerdown=e=>{
+    if(!e.isPrimary || e.button!==0 || action.disabled)return;
+    e.preventDefault();press();
+  };
+  action.onclick=e=>{if(e.detail===0 && !action.disabled)press();};
   stage.onpointerdown=e=>{
-    if(sim.state.phase!=="flight" || drag)return;
+    if(drag)return;
     stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,y:e.clientY};
   };
   stage.onpointermove=e=>{
@@ -108,14 +114,17 @@ export function mountJump(host,test=false){
   stage.onlostpointercapture=()=>{drag=null;};
   for(const [selector,dir] of [[".left",1],[".right",-1]]){
     const button=get(selector);
-    button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);steer=dir;};
+    button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);sim.control(dir*.14);steer=dir;};
     button.onlostpointercapture=()=>{if(steer===dir)steer=0;};
   }
   function key(e){
     if(!e.target.closest(".jump-stage,.jump-controls") || !["Space","ArrowLeft","ArrowRight"].includes(e.code))return;
     e.preventDefault();
     if(e.code==="Space"){if(e.type==="keydown"&&!e.repeat&&!action.disabled)press();}
-    else steer=e.type==="keyup"?0:e.code==="ArrowLeft"?1:-1;
+    else {
+      steer=e.type==="keyup"?0:e.code==="ArrowLeft"?1:-1;
+      if(e.type==="keydown"&&!e.repeat)sim.control(steer*.14);
+    }
   }
   host.addEventListener("keydown",key);host.addEventListener("keyup",key);
   const resize=new ResizeObserver(()=>render());resize.observe(stage);

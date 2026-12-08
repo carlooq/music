@@ -1,3 +1,4 @@
+import { trunkAngle } from "./physics.js";
 import { clamp, lerp, Random, colorRGB } from './core.js';
 import { HillProfile, getHillVisual } from './hills.js';
 import { MeshBuilder, vsub, vadd, vmul, norm, multiply, lookAt, ortho, perspective, projected, shade } from './mesh.js';
@@ -148,11 +149,15 @@ function skierMesh(state, player = {}, ghost = false) {
     let hip, shoulder, head, knee, foot;
     const flight = s.phase === 'flight', standing = (s.phase === 'runout' || s.phase === 'finished') && !s.crashed;
     if (flight) {
-        hip = [-.22, .58, 0];
-        shoulder = [.63, .76, 0];
-        head = [1, .85, 0];
-        knee = [-.67, .34, 0];
-        foot = [-.58, .10, 0];
+        const landing = s.landing === 'none' ? 0 : clamp((s.flightTime - s.landingTime) / .38, 0, 1);
+        const angle = lerp(trunkAngle(s.lean), 1.38, landing);
+        const shin = lerp(.75 + .16 * s.lean, 1.03, landing);
+        const thigh = lerp(.61 + .31 * s.lean, 2.28, landing);
+        foot = [-.40, .1, 0];
+        knee = [foot[0]+.48*Math.cos(shin), foot[1]+.48*Math.sin(shin), 0];
+        hip = [knee[0]+.47*Math.cos(thigh), knee[1]+.47*Math.sin(thigh), 0];
+        shoulder = [hip[0]+.64*Math.cos(angle), hip[1]+.64*Math.sin(angle), 0];
+        head = [shoulder[0]+.26*Math.cos(angle+.2), shoulder[1]+.26*Math.sin(angle+.2), 0];
     }
     else if (standing) {
         hip = [-.13, 1.05, 0];
@@ -178,7 +183,7 @@ function skierMesh(state, player = {}, ghost = false) {
         limb([f[0] - .11, f[1], z], [f[0] + .2, f[1], z], .12, [.15, .17, .21]);
         limb(f, k, .105, suit);
         limb(k, h, .14, suit);
-        const sh = [shoulder[0], shoulder[1], side * .22], el = flight ? [.14, .46, side * .32] : standing ? [.12, 1.16, side * .42] : [.42, .59, side * .31], hand = flight ? [-.39, .40, side * .25] : standing ? [-.19, .85, side * .43] : [.57, .51, side * .2];
+        const sh = [shoulder[0], shoulder[1], side * .22], el = flight ? [lerp(shoulder[0],hip[0],.52),lerp(shoulder[1],hip[1],.52)-.10,side*.32] : standing ? [.12, 1.16, side * .42] : [.42, .59, side * .31], hand = flight ? [hip[0]-.08, hip[1]-.12, side*.25] : standing ? [-.19, .85, side * .43] : [.57, .51, side * .2];
         limb(sh, el, .08, suit);
         limb(el, hand, .07, suit);
         ball(hand, .082, [.13, .15, .2]);
