@@ -33,6 +33,25 @@ function paintSource(canvas, id) {
 }
 
 export function mountPuzzle(host) {
+  host.innerHTML = `<article class="santa-letter">
+    <h3>🎅 Ho, ho, ho!</h3>
+    <p>Moi drodzy, elfowie donoszą mi, że niektóre z adwentowych wyzwań okazały się trudniejsze, niż początkowo zakładaliście… Podobno niektórzy zaczynają już podejrzewać, że moi pomocnicy specjalnie utrudniają Wam życie! XD</p>
+    <p>Dlatego dziś zarządzam chwilę odpoczynku od łamigłówek i skomplikowanych zadań. Przygotowałem dla Was coś nieco spokojniejszego – świąteczne puzzle!</p>
+    <p>Wasze zadanie? Ułożyć rozsypane elementy i odkryć, co kryje się na obrazku. Bez pośpiechu, bez presji… choć oczywiście liczę na to, że poradzicie sobie szybciej niż moje elfy podczas pakowania prezentów! 🎁</p>
+    <p class="santa-sign">Powodzenia!<br><b>Wasz Mikołaj</b></p>
+  </article><button type="button" class="back">Układam puzzle 🧩</button>`;
+  let stopPuzzle;
+  host.querySelector("button").onclick = () => {
+    stopPuzzle = mountPuzzleBoard(host);
+    host.querySelector(".puzzle-peek").focus();
+  };
+  return () => {
+    if (stopPuzzle) stopPuzzle();
+    else host.replaceChildren();
+  };
+}
+
+function mountPuzzleBoard(host) {
   host.innerHTML = `<section class="shop-puzzle"><p>Przenieś puzzel na planszę lub stuknij go i wybierz pasujące miejsce.</p>
     <div class="puzzle-tools"><span class="puzzle-status" role="status"></span><button class="back puzzle-peek">Pokaż wzór</button></div>
     <div class="jigsaw-table"><div class="jigsaw-mat"></div><div class="jigsaw-rack"><div class="jigsaw-pieces"></div>
