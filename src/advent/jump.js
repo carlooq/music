@@ -3,9 +3,9 @@ import {advance, clamp, fresh, prepareLanding, push, stepTime} from "./jumpPhysi
 import {createScene} from "./jumpScene.js";
 
 export function mountJump(host,test=false){
-  host.innerHTML='<section class="jump"><p>Wybij się na złotym progu. W locie przeciągnij palcem lub myszą w dół, żeby pochylić się nad nartami, albo w górę, żeby się wyprostować. Tuż nad śniegiem wciśnij „Telemark”. Możesz też użyć strzałek i spacji.</p><canvas style="touch-action:none" aria-label="Skocznia widziana z boku" tabindex="0"></canvas><p class="jump-info" role="status"></p><div class="jump-controls"><button class="back left" aria-label="Pochyl do tyłu">←</button><button class="back action">Start</button><button class="back right" aria-label="Pochyl do przodu">→</button></div><p class="jump-save" role="status"></p><button class="back jump-retry" hidden>Ponów zapis</button><details class="pair-ranking"><summary>Najdłuższe skoki · Top 20</summary><ol></ol></details></section>';
+  host.innerHTML='<section class="jump"><canvas style="touch-action:none" aria-label="Skocznia widziana z boku" tabindex="0"></canvas><p class="jump-info" role="status"></p><div class="jump-controls"><button class="back left" aria-label="Pochyl do tyłu">←</button><button class="back action">Start</button><button class="back right" aria-label="Pochyl do przodu">→</button></div><p class="jump-save" role="status"></p><button class="back jump-retry" hidden>Ponów zapis</button><details class="jump-help"><summary>Sterowanie</summary><p>Wybij się na złotym progu. W locie przeciągnij palcem lub myszą w dół, żeby pochylić się nad nartami, albo w górę, żeby się wyprostować. Tuż nad śniegiem wciśnij „Telemark”. Możesz też użyć strzałek i spacji.</p></details><details class="pair-ranking"><summary>Najdłuższe skoki · Top 20</summary><ol></ol></details></section>';
   const get=s=>host.querySelector(s),canvas=get("canvas"),action=get(".action"),info=get(".jump-info");
-  const draw=createScene(canvas);
+  let draw=createScene(canvas);
   let r=fresh(),steer=0,frame=0,last=null,remainder=0,drag=null;
   let uid,attempt=0,disposed=false;
   const message=get(".jump-save"),retry=get(".jump-retry"),list=get("ol");
@@ -37,7 +37,7 @@ export function mountJump(host,test=false){
     action.disabled=(r.phase==="ramp" && r.pushed) || (r.phase==="air" && !!r.landing);
     const wind="Wiatr "+Math.abs(r.wind).toFixed(1)+" m/s "+(r.wind>=0?"pod narty":"w plecy");
     const result=r.phase==="landed"?"Telemark!":!r.landing?"Upadek bez telemarku.":r.landing<.09?"Spóźniony telemark.":"Utrata równowagi.";
-    const timing=r.quality>.75?"Dobre wybicie":r.pushed?"Wczesne wybicie":"Bez wybicia";
+    const timing=r.quality>.75?"Dobre wybicie":r.pushed?(r.extension<.19?"Spóźnione wybicie":"Wczesne wybicie"):"Bez wybicia";
     info.textContent=r.phase==="landed" || r.phase==="fall"?result+" · "+r.distance/2+" m":r.phase==="air"?timing+" · "+wind:wind;
   }
   function tick(now){
@@ -71,7 +71,10 @@ export function mountJump(host,test=false){
     drag={id:e.pointerId,y:e.clientY};
   };
   canvas.onpointermove=e=>{
-    if(drag?.id===e.pointerId)steer=clamp((e.clientY-drag.y)/30,-1,1);
+    if(drag?.id===e.pointerId){
+      r.lean=clamp(r.lean+(e.clientY-drag.y)/95,-.9,.9);
+      drag.y=e.clientY;
+    }
   };
   canvas.onlostpointercapture=()=>{drag=null;steer=0;};
   action.onclick=press;
@@ -83,6 +86,8 @@ export function mountJump(host,test=false){
     else steer=e.type==="keyup"?0:e.code==="ArrowLeft"?-1:1;
   }
   host.addEventListener("keydown",key);host.addEventListener("keyup",key);
+  const resize=new ResizeObserver(()=>{draw=createScene(canvas);draw(r);});
+  resize.observe(canvas);
   draw(r);ui();
-  return ()=>{disposed=true;unsubscribe();cancelAnimationFrame(frame);host.removeEventListener("keydown",key);host.removeEventListener("keyup",key);host.replaceChildren();};
+  return ()=>{disposed=true;resize.disconnect();unsubscribe();cancelAnimationFrame(frame);host.removeEventListener("keydown",key);host.removeEventListener("keyup",key);host.replaceChildren();};
 }

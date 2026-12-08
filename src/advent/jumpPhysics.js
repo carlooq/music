@@ -26,12 +26,12 @@ export function distanceAt(x) {
 }
 export function fresh(wind = Math.random()*2.6-1.3) {
   return {phase:"ready", x:hill.gate, y:ramp(hill.gate), v:0, vy:0, lean:0, omega:0,
-    wind, gust:wind, time:0, landing:0, slide:0, distance:0, quality:0, pushed:false};
+    wind, gust:wind, time:0, landing:0, slide:0, distance:0, quality:0, pushed:false, extension:0, pitch:0, airTime:0};
 }
 export function push(r) {
   if (r.phase !== "ramp" || r.pushed) return;
   r.pushed = true;
-  r.quality = clamp(1-Math.abs(r.x+1.6)/7,0,1);
+  r.extension = stepTime;
 }
 export function prepareLanding(r) {
   if (r.phase === "air" && !r.landing) r.landing = stepTime;
@@ -40,6 +40,7 @@ export function advance(r, dt, steer) {
   r.time += dt;
   r.gust = r.wind + .38 * Math.sin(r.time*1.35);
   if (r.phase === "ramp") {
+    if (r.pushed) r.extension += dt;
     const angle = Math.atan((ramp(r.x+.1)-ramp(r.x))/.1);
     r.v += (9.81*Math.sin(angle)-.055*r.v*r.v/100)*dt;
     r.x += r.v*Math.cos(angle)*dt;
@@ -47,18 +48,27 @@ export function advance(r, dt, steer) {
     if (r.x >= 0) {
       r.phase = "air"; r.x = 0; r.y = 0;
       r.v *= Math.cos(angle);
-      r.vy = r.v*.17 - 2.4 - 3.8*r.quality;
-      r.lean = -.11;
+      // The legs deliver their strongest impulse after about a fifth of a second.
+      r.quality = r.pushed ? Math.exp(-((r.extension-.19)**2)/.022) : 0;
+      r.vy = r.v*.17 - .8 - 4.9*r.quality;
+      r.pitch = angle;
     }
   } else if (r.phase === "air") {
-    r.omega += (steer*2.9 + r.gust*.11 - 1.9*r.omega - .42*r.lean)*dt;
-    r.lean = clamp(r.lean + r.omega*dt, -.72,.78);
+    r.airTime += dt;
     if (r.landing) r.landing += dt;
+    // The pilot trims the hip angle. The skis pitch independently, with inertia.
+    r.lean = clamp(r.lean + steer*dt*1.25, -.9,.9);
     const ax = r.v + r.gust, speed = Math.hypot(ax,r.vy);
-    const incidence = Math.atan2(r.vy,ax) + .36 - r.lean;
-    const efficiency = Math.exp(-5*(incidence-.27)**2);
-    const lift = .0060*speed*efficiency*(r.landing ? .63 : 1);
-    const drag = speed*(.0036 + .0036*(1-efficiency) + (r.landing ? .002 : 0));
+    const flow = Math.atan2(r.vy,ax);
+    const open = clamp(.48-r.lean*.56,0,1);
+    const target = flow - (.12+.36*open) + .09*Math.exp(-4*r.airTime);
+    r.omega += ((target-r.pitch)*9 - 3.8*r.omega)*dt;
+    r.pitch += r.omega*dt;
+    const alpha = clamp(flow-r.pitch,-.2,.9);
+    const spread = clamp(r.airTime*2.7,0,1)*(1-clamp(r.landing*3,0,1));
+    const stall = clamp((alpha-.33)/.28,0,1);
+    const lift = speed*.0064*clamp(alpha*3.4,-.5,1.35)*(1-.75*stall)*(.60+.40*spread);
+    const drag = speed*(.0032 + .009*alpha*alpha + .002*open*open + .007*stall + .004*(1-spread));
     const gap = slope(r.x)-r.y, oldX = r.x;
     r.v += (lift*r.vy-drag*ax)*dt;
     r.vy += (9.81-lift*ax-drag*r.vy)*dt;
@@ -67,7 +77,7 @@ export function advance(r, dt, steer) {
     if (remaining <= 0) {
       r.x = oldX + (r.x-oldX)*gap/(gap-remaining);
       r.y = slope(r.x); r.distance = Math.round(distanceAt(r.x)*2);
-      const stable = Math.abs(r.lean-.22)<.56 && Math.abs(r.omega)<1;
+      const stable = Math.abs(r.lean)<.78 && Math.abs(r.pitch-Math.atan((slope(r.x+.1)-slope(r.x))/.1))<.64;
       r.phase = r.landing >= .09 && stable ? "landed" : "fall";
     }
   } else if (r.phase === "landed" || r.phase === "fall") {

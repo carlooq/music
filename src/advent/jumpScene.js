@@ -1,8 +1,9 @@
 import {clamp, distanceAt, hill, ramp, slope} from "./jumpPhysics.js";
 
-const width = 640, height = 330;
+const height = 330;
 export function createScene(canvas) {
   const ctx = canvas.getContext("2d");
+  const width = Math.max(220, height*(canvas.clientWidth || 640)/(canvas.clientHeight || 330));
   const ratio = clamp((canvas.clientWidth || width)*(window.devicePixelRatio || 1)/width, 1, 3);
   canvas.width = Math.round(width*ratio); canvas.height = Math.round(height*ratio);
   ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
@@ -54,10 +55,11 @@ export function createScene(canvas) {
     bg.fillStyle="#254553";bg.fillRect(x-5,base-1,11,140);
   }
   return function draw(r){
-    const scale=4.2, X=x=>170+(x-r.x)*scale, Y=y=>157+(y-r.y)*scale;
-    const min=r.x-42,max=r.x+114;
+    const scale=7.8, anchor=width*.32, X=x=>anchor+(x-r.x)*scale, Y=y=>150+(y-r.y)*scale;
+    const min=r.x-anchor/scale-2,max=r.x+(width-anchor)/scale+2;
     ctx.lineJoin="round";ctx.lineCap="round";
-    ctx.drawImage(background,-(r.x-hill.gate)*.55,0,880,height);
+    const panorama=Math.max(880,width+200);
+    ctx.drawImage(background,-(panorama-width)*.45-(r.x-hill.gate)*.35,0,panorama,height);
     for(let x=-70;x<200;x+=13){
       if(x<min-8||x>max)continue;
       const at=X(x),base=Y(slope(x))-12;
@@ -108,29 +110,50 @@ export function createScene(canvas) {
       }else if(metres%20===0)text(metres+" m",at,y+17,10,"#395b73");
     }
     const air=r.phase==="air",down=r.phase==="fall",tuck=r.phase==="ready"||r.phase==="ramp";
-    const pitch=tuck?Math.atan((ramp(r.x+.1)-ramp(r.x))/.1):air?r.lean:Math.atan((slope(r.x+.1)-slope(r.x))/.1);
-    const split=air?clamp(r.landing*4,0,1):r.phase==="landed"?1:0;
-    ctx.save();ctx.translate(X(r.x),Y(r.y));ctx.rotate(pitch+(down?Math.min(1.1,r.slide*5):0));
-    path([[-20+split*10,3],[17+split*10,1],[22+split*10,-2]],"#207989",3);
-    path([[-23,0],[19,0],[24,-3]],"#de5750",3);
-    const hip=tuck?[-8,-10]:[-6,-15+split*2], shoulder=tuck?[4,-17]:[8-split*10,-24];
-    path([[split*9,0],[5+split*5,-8],hip],"#455671",5);
-    path([[-2,-1],[4,-9],hip],"#182f49",5);
-    path([hip,shoulder],"#c33c4a",9);
-    path([[shoulder[0]-1,shoulder[1]],[-2,-16],[-13,-11+split*2]],"#f06964",4);
-    dot(-13,-11+split*2,2.5,"#202d4a");
-    const hx=shoulder[0]+4,hy=shoulder[1]-5;
-    dot(hx,hy,5,"#fbdaba");dot(hx-1,hy-2,5,"#ec5659");
-    path([[hx,hy-2],[hx+5,hy-2]],"#16384f",3);
-    path([[hx-4,hy-5],[hx-10,hy-6+Math.sin(r.time*9)*2],[hx,hy-6]],"#f55d61");dot(hx-10,hy-6+Math.sin(r.time*9)*2,2,"#fff");
+    const landing=air?clamp(r.landing*3.4,0,1):tuck?0:1;
+    const flight=air?clamp(r.airTime*2.7,0,1):0;
+    const extension=clamp(r.extension/.20,0,1);
+    const pitch=tuck?Math.atan((ramp(r.x+.1)-ramp(r.x))/.1):air?r.pitch:Math.atan((slope(r.x+.1)-slope(r.x))/.1);
+    // Each pose defines the knee, hip, shoulder and glove relative to the boot.
+    // Blend joints individually so opening the hips doesn't rotate the skis.
+    const tuckPose=[[7,-8],[-7,-11],[8,-16],[-13,-11]];
+    const extended=[[4,-12],[4,-23],[15,-32],[-3,-24]];
+    const glide=[[10,-7],[19,-13],[35,-17+7*r.lean],[16,-12+4*r.lean]];
+    const telemark=[[8,-10],[-2,-20],[0,-34],[12,-24]];
+    function blend(a,b,t){return a.map((v,i)=>[v[0]+(b[i][0]-v[0])*t,v[1]+(b[i][1]-v[1])*t]);}
+    const launch=blend(tuckPose,extended,extension);
+    const [knee,hip,shoulder,glove]=blend(blend(launch,glide,flight),telemark,landing);
+    ctx.save();ctx.translate(X(r.x),Y(r.y));ctx.scale(1.33,1.33);
+    ctx.rotate(pitch+(down?Math.min(1.4,r.slide*5):0));
+    const spread=flight*(1-landing), split=landing*9;
+    function ski(offset,angle,color){
+      ctx.save();ctx.translate(offset,0);ctx.rotate(angle);
+      path([[-27,0],[32,0],[38,-1],[41,-4]],color,2.4);
+      path([[18,-.5],[27,-.5]],"#fff2d6",1.3);ctx.restore();
+    }
+    ski(-split,-.18*spread,"#1d677c");
+    path([[-split,-2],[knee[0]-split,knee[1]+2],hip],"#45556b",4.8);
+    ski(split,.055*spread,"#b83243");
+    path([[split,-2],[knee[0]+split*.65,knee[1]],hip],"#202d49",5.2);
+    path([[split-2,-2],[split+3,-2]],"#f9d27d",3.3);
+    path([hip,shoulder],"#8c2238",8.6);
+    path([hip,shoulder],"#ec4d53",6.8);
+    const bib=[hip[0]*.35+shoulder[0]*.65,hip[1]*.35+shoulder[1]*.65];
+    path([bib,shoulder],"#f6edd6",6.5);
+    path([shoulder,[(shoulder[0]+glove[0])/2,(shoulder[1]+glove[1])/2+2],glove],"#a72438",3.4);
+    dot(glove[0],glove[1],2,"#172b41");
+    const hx=shoulder[0]+3.7,hy=shoulder[1]-3.4;
+    dot(hx,hy,4.2,"#eab795");dot(hx-.7,hy-1.6,4.1,"#e6e9e9");
+    path([[hx-3.5,hy-3],[hx,hy-4]],"#d33946",1.3);
+    path([[hx,hy-2],[hx+4.1,hy-1]],"#173d58",2.5);
     ctx.restore();
-    for(let i=0;i<35;i++)dot((i*97+800-r.time*(5+i%4))%660,(i*53+r.time*(8+i%6))%height,.7+i%2*.5,"#ffffffaa");
-    ctx.fillStyle="#112337e8";ctx.fillRect(12,12,126,45);
+    for(let i=0;i<35;i++)dot((i*97+800-r.time*(5+i%4))%(width+20),(i*53+r.time*(8+i%6))%height,.7+i%2*.5,"#ffffffaa");
+    ctx.fillStyle="#112337e8";ctx.fillRect(8,12,105,45);
     text("SANTAZIA   /   K110",20,26,10,"#efc68b");text(Math.round(r.v*3.6)+" km/h",20,48,20,"#fff5dc");
     if(air){
-      ctx.fillStyle="#112337e8";ctx.fillRect(494,12,133,45);
-      text("WIATR  "+Math.abs(r.gust).toFixed(1)+" m/s "+(r.gust>=0?"◀":"▶"),503,28,12,"#ebd3a6");
-      text(Math.round(distanceAt(r.x))+" m",503,49,18,"#fff");
+      ctx.fillStyle="#112337e8";ctx.fillRect(width-105,12,99,45);
+      text((r.gust>=0?"← ":"→ ")+Math.abs(r.gust).toFixed(1)+" m/s",width-99,28,13,"#ebd3a6");
+      text(Math.round(distanceAt(r.x))+" m",width-101,49,18,"#fff");
     }
   };
 }
