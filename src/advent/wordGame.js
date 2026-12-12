@@ -1,4 +1,26 @@
 export function mountWordGame(host, storageKey) {
+  host.innerHTML = `<article class="santa-letter">
+    <h3>Ho, ho, ho! Kochani! 🎅</h3>
+    <p>Dziś podobno trzeba się szczególnie radować! A wiecie dlaczego? Niedziela Gaudete! To łacińskie słowo oznacza „radujcie się!”. Można powiedzieć, że to taki mały sygnał, że Boże Narodzenie jest już coraz bliżej. A ja bardzo lubię takie przypomnienia, szczególnie że lista prezentów sama się nie skompletuje… 😉</p>
+    <p>Ale do rzeczy! Dziś zabieram Was w małą podróż do Szwecji. 13 grudnia obchodzi się tam dzień św. Łucji. Organizowane są wtedy uroczyste pochody, w których uczestnicy ubrani są na biało. Na czele idzie Lucia z koroną ze świecami na głowie, a za nią podążają pozostali ze świecami i gwiazdami. Wszystko przy dźwiękach tradycyjnych pieśni.</p>
+    <p>Jest też coś dla łasuchów! Tego dnia Szwedzi zajadają się szafranowymi bułeczkami lussekatter. Mają charakterystyczny kształt przypominający literę S.</p>
+    <p>Moi pomocnicy już znaleźli przepis i podobno chcą przygotować całą blachę. Jeden z elfów twierdzi, że bułeczki mają kształt litery S od słowa Santa. Nie poprawiam go. Niech ma tę radość. 😂</p>
+    <p>A skoro o świętowaniu mowa… W kalendarzu Santazia nic nie dzieje się przypadkiem! Dziś mamy podwójny powód do radości, bo imieniny obchodzą nasza Łucja i nasza Otylia!</p>
+    <p>A całej waszej ekipie życzę udanej zabawy przy kolejnych okienkach. Mam nadzieję, że Santazia przysporzy Wam mnóstwo radości i będzie miłym przerywnikiem w przedświątecznej krzątaninie. Hihi!</p>
+    <p class="santa-sign"><b>Wasz Mikołaj 🎅</b></p>
+  </article><button type="button" class="back">Przejdź do gry 🎁</button>`;
+  let stopGame;
+  host.querySelector("button").onclick = () => {
+    stopGame = mountParcel(host, storageKey);
+    host.closest("dialog")?.scrollTo(0, 0);
+  };
+  return () => {
+    if (stopGame) stopGame();
+    else host.replaceChildren();
+  };
+}
+
+function mountParcel(host, storageKey) {
   host.innerHTML = `<section class="parcel-word">
     <div class="pw-paper">
       <span class="pw-bow" aria-hidden="true"></span>
