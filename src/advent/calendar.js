@@ -1,3 +1,4 @@
+import { mountCarolLetter } from "./carolLetter.js";
 import { mountCrossword } from "./crossword.js";
 import { mountFlightLetter } from "./flightLetter.js";
 import { mountWordGame } from "./wordGame.js";
@@ -36,7 +37,8 @@ const titles = {
   "11": "Świąteczne 2048",
   "12": "Piernikowe Ninja",
   "13": "Tajemnicza przesyłka",
-  "14": "Krzyżówka panoramiczna"
+  "14": "Krzyżówka panoramiczna",
+  "15": "Skrzypi wóz"
 };
 const musicId = "pnm_0ECed-M";
 export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,onOpen=()=>{},getSongs=()=>[]}) {
@@ -82,7 +84,7 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
     function showDay() {
       if (!sheet.open) return;
       get(".detail h2").textContent = titles[day] || day + " grudnia";
-      get(".day-message").hidden = day >= 1 && day <= 14;
+      get(".day-message").hidden = day >= 1 && day <= 15;
       if (day === 1) {
         detail.classList.add("with-game");
         disposeGame = mountLetter(get(".day-game"));
@@ -125,6 +127,19 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
       } else if (day === 14) {
         detail.classList.add("with-game");
         disposeGame = mountCrossword(get(".day-game"), viewerKey() + "cross14:" + (testJump ? "preview" : "play"));
+      } else if (day === 15) {
+        detail.classList.add("with-game");
+        const host = get(".day-game");
+        const resume = soundtrack.active();
+        soundtrack.stop();
+        const closeLetter = mountCarolLetter(host);
+        const carol = musicPlayer(host,"64TNwPY37rw");
+        if (resume) carol.start();
+        disposeGame = () => {
+          carol.stop();
+          closeLetter();
+          if (resume && sheet.open && !disposed) soundtrack.start();
+        };
       }
       get(".day-message").textContent = days[day] ?? "To okienko czeka na swoją niespodziankę.";
       detail.showModal();
@@ -200,8 +215,35 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
       b.setAttribute("aria-label",(i+1)+" grudnia"+(testJump?", "+(titles[i+1] || days[i+1] || "Do zaplanowania"):"")+(locked?", zamknięte":opened?", już otwarte, odwiedź ponownie":", otwórz"));
     });
   }
-  const music = get(".music");
-  const toggle = get(".music-toggle");
+  let disposed = false;
+  const soundtrack = musicPlayer(sheet,musicId);
+  function open() {
+    onOpen();
+    lockedDay=null;
+    lastCount=-1;
+    refresh();
+    sheet.showModal();
+    soundtrack.start();
+  }
+  function leave() {
+    soundtrack.stop();
+    resetReveal();
+    if (detail.open) detail.close();
+  }
+  sheet.addEventListener("close", leave);
+  detail.addEventListener("close", () => { clearGame(); resetReveal(); });
+  get(".banner").onclick=open;
+  get(".back").onclick=()=>sheet.close();
+  get(".close").onclick=()=>detail.close();
+  refresh();
+  if(preview) open();
+  const timer=setInterval(refresh,1000);
+  return ()=>{disposed=true;clearInterval(timer);clearGame();leave();root.replaceChildren();};
+}
+
+function musicPlayer(container, musicId) {
+  const music = container.querySelector(".music");
+  const toggle = container.querySelector(".music-toggle");
   let frame, player, ready=false, playing=false, poll, deadline;
   function label(text, active=false) {
     toggle.textContent=text;
@@ -263,26 +305,5 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
     label("Stuknij ▶ na odtwarzaczu");
     if(ready){player.unMute();player.playVideo();}
   };
-  function open() {
-    onOpen();
-    lockedDay=null;
-    lastCount=-1;
-    refresh();
-    sheet.showModal();
-    startMusic();
-  }
-  function leave() {
-    stopMusic();
-    resetReveal();
-    if (detail.open) detail.close();
-  }
-  sheet.addEventListener("close", leave);
-  detail.addEventListener("close", () => { clearGame(); resetReveal(); });
-  get(".banner").onclick=open;
-  get(".back").onclick=()=>sheet.close();
-  get(".close").onclick=()=>detail.close();
-  refresh();
-  if(preview) open();
-  const timer=setInterval(refresh,1000);
-  return ()=>{clearInterval(timer);clearGame();leave();root.replaceChildren();};
+  return {start:startMusic,stop:stopMusic,active:()=>!!frame};
 }

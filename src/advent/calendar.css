@@ -436,3 +436,10 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
   .cw label{font-size:14px}
   .cw-pattern{margin:3px 0}
 }
+
+.carol-scan{display:block;width:100%;padding:0;border:0;background:transparent;color:#78362a;font:600 14px/2 system-ui}
+.carol-scan img{display:block;width:100%;border-radius:4px;box-shadow:0 3px 10px #58321438}
+.carol-photo{background:#101c29;border:1px solid #d5b16b;padding:8px;max-width:96vw;max-height:96dvh}
+.carol-photo::backdrop{background:#030712db}
+.carol-photo div{overflow:auto;max-height:calc(96dvh - 74px);margin-top:8px}
+.carol-photo img{display:block;max-width:none}
