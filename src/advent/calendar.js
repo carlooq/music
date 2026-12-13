@@ -1,3 +1,4 @@
+import { mountCrossword } from "./crossword.js";
 import { mountFlightLetter } from "./flightLetter.js";
 import { mountWordGame } from "./wordGame.js";
 import { mountNinja } from "./ninja.js";
@@ -34,7 +35,8 @@ const titles = {
   "10": "Świąteczna skocznia",
   "11": "Świąteczne 2048",
   "12": "Piernikowe Ninja",
-  "13": "Tajemnicza przesyłka"
+  "13": "Tajemnicza przesyłka",
+  "14": "Rodzinna krzyżówka"
 };
 const musicId = "pnm_0ECed-M";
 export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,onOpen=()=>{},getSongs=()=>[]}) {
@@ -80,7 +82,7 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
     function showDay() {
       if (!sheet.open) return;
       get(".detail h2").textContent = titles[day] || day + " grudnia";
-      get(".day-message").hidden = (day >= 1 && day <= 7) || day === 8 || day === 9 || day === 10 || day === 11 || day === 12 || day === 13;
+      get(".day-message").hidden = day >= 1 && day <= 14;
       if (day === 1) {
         detail.classList.add("with-game");
         disposeGame = mountLetter(get(".day-game"));
@@ -120,6 +122,9 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
       } else if (day === 13) {
         detail.classList.add("with-game");
         disposeGame = mountWordGame(get(".day-game"), viewerKey() + "word13:v2:" + (testJump ? "preview" : "play"));
+      } else if (day === 14) {
+        detail.classList.add("with-game");
+        disposeGame = mountCrossword(get(".day-game"), viewerKey() + "cross14:" + (testJump ? "preview" : "play"));
       }
       get(".day-message").textContent = days[day] ?? "To okienko czeka na swoją niespodziankę.";
       detail.showModal();
