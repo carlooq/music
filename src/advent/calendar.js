@@ -36,7 +36,7 @@ const titles = {
   "11": "Świąteczne 2048",
   "12": "Piernikowe Ninja",
   "13": "Tajemnicza przesyłka",
-  "14": "Rodzinna krzyżówka"
+  "14": "Krzyżówka panoramiczna"
 };
 const musicId = "pnm_0ECed-M";
 export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,onOpen=()=>{},getSongs=()=>[]}) {

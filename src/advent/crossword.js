@@ -32,6 +32,25 @@ const order = [19,2,16,24,21,12,26,13,14,1,5,3,23,8,15,11,4,17,10,9,7,22,25,20,6
 const letters = phrase.replaceAll(" ", "");
 const normalize = value => value.toUpperCase().normalize("NFD").replace(/\p{M}|\s/gu, "").replaceAll("Ł","L");
 
+// Clue column, row and direction (0 across, 1 down).
+const layout = [
+  [7, 10, 1], [11, 10, 1], [0, 2, 0], [14, 13, 1], [8, 2, 1],
+  [14, 12, 0], [7, 21, 0], [1, 1, 1], [4, 12, 1], [5, 4, 1],
+  [6, 16, 1], [4, 0, 1], [2, 11, 0], [0, 17, 0], [13, 2, 1],
+  [11, 8, 0], [16, 0, 1], [8, 15, 0], [10, 3, 1], [17, 9, 1],
+  [0, 7, 0], [1, 14, 0], [9, 14, 1], [3, 4, 1], [10, 17, 0],
+  [4, 6, 0]
+];
+const captions = [
+  "Zimna na śniadanie", "Klub z Wiązowny", "Myślenie…", "Bez namysłu",
+  "Kolędy w sklepie", "Pasażer w walizce", "Urodziny w marcu", "Pacjent na urlopie",
+  "R*Y*T*S*K", "Brendel w kuchni", "Pierwszy pupil", "Owoc lub pupil",
+  "Rola bez tekstu", "Dama z Francji", "Zostawia papierek", "Grudniowa saszetka",
+  "Klub po naszemu", "Z Mediolanu", "Królewskie osiedle", "Osiedle babć",
+  "Bąbelki na start", "Rodzinna fala", "Lepione razem", "Ozdób dla jury",
+  "ŻYNB IYNB", "W torbie zawsze"
+];
+
 export function mountCrossword(host, key) {
   let stored = [];
   try {
@@ -42,23 +61,55 @@ export function mountCrossword(host, key) {
   host.innerHTML = `<section class="cw">
     <div class="cw-top"><b>✦ Hasło główne</b><span></span></div>
     <div class="cw-secret"></div>
+    <div class="cw-tools"><span>Wybierz zagadkę na planszy</span><button type="button" class="back">Cała plansza</button></div>
+    <div class="cw-scroll"><div class="cw-board" aria-label="Krzyżówka panoramiczna"></div></div>
     <form>
       <label for="cw-answer"></label>
+      <div class="cw-pattern" aria-hidden="true"></div>
       <div class="cw-entry"><input id="cw-answer" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
       <button class="back">Sprawdź</button></div>
       <p role="status"></p>
       <div class="cw-nav"><button type="button" class="back">‹ Poprzednie</button><button type="button" class="back">Następne ›</button></div>
     </form>
-    <div class="cw-board" aria-label="Wybierz hasło"></div>
   </section>`;
   const get = selector => host.querySelector(selector);
   const input = get("input"), status = get("[role=status]"), board = get(".cw-board");
-  const rows = entries.map(([clue], i) => {
-    const row = document.createElement("button");
-    row.type = "button";
-    row.onclick = () => select(i);
-    board.append(row);
-    return row;
+  const viewport = get(".cw-scroll");
+  const cells = new Map();
+  const clues = [];
+  let current = 0;
+  function buttonAt(x,y) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.style.gridArea = (y+1)+" / "+(x+1);
+    board.append(button);
+    return button;
+  }
+  const paths = layout.map(([x,y,down],i) => {
+    const clue = buttonAt(x,y);
+    clues.push(clue);
+    clue.className = "cw-clue";
+    clue.innerHTML = "<span>"+captions[i]+"</span><b>"+(i+1)+(down?" ↓":" →")+"</b>";
+    clue.setAttribute("aria-label", (i+1)+". "+entries[i][0]+(down?" Pionowo":" Poziomo"));
+    clue.onclick = () => select(i);
+    return Array.from(entries[i][1], (letter,j) => {
+      const col = x + (down ? 0 : j+1), row = y + (down ? j+1 : 0);
+      const id = row*19+col;
+      if (!cells.has(id)) {
+        const button = buttonAt(col,row);
+        const owners = [];
+        button.tabIndex = -1;
+        button.onclick = () => {
+          const index = owners.indexOf(current);
+          select(owners[(index+1)%owners.length]);
+        };
+        cells.set(id,{button,owners,letter});
+      }
+      const cell = cells.get(id);
+      cell.owners.push(i);
+      if (j === entries[i][1].indexOf(letters[order.indexOf(i+1)])) cell.button.classList.add("gold");
+      return cell;
+    });
   });
   const slots = [];
   for (const word of phrase.split(" ")) {
@@ -70,51 +121,56 @@ export function mountCrossword(host, key) {
     }
     get(".cw-secret").append(group);
   }
-  let current = 0;
   function paint() {
     const count = answers.filter(Boolean).length;
     get(".cw-top span").textContent = count + " / 26";
-    order.forEach((number, position) => {
-      const index = number-1;
-      const row = rows[index], answer = answers[index];
-      const word = answer || entries[index][1];
-      const highlight = word.indexOf(letters[position]);
-      slots[position].textContent = answer ? letters[position] : "·";
-      // Read the central column from top to bottom, keeping the original clue numbers.
-      row.style.order = position;
-      row.style.setProperty("--start", 10 - (number === 7 ? word.length : highlight));
-      row.classList.toggle("solved", !!answer);
-      row.setAttribute("aria-label", number+". "+entries[index][0]+(answer?" "+answer:""));
-      row.innerHTML = "<small>"+number+"</small>";
-      for (let j=0; j<word.length; j++) {
-        const cell = document.createElement("span");
-        if (j === highlight) cell.className = "gold";
-        cell.textContent = answer[j] || "";
-        row.append(cell);
-      }
-      if (number === 7) row.insertAdjacentHTML("beforeend", '<span class="gold">'+(answer?"Ż":"★")+'</span>');
+    order.forEach((number,position) => {
+      slots[position].textContent = answers[number-1] ? letters[position] : "·";
     });
+    clues.forEach((clue,i) => clue.classList.toggle("solved",!!answers[i]));
+    for (const {button,owners,letter} of cells.values()) {
+      button.textContent = owners.some(i=>answers[i]) ? letter : "";
+      button.setAttribute("aria-label","Hasło "+owners.map(i=>i+1).join(" lub ")+" "+button.textContent);
+    }
     if (count === entries.length) {
       get("form").hidden = true;
       get(".cw-secret").setAttribute("aria-label",phrase);
       get(".cw-top b").textContent = "🎄 Brawo! Krzyżówka rozwiązana!";
-      rows.forEach(row => row.disabled = true);
+      board.querySelectorAll("button").forEach(button=>{button.disabled=true;button.classList.remove("active");});
       host.closest("dialog")?.scrollTo(0,0);
     }
   }
+  function center() {
+    const clue = clues[current];
+    viewport.scrollLeft = clue.offsetLeft - viewport.clientWidth*.18;
+    viewport.scrollTop = clue.offsetTop - viewport.clientHeight*.18;
+  }
+  const zoom = get(".cw-tools button");
+  zoom.onclick = () => {
+    const overview = board.classList.toggle("overview");
+    zoom.textContent = overview ? "Powiększ" : "Cała plansza";
+    if (!overview) center();
+  };
+  function showPattern() {
+    const draft = input.value.toUpperCase().replace(/\s/g,"");
+    get(".cw-pattern").textContent = paths[current].map(({button},j)=>button.textContent || draft[j] || "·").join(" ");
+  }
+  input.oninput = showPattern;
   function select(index, feedback="") {
     current = index;
     const [clue,...options] = entries[index];
     const lengths = [...new Set(options.map(word=>word.length))].sort((a,b)=>a-b);
-    get("label").textContent = (index+1)+". "+clue;
+    get("label").textContent = (index+1)+(layout[index][2]?" ↓ ":" → ")+clue;
     input.placeholder = lengths.join(" lub ")+" liter";
     input.value = answers[index];
     input.disabled = !!answers[index];
     get(".cw-entry button").disabled = !!answers[index];
     status.textContent = feedback || (answers[index]?"✓ Rozwiązane":index===6?"Za to hasło otrzymasz bonusową literę.":"Złote pola odsłaniają hasło główne.");
-    rows.forEach((row,i)=>row.classList.toggle("active",i===index));
-    const top = rows[index].offsetTop;
-    board.scrollTop = Math.max(0,top-board.clientHeight/2);
+    clues.forEach((clue,i)=>clue.classList.toggle("active",i===index));
+    for (const {button,owners} of cells.values()) button.classList.toggle("active",owners.includes(index));
+    showPattern();
+    if (board.classList.contains("overview")) zoom.onclick();
+    else center();
   }
   const [prev,next] = host.querySelectorAll(".cw-nav button");
   prev.onclick = () => select((current+entries.length-1)%entries.length);
@@ -135,14 +191,16 @@ export function mountCrossword(host, key) {
     if (answers.every(Boolean)) return;
     let index = current;
     do { index = (index+1)%entries.length; } while (answers[index]);
-    select(index,"✓ "+match+" · Odkrywasz literę "+letters[order.indexOf(current+1)]+"!");
+    const gridWord = entries[current][1];
+    const note = match === gridWord ? "Odkrywasz literę "+letters[order.indexOf(current+1)]+"!" : "Na planszy pasuje "+gridWord+".";
+    select(index,"✓ "+match+" · "+note);
     input.focus({preventScroll:true});
   };
   paint();
   if (answers.includes("")) {
     select(answers.indexOf(""));
     requestAnimationFrame(() => {
-      if (board.isConnected) board.scrollTop = Math.max(0,rows[current].offsetTop-board.clientHeight/2);
+      if (board.isConnected) center();
     });
   }
   return () => host.replaceChildren();
