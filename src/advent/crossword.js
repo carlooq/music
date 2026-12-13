@@ -59,14 +59,17 @@ export function mountCrossword(host, key) {
   } catch {}
   const answers = entries.map((entry,i) => entry.slice(1).includes(stored[i]) ? stored[i] : "");
   host.innerHTML = `<section class="cw">
-    <div class="cw-top"><b>✦ Hasło główne</b><span></span></div>
-    <div class="cw-secret"></div>
-    <div class="cw-tools"><span>Wybierz zagadkę na planszy</span><button type="button" class="back">Cała plansza</button></div>
-    <div class="cw-scroll"><div class="cw-board" aria-label="Krzyżówka panoramiczna"></div></div>
+    <div class="cw-tools">
+      <button class="cw-toggle" type="button" aria-expanded="false" aria-controls="cw-secret">✦ Hasło główne</button>
+      <span class="cw-count"></span>
+      <button type="button" class="back cw-zoom">＋ Powiększ</button>
+    </div>
+    <div class="cw-secret" id="cw-secret" hidden></div>
+    <div class="cw-scroll"><div class="cw-board overview" aria-label="Krzyżówka panoramiczna"></div></div>
     <form>
       <label for="cw-answer"></label>
       <div class="cw-pattern" aria-hidden="true"></div>
-      <div class="cw-entry"><input id="cw-answer" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+      <div class="cw-entry"><input id="cw-answer" enterkeyhint="done" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
       <button class="back">Sprawdź</button></div>
       <p role="status"></p>
       <div class="cw-nav"><button type="button" class="back">‹ Poprzednie</button><button type="button" class="back">Następne ›</button></div>
@@ -123,7 +126,7 @@ export function mountCrossword(host, key) {
   }
   function paint() {
     const count = answers.filter(Boolean).length;
-    get(".cw-top span").textContent = count + " / 26";
+    get(".cw-count").textContent = count + " / 26";
     order.forEach((number,position) => {
       slots[position].textContent = answers[number-1] ? letters[position] : "·";
     });
@@ -135,20 +138,31 @@ export function mountCrossword(host, key) {
     if (count === entries.length) {
       get("form").hidden = true;
       get(".cw-secret").setAttribute("aria-label",phrase);
-      get(".cw-top b").textContent = "🎄 Brawo! Krzyżówka rozwiązana!";
+      toggle.textContent = "🎄 Brawo!";
+      toggle.disabled = true;
+      showSecret(true);
+      board.classList.add("overview");
+      zoom.textContent = "＋ Powiększ";
       board.querySelectorAll("button").forEach(button=>{button.disabled=true;button.classList.remove("active");});
       host.closest("dialog")?.scrollTo(0,0);
     }
   }
+  const toggle = get(".cw-toggle");
+  function showSecret(visible) {
+    get(".cw-secret").hidden = !visible;
+    toggle.setAttribute("aria-expanded", String(visible));
+  }
+  toggle.onclick = () => showSecret(get(".cw-secret").hidden);
   function center() {
+    if (board.classList.contains("overview")) return;
     const clue = clues[current];
     viewport.scrollLeft = clue.offsetLeft - viewport.clientWidth*.18;
     viewport.scrollTop = clue.offsetTop - viewport.clientHeight*.18;
   }
-  const zoom = get(".cw-tools button");
+  const zoom = get(".cw-zoom");
   zoom.onclick = () => {
     const overview = board.classList.toggle("overview");
-    zoom.textContent = overview ? "Powiększ" : "Cała plansza";
+    zoom.textContent = overview ? "＋ Powiększ" : "Cała plansza";
     if (!overview) center();
   };
   function showPattern() {
@@ -169,8 +183,7 @@ export function mountCrossword(host, key) {
     clues.forEach((clue,i)=>clue.classList.toggle("active",i===index));
     for (const {button,owners} of cells.values()) button.classList.toggle("active",owners.includes(index));
     showPattern();
-    if (board.classList.contains("overview")) zoom.onclick();
-    else center();
+    center();
   }
   const [prev,next] = host.querySelectorAll(".cw-nav button");
   prev.onclick = () => select((current+entries.length-1)%entries.length);
@@ -199,9 +212,24 @@ export function mountCrossword(host, key) {
   paint();
   if (answers.includes("")) {
     select(answers.indexOf(""));
-    requestAnimationFrame(() => {
-      if (board.isConnected) center();
-    });
   }
-  return () => host.replaceChildren();
+  // Mobile keyboards can shrink the visual viewport without resizing the page.
+  const visual = globalThis.visualViewport;
+  const dialog = host.closest("dialog");
+  function fit() {
+    if (!dialog || !visual || visual.scale !== 1) return;
+    dialog.style.setProperty("--cw-height", visual.height+"px");
+    dialog.style.setProperty("--cw-top", visual.offsetTop+"px");
+    center();
+  }
+  visual?.addEventListener("resize", fit);
+  visual?.addEventListener("scroll", fit);
+  fit();
+  return () => {
+    visual?.removeEventListener("resize", fit);
+    visual?.removeEventListener("scroll", fit);
+    dialog?.style.removeProperty("--cw-height");
+    dialog?.style.removeProperty("--cw-top");
+    host.replaceChildren();
+  };
 }
