@@ -1,3 +1,4 @@
+import { mountPolar } from "./polar.js";
 import { mountWorkshop } from "./workshop.js";
 import { mountPiano } from "./piano.js";
 import { mountCarolLetter } from "./carolLetter.js";
@@ -42,7 +43,8 @@ const titles = {
   "14": "Krzyżówka panoramiczna",
   "15": "Skrzypi wóz",
   "16": "Zagraj kolędę",
-  "17": "Pakownia Mikołaja"
+  "17": "Pakownia Mikołaja",
+  "18": "Sanie o północy"
 };
 const musicId = "pnm_0ECed-M";
 export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,onOpen=()=>{},getSongs=()=>[]}) {
@@ -142,6 +144,16 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
         disposeGame = () => {
           carol.stop();
           closeLetter();
+          if (resume && sheet.open && !disposed) soundtrack.start();
+        };
+      } else if (day === 18 && testJump) {
+        detail.classList.add("with-game");
+        get(".day-message").hidden = true;
+        const resume = soundtrack.active();
+        soundtrack.stop();
+        const closePolar = mountPolar(get(".day-game"),testJump);
+        disposeGame = () => {
+          closePolar();
           if (resume && sheet.open && !disposed) soundtrack.start();
         };
       } else if (day === 17 && testJump) {

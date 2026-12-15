@@ -520,3 +520,23 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .pack aside span{padding:2px}
 .pack-screen strong{font-size:20px}
 }
+.detail.with-game:has(.polar){width:100vw;height:100dvh;max-height:none;max-width:none;padding:0;margin:0;border:none;border-radius:0;background:#060d23;overflow:hidden}
+.detail:has(.polar) h2{display:none}
+.detail:has(.polar) .close{position:absolute;top:max(5px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));font-size:12px;padding:8px;margin:0;background:#081632cc}
+.polar{position:absolute;inset:0;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font:600 14px system-ui}
+.polar [hidden]{display:none}
+.polar canvas{width:min(100vw,200dvh);image-rendering:pixelated;display:block}
+.polar button{background:#102449df;border:2px solid #aacbef;color:white;border-radius:22px;min-height:38px;padding:6px 12px;font-weight:bold;touch-action:none}
+.polar .pl-bar{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(5px,env(safe-area-inset-top));display:flex;gap:6px}
+.polar .pl-pad{display:flex;gap:8px;position:absolute;bottom:max(9px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left))}
+.polar .pl-actions{left:auto;right:max(12px,env(safe-area-inset-right))}
+.pl-pad button{width:clamp(54px,16dvh,84px);height:clamp(54px,16dvh,84px);font-size:26px;padding:0;border-radius:50%;background:#10244aa6;box-shadow:inset 0 -5px #06123255}
+.pl-pad button:last-child[data-key="jump"]{background:#b02544d9;border-color:#ffc9a9}
+.pl-pad button.on{transform:translateY(3px);background:#bb813f}
+.pl-overlay{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:9px;padding:45px 12px 10px;background:linear-gradient(#0b174444,#071135bc 44%,#071135e8);text-align:center;overflow:auto;align-content:safe center}
+.pl-overlay h3{margin:0;color:#ffdf89;font:900 clamp(24px,7dvh,44px)/1.1 monospace;letter-spacing:-1px;text-shadow:0 3px #a92c46,0 6px #10162e}
+.pl-overlay small{color:#a7fff5;text-transform:uppercase;letter-spacing:2px}
+.day-game .pl-overlay p{max-width:430px;color:#fff;margin:3px 0;white-space:pre-line;text-shadow:0 1px 3px #000}
+.pl-overlay .pl-go{background:#ffcf74;color:#411e2c;border-color:#fff1b7;min-width:132px}
+.pl-overlay ol{overflow:auto;max-height:36dvh;list-style:decimal;text-align:left;margin:0;padding-left:28px;overflow-wrap:anywhere}
+@media(orientation:portrait){.polar canvas{width:100vw}.polar .pl-pad{bottom:12dvh}.pl-overlay{background:#06102cbb}}

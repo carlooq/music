@@ -73,3 +73,7 @@ export function savePiano(uid,points,test,song) {
 const workshopField = test => test ? "advent2026TestWorkshop" : "advent2026LiveWorkshop";
 export const watchWorkshop = (test,rows,error) => watchBest(workshopField(test),"desc",rows,error);
 export const saveWorkshop = (uid,points,test) => saveBest(uid,points,workshopField(test),(a,b)=>a>b);
+
+const polarField = test => test ? "advent2026TestPolar" : "advent2026LivePolar";
+export const watchPolar = (test,rows,error) => watchBest(polarField(test),"desc",rows,error);
+export const savePolar = (uid,points,test) => saveBest(uid,points,polarField(test),(a,b)=>a>b);
