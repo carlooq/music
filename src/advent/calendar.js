@@ -1,3 +1,4 @@
+import { mountPiano } from "./piano.js";
 import { mountCarolLetter } from "./carolLetter.js";
 import { mountCrossword } from "./crossword.js";
 import { mountFlightLetter } from "./flightLetter.js";
@@ -38,7 +39,8 @@ const titles = {
   "12": "Piernikowe Ninja",
   "13": "Tajemnicza przesyłka",
   "14": "Krzyżówka panoramiczna",
-  "15": "Skrzypi wóz"
+  "15": "Skrzypi wóz",
+  "16": "Zagraj kolędę"
 };
 const musicId = "pnm_0ECed-M";
 export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,onOpen=()=>{},getSongs=()=>[]}) {
@@ -138,6 +140,16 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
         disposeGame = () => {
           carol.stop();
           closeLetter();
+          if (resume && sheet.open && !disposed) soundtrack.start();
+        };
+      } else if (day === 16 && testJump) {
+        detail.classList.add("with-game");
+        get(".day-message").hidden = true;
+        const resume = soundtrack.active();
+        soundtrack.stop();
+        const closePiano = mountPiano(get(".day-game"));
+        disposeGame = () => {
+          closePiano();
           if (resume && sheet.open && !disposed) soundtrack.start();
         };
       }
