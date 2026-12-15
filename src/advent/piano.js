@@ -38,8 +38,23 @@ export function mountPiano(host, test) {
     close?.();
     close = mountSong(host,test,index,select);
   }
-  select(0);
-  return () => close();
+  host.innerHTML = `<article class="santa-letter">
+    <small>Biegun Północny, 16 grudnia 2026 r.</small>
+    <h3>Ho, ho, ho! Kochani!</h3>
+    <p>W mojej pracowni zrobiło się dziś wyjątkowo muzycznie. Elfy postanowiły przygotować świąteczny koncert, ale okazało się, że nie wszyscy pamiętają, jak gra się na pianinie. Nuty zaczęły spadać z pięciolinii, klawisze czekają na naciśnięcie, a melodia wciąż nie może wybrzmieć do końca!</p>
+    <p>Potrzebuję Waszej pomocy. Sprawdźcie swoją muzyczną zręczność, wyczucie rytmu i refleks. Czy uda Wam się zagrać kolędę bez pomyłki?</p>
+    <p>Czas rozpocząć świąteczny koncert!</p>
+    <p class="santa-sign">Powodzenia!<br><b>Wasz Mikołaj 🎅</b></p>
+  </article><button type="button" class="back">🎹 Wybierz utwór</button>`;
+  host.querySelector("button").onclick = () => {
+    select(0);
+    host.closest(".detail")?.scrollTo(0,0);
+    host.querySelector(".pk-song").focus({preventScroll:true});
+  };
+  return () => {
+    if (close) close();
+    else host.replaceChildren();
+  };
 }
 
 function mountSong(host,test,number,select) {
