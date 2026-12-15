@@ -453,7 +453,7 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .carol-keys header b{display:block;color:#9be7ce;font-size:18px;font-variant-numeric:tabular-nums}
 .carol-keys progress{width:100%;height:5px;display:block;margin:6px 0;accent-color:#ffc964}
 .pk-stage{height:clamp(195px,calc(100dvh - 322px),540px);position:relative;overflow:hidden;border-radius:12px 12px 0 0;background:radial-gradient(ellipse at top,#275159,#0a172d 82%)}
-.pk-track,.pk-keys{display:grid;grid-template-columns:repeat(5,1fr)}
+.pk-track,.pk-keys{display:grid;grid-template-columns:repeat(var(--lanes,5),1fr)}
 .pk-track{height:100%}
 .pk-track div{position:relative;border-inline:1px solid #d5fff11a}
 .pk-track div:nth-child(even){background:#050a213d}
@@ -471,3 +471,18 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .pk-feedback{position:absolute;top:12%;width:100%;text-align:center;pointer-events:none;color:#fff4cd;font-weight:800;text-shadow:0 1px 5px #000}
 @media(pointer:coarse){.pk-keys small{display:none}}
 @media(max-height:540px){.pk-panel{justify-content:safe center;gap:3px}.pk-intro strong{font-size:20px}.pk-intro p{font-size:12px}.pk-panel button{padding:7px 14px}}
+.carol-keys header strong{font-size:clamp(15px,4.5vw,20px);text-align:center;line-height:1.1}
+.carol-keys select{font:600 16px system-ui;width:min(100%,390px);padding:10px;border:1px solid #639992;border-radius:12px;background:#143d45;color:#fff4d8;text-overflow:ellipsis}
+.pk-panel{justify-content:safe center}
+.pk-panel>*{flex-shrink:0}
+.pk-panel .pk-ranking{color:#ffda8b;background:#122835;border-color:#967549}
+.pk-intro strong{font-size:21px}
+.pk-intro p{margin:5px 0}
+.pk-board{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:12px;gap:8px;background:#0d2634}
+.pk-board div{display:flex;align-items:center;justify-content:space-between;width:100%;color:#ffda8b}
+.pk-board button{background:#143d45;border:1px solid #639992;border-radius:20px;padding:8px 14px}
+.pk-board ol{width:100%;margin:0;overflow:auto;padding:0 6px 0 34px;text-align:left;list-style:decimal;overscroll-behavior:contain}
+.pk-board li{padding:7px 0;border-bottom:1px solid #ffffff20;overflow-wrap:anywhere}
+.pk-me{font-weight:bold;color:#9be7ce}
+.pk-keys button{min-width:0;padding:0;font-size:clamp(16px,5vw,20px)}
+@media(max-height:650px){.pk-panel{gap:4px}.pk-panel button,.pk-panel select{padding:7px 12px}.pk-intro{font-size:13px}}

@@ -51,3 +51,21 @@ export const saveNinja = (uid,points,test) => saveBest(uid,points,ninjaField(tes
 const invadersField = test => test ? "advent2026TestInvaders" : "advent2026LiveInvaders";
 export const watchInvaders = (test,rows,error) => watchBest(invadersField(test),"desc",rows,error);
 export const saveInvaders = (uid,points,test) => saveBest(uid,points,invadersField(test),(a,b)=>a>b);
+
+const pianoField = (test, song) => `advent2026${test ? "Test" : "Live"}Piano_${song}`;
+export const watchPiano = (test,song,rows,error) => watchBest(pianoField(test,song),"desc",rows,error);
+
+export function savePiano(uid,points,test,song) {
+  if (!uid || currentPlayer() !== uid) throw new Error("account changed");
+  const ref = doc(db,"userStats",uid);
+  const key = pianoField(test,song), sum = pianoField(test,"total");
+  return runTransaction(db, async tx => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw new Error("missing player profile");
+    const previous = snap.get(key) ?? 0;
+    if (points > previous) {
+      tx.update(ref,{[key]:points, [sum]:(snap.get(sum) ?? 0) + points - previous});
+    }
+    return Math.max(previous,points);
+  });
+}

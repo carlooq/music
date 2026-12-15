@@ -147,7 +147,7 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
         get(".day-message").hidden = true;
         const resume = soundtrack.active();
         soundtrack.stop();
-        const closePiano = mountPiano(get(".day-game"));
+        const closePiano = mountPiano(get(".day-game"), testJump);
         disposeGame = () => {
           closePiano();
           if (resume && sheet.open && !disposed) soundtrack.start();
