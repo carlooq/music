@@ -1,3 +1,4 @@
+import { mountWorkshop } from "./workshop.js";
 import { mountPiano } from "./piano.js";
 import { mountCarolLetter } from "./carolLetter.js";
 import { mountCrossword } from "./crossword.js";
@@ -40,7 +41,8 @@ const titles = {
   "13": "Tajemnicza przesyłka",
   "14": "Krzyżówka panoramiczna",
   "15": "Skrzypi wóz",
-  "16": "Zagraj kolędę"
+  "16": "Zagraj kolędę",
+  "17": "Pakownia Mikołaja"
 };
 const musicId = "pnm_0ECed-M";
 export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,onOpen=()=>{},getSongs=()=>[]}) {
@@ -142,6 +144,10 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
           closeLetter();
           if (resume && sheet.open && !disposed) soundtrack.start();
         };
+      } else if (day === 17 && testJump) {
+        detail.classList.add("with-game");
+        get(".day-message").hidden = true;
+        disposeGame = mountWorkshop(get(".day-game"),testJump);
       } else if (day === 16 && testJump) {
         detail.classList.add("with-game");
         get(".day-message").hidden = true;

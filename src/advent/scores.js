@@ -69,3 +69,7 @@ export function savePiano(uid,points,test,song) {
     return Math.max(previous,points);
   });
 }
+
+const workshopField = test => test ? "advent2026TestWorkshop" : "advent2026LiveWorkshop";
+export const watchWorkshop = (test,rows,error) => watchBest(workshopField(test),"desc",rows,error);
+export const saveWorkshop = (uid,points,test) => saveBest(uid,points,workshopField(test),(a,b)=>a>b);
