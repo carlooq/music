@@ -26,6 +26,12 @@ function unlocked(now) {
 }
 // Add each day's content here as it is supplied.
 const days = {};
+// Both views use the same schedule. Only the door checks the release date.
+const schedule = {
+  17: { title: "Zagraj kolędę", mount: mountPiano, ownMusic: true },
+  18: { title: "Sanie o północy", mount: mountPolar, ownMusic: true },
+  19: { title: "Pakownia Mikołaja", mount: mountWorkshop }
+};
 const titles = {
   "1": "List od Mikołaja",
   "2": "Flappy Mikołaj",
@@ -42,9 +48,7 @@ const titles = {
   "13": "Tajemnicza przesyłka",
   "14": "Krzyżówka panoramiczna",
   "15": "Skrzypi wóz",
-  "17": "Zagraj kolędę",
-  "19": "Pakownia Mikołaja",
-  "18": "Sanie o północy"
+  ...Object.fromEntries(Object.entries(schedule).map(([day,game]) => [day,game.title]))
 };
 const musicId = "pnm_0ECed-M";
 export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,onOpen=()=>{},getSongs=()=>[]}) {
@@ -146,28 +150,15 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
           closeLetter();
           if (resume && sheet.open && !disposed) soundtrack.start();
         };
-      } else if (day === 18 && testJump) {
+      } else if (schedule[day]) {
+        const game = schedule[day];
         detail.classList.add("with-game");
         get(".day-message").hidden = true;
-        const resume = soundtrack.active();
-        soundtrack.stop();
-        const closePolar = mountPolar(get(".day-game"),testJump);
+        const resume = game.ownMusic && soundtrack.active();
+        if (game.ownMusic) soundtrack.stop();
+        const closeGame = game.mount(get(".day-game"), testJump);
         disposeGame = () => {
-          closePolar();
-          if (resume && sheet.open && !disposed) soundtrack.start();
-        };
-      } else if (day === 19 && testJump) {
-        detail.classList.add("with-game");
-        get(".day-message").hidden = true;
-        disposeGame = mountWorkshop(get(".day-game"),testJump);
-      } else if (day === 17) {
-        detail.classList.add("with-game");
-        get(".day-message").hidden = true;
-        const resume = soundtrack.active();
-        soundtrack.stop();
-        const closePiano = mountPiano(get(".day-game"), testJump);
-        disposeGame = () => {
-          closePiano();
+          closeGame();
           if (resume && sheet.open && !disposed) soundtrack.start();
         };
       }
