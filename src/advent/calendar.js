@@ -11,7 +11,7 @@ import { mountJump } from "./jump.js";
 import { auth } from "../firebase-config.js";
 import { mountSnake } from "./snake.js";
 import { mountInvaders } from "./invaders.js";
-import { mountSantaGifts } from "./santaGifts.js";
+import { mountSantaGifts, mountApology } from "./santaGifts.js";
 import { mountLetter } from "./letter.js";
 import { mountPuzzle } from "./puzzle.js";
 import { mountPresentDay } from "./presentQuiz.js";
@@ -28,6 +28,7 @@ function unlocked(now) {
 const days = {};
 // Both views use the same schedule. Only the door checks the release date.
 const schedule = {
+  16: { title: "Przeprosiny od Mikołaja", mount: mountApology },
   17: { title: "Zagraj kolędę", mount: mountPiano, ownMusic: true },
   18: { title: "Sanie o północy", mount: mountPolar, ownMusic: true },
   19: { title: "Pakownia Mikołaja", mount: mountWorkshop }

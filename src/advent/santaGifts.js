@@ -23,7 +23,7 @@ async function claim(ref, gift, songs) {
     const data = (await tx.get(ref)).data();
     if (!data) throw new Error("Brak profilu gracza.");
     const existing = data[receiptField]?.[gift.key];
-    if (existing) return existing;
+    if (existing) return { ...existing, alreadyClaimed: true };
     const reward = rewardFor(gift, songs);
     const updates = { [receiptField + "." + gift.key]: reward };
     if (gift.key === "card") {
@@ -112,6 +112,55 @@ export function mountSantaGifts(host, { preview, getSongs }) {
       count();
     } catch { if (active) status.textContent = "Stan prezentów zostanie sprawdzony przy odbiorze."; }
     if (active) for (const button of buttons.values()) button.disabled = button.classList.contains("unwrapped");
+  };
+  return () => { active = false; host.replaceChildren(); };
+}
+
+const apologyGift = { key: "apology16", label: "200 Hitcoinów", field: "hitcoin", amount: 200 };
+
+export function mountApology(host, preview) {
+  host.innerHTML = `<article class="santa-letter">
+    <small>Biegun Północny, 16 grudnia 2026 r.</small>
+    <h3>Ho, ho, ho! Kochani! 🎅</h3>
+    <p>Muszę się Wam do czegoś przyznać. Dziś przy kolacji jeden z elfów zapytał mnie, co przygotowałem dla Was na 16 grudnia. Już miałem odpowiedzieć, kiedy przypomniałem sobie, że… ojej!</p>
+    <p>Miałem dziś tyle na głowie, że choć dwa razy sprawdziłem listę prezentów i trzy razy policzyłem renifery, zupełnie zapomniałem o Waszym okienku. Przepraszam Was, Kochani! Wiem, że czekaliście na niespodziankę.</p>
+    <p>Na pocieszenie zapakowałem dla każdego z Was po <b>200 Hitcoinów</b>. Paczuszka czeka pod listem. Pociągnijcie za wstążkę!</p>
+    <p>A na jutro nastawiłem sobie budzik. Elfom wydało się to mało przekonujące, więc jeden z nich już stoi pod moimi drzwiami z trąbką. 😂</p>
+    <p class="santa-sign">Ściskam Was mocno!<br><b>Wasz Mikołaj 🎅</b></p>
+  </article>
+  <button type="button" class="wrapped-gift coins" style="width:100%">
+    <span class="parcel" aria-hidden="true"><i class="parcel-base"></i><i class="parcel-lid"></i><i class="parcel-prize"><img alt=""></i><i class="parcel-stars">✦ ❄ ✧</i></span>
+    <strong>Otwórz prezent</strong><small>200 Hitcoinów</small>
+  </button>
+  <div role="status" style="text-align:center"></div>`;
+  const button = host.querySelector("button");
+  const label = button.querySelector("strong");
+  const status = host.querySelector('[role="status"]');
+  button.querySelector("img").src = coinArt;
+  let active = true;
+  button.onclick = async () => {
+    if (!active || button.disabled) return;
+    const user = auth.currentUser;
+    if (!preview && (!user || user.isAnonymous)) {
+      status.textContent = "Zaloguj się na konto gracza, aby odebrać prezent.";
+      return;
+    }
+    button.disabled = true;
+    label.textContent = "Rozpakowywanie…";
+    try {
+      const result = preview ? null : await claim(doc(db, "userStats", user.uid), apologyGift);
+      if (!active) return;
+      button.classList.add("unwrapped");
+      if (!result?.alreadyClaimed) button.classList.add("unwrapping");
+      label.textContent = preview ? "Podgląd prezentu" : "Odebrano";
+      status.textContent = preview ? "Podgląd administratora. Saldo bez zmian." :
+        result.alreadyClaimed ? "Ten prezent jest już na Twoim koncie." : "Na Twoje konto trafiło 200 Hitcoinów!";
+    } catch {
+      if (!active) return;
+      button.disabled = false;
+      label.textContent = "Spróbuj ponownie";
+      status.textContent = "Nie udało się potwierdzić odbioru prezentu.";
+    }
   };
   return () => { active = false; host.replaceChildren(); };
 }
