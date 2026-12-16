@@ -39,7 +39,7 @@ export function mountPiano(host, test) {
     close = mountSong(host,test,index,select);
   }
   host.innerHTML = `<article class="santa-letter">
-    <small>Biegun Północny, 16 grudnia 2026 r.</small>
+    <small>Biegun Północny, 17 grudnia 2026 r.</small>
     <h3>Ho, ho, ho! Kochani!</h3>
     <p>W mojej pracowni zrobiło się dziś wyjątkowo muzycznie. Elfy postanowiły przygotować świąteczny koncert, ale okazało się, że nie wszyscy pamiętają, jak gra się na pianinie. Nuty zaczęły spadać z pięciolinii, klawisze czekają na naciśnięcie, a melodia wciąż nie może wybrzmieć do końca!</p>
     <p>Potrzebuję Waszej pomocy. Sprawdźcie swoją muzyczną zręczność, wyczucie rytmu i refleks. Czy uda Wam się zagrać kolędę bez pomyłki?</p>

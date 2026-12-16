@@ -42,8 +42,8 @@ const titles = {
   "13": "Tajemnicza przesyłka",
   "14": "Krzyżówka panoramiczna",
   "15": "Skrzypi wóz",
-  "16": "Zagraj kolędę",
-  "17": "Pakownia Mikołaja",
+  "17": "Zagraj kolędę",
+  "19": "Pakownia Mikołaja",
   "18": "Sanie o północy"
 };
 const musicId = "pnm_0ECed-M";
@@ -156,11 +156,11 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
           closePolar();
           if (resume && sheet.open && !disposed) soundtrack.start();
         };
-      } else if (day === 17 && testJump) {
+      } else if (day === 19 && testJump) {
         detail.classList.add("with-game");
         get(".day-message").hidden = true;
         disposeGame = mountWorkshop(get(".day-game"),testJump);
-      } else if (day === 16 && testJump) {
+      } else if (day === 17) {
         detail.classList.add("with-game");
         get(".day-message").hidden = true;
         const resume = soundtrack.active();
