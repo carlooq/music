@@ -53,6 +53,27 @@ function wrapGift(ctx,x,y,cell) {
 }
 
 export function mountWorkshop(host,test) {
+  host.innerHTML = `<article class="santa-letter">
+    <small>Biegun Północny, 18 grudnia 2026 r.</small>
+    <h3>Ho, ho, ho! Kochani!</h3>
+    <p>Muszę Wam zdradzić, że w mojej pracowni ostatnio zrobiło się naprawdę ciasno! Pudła z prezentami piętrzą się pod sam sufit, paczki czekają na zapakowanie, a elfy wciąż przynoszą kolejne rzeczy. Chyba ktoś zapomniał, że w warsztacie też trzeba umieć dobrze gospodarować przestrzenią!</p>
+    <p>Postanowiłem więc wprowadzić trochę porządku. Każdy przedmiot musi znaleźć swoje miejsce, a wolna przestrzeń jest dziś na wagę złota. Nie będzie łatwo, bo niektóre paczki są wyjątkowo nieustawne…</p>
+    <p>Dlatego dziś oddaję Wam stery. Zobaczymy, czy macie lepszą rękę do układania niż moje elfy. Tylko pamiętajcie – tutaj liczy się nie tylko refleks, ale i odrobina sprytu!</p>
+    <p class="santa-sign">Powodzenia!<br><b>Wasz Mikołaj 🎅</b></p>
+  </article><button type="button" class="back">🎁 Wejdź do pakowni</button>`;
+  let closeGame;
+  host.querySelector("button").onclick = () => {
+    closeGame = startWorkshop(host,test);
+    host.closest(".detail")?.scrollTo(0,0);
+    host.querySelector(".pack-go").focus({preventScroll:true});
+  };
+  return () => {
+    if (closeGame) closeGame();
+    else host.replaceChildren();
+  };
+}
+
+function startWorkshop(host,test) {
   host.innerHTML=`<section class="pack">
     <div class="pack-layout">
       <canvas class="pack-field" width="432" height="768" aria-label="Plansza na prezenty"></canvas>

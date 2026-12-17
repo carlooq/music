@@ -30,8 +30,8 @@ const days = {};
 const schedule = {
   16: { title: "Przeprosiny od Mikołaja", mount: mountApology },
   17: { title: "Zagraj kolędę", mount: mountPiano, ownMusic: true },
-  18: { title: "Sanie o północy", mount: mountPolar, ownMusic: true },
-  19: { title: "Pakownia Mikołaja", mount: mountWorkshop }
+  18: { title: "Pakownia Mikołaja", mount: mountWorkshop },
+  19: { title: "Sanie o północy", mount: mountPolar, ownMusic: true }
 };
 const titles = {
   "1": "List od Mikołaja",
