@@ -32,11 +32,75 @@ function melody({keys,score,beat,lead}) {
   });
 }
 
+// Keep one gesture-authorized context for the entire visit, including song changes.
+function pianoSound() {
+  let context, previousType, bridge;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+
+  function activate() {
+    if (ios) {
+      let playback=false;
+      try {
+        const session=navigator.audioSession;
+        if (session) {
+          previousType ??= session.type;
+          session.type="playback";
+          playback=session.type==="playback";
+        }
+      } catch { /* Older WebKit versions may not support changing the session. */ }
+      if (!playback) {
+        // Older iOS routes Web Audio through the ringer. Keep a media session
+        // open with a one-second silent PCM track only while the piano is open.
+        if (!bridge) {
+          const wav=new Uint8Array(8044);
+          wav.set([82,73,70,70,100,31,0,0,87,65,86,69,102,109,116,32,16,0,0,0,
+            1,0,1,0,64,31,0,0,64,31,0,0,1,0,8,0,100,97,116,97,64,31,0,0]);
+          wav.fill(128,44);
+          bridge=new Audio(URL.createObjectURL(new Blob([wav],{type:"audio/wav"})));
+          bridge.loop=true;
+          bridge.setAttribute("playsinline","");
+        }
+        if (bridge.paused) bridge.play()?.catch(()=>{});
+      }
+    }
+    const fresh=!context || context.state==="closed";
+    if (fresh) context=new (window.AudioContext || window.webkitAudioContext)();
+    if (context.state!=="running") context.resume()?.catch(()=>{});
+    if (fresh || context.state!=="running") {
+      const prime=context.createBufferSource();
+      prime.buffer=context.createBuffer(1,1,context.sampleRate);
+      prime.connect(context.destination);
+      prime.start();
+    }
+    return context;
+  }
+  function resetContext(){
+    context?.close()?.catch(()=>{});
+    context=undefined;
+  }
+  function close() {
+    if (bridge) {
+      bridge.pause();
+      URL.revokeObjectURL(bridge.src);
+      bridge.removeAttribute("src");
+      bridge.load();
+    }
+    resetContext();
+    try {
+      if (previousType!==undefined && navigator.audioSession.type==="playback")
+        navigator.audioSession.type=previousType;
+    } catch { /* Session can disappear when the page is backgrounded. */ }
+  }
+  return {activate,close,resetContext};
+}
+
 export function mountPiano(host, test) {
+  const sound=pianoSound();
   let close;
   function select(index) {
     close?.();
-    close = mountSong(host,test,index,select);
+    close = mountSong(host,test,index,select,sound);
   }
   host.innerHTML = `<article class="santa-letter">
     <small>Biegun Północny, 17 grudnia 2026 r.</small>
@@ -54,10 +118,11 @@ export function mountPiano(host, test) {
   return () => {
     if (close) close();
     else host.replaceChildren();
+    sound.close();
   };
 }
 
-function mountSong(host,test,number,select) {
+function mountSong(host,test,number,select,sound) {
   const song = songs[number];
   const {title,keys,lead,windowSize} = song;
   const notes = melody(song);
@@ -159,23 +224,45 @@ function mountSong(host,test,number,select) {
   }
   let audio, frame, origin, elapsed=0, mode="idle", pausedMode;
   let index=0, total=0, combo=0, best=0, hits=0, perfect=0, feedbackUntil=0;
+  let waiting, lastClock, lastAdvance, output;
+  const warning="Brak dźwięku. Sprawdź głośność multimediów i stuknij ponownie.";
+  function interrupted() {
+    if (audio.state!=="running" && (mode==="play" || mode==="demo")) {
+      pauseGame();
+      status.textContent=warning;
+    }
+  }
+  function resetAudio(){
+    audio?.removeEventListener("statechange",interrupted);
+    output?.disconnect();
+    audio=undefined;
+    sound.resetContext();
+  }
   function enableAudio() {
     try {
-      audio ??= new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state !== "running") audio.resume().catch(()=>{status.textContent="Włącz dźwięk w przeglądarce.";});
+      const context=sound.activate();
+      if(audio!==context){
+        audio?.removeEventListener("statechange",interrupted);
+        audio=context;
+        audio.addEventListener("statechange",interrupted);
+        output=audio.createGain();
+        output.connect(audio.destination);
+      }
       return true;
     } catch {
-      status.textContent="Przeglądarka nie obsługuje dźwięku pianina.";
+      status.textContent=warning;
       return false;
     }
   }
+  // Called directly by the letter's click, before the first touch on a key.
+  enableAudio();
   function play(lane,duration) {
     const t = audio.currentTime;
     const gain = audio.createGain();
     gain.gain.setValueAtTime(0,t);
     gain.gain.linearRampToValueAtTime(.14,t+.012);
     gain.gain.exponentialRampToValueAtTime(.0001,t+duration+.38);
-    gain.connect(audio.destination);
+    gain.connect(output);
     for (const [multiple,level] of [[1,1],[2,.33],[3,.12],[4,.06]]) {
       const oscillator = audio.createOscillator(), volume = audio.createGain();
       oscillator.frequency.value = pitch[keys[lane]]*multiple;
@@ -206,7 +293,9 @@ function mountSong(host,test,number,select) {
     }
   }
   function tap(lane) {
-    if (mode==="paused" || mode==="demo" || !enableAudio()) return;
+    if (mode==="paused" || mode==="demo" || waiting || !board.hidden) return;
+    if (audio?.state!=="running" && !enableAudio()) return;
+    if (audio.state!=="running") {status.textContent=warning;return;}
     if (mode!=="play") {play(lane,.45);return;}
     const time = audio.currentTime-origin;
     expire(time);
@@ -235,6 +324,9 @@ function mountSong(host,test,number,select) {
     button.type="button";
     button.innerHTML=name.toUpperCase()+(name==="h"?"₃":name===name.toLowerCase()?"₅":"")+"<small>"+shortcuts[i]+"</small>";
     button.onpointerdown=e=>{if(e.button===0){e.preventDefault();tap(i);}};
+    button.onpointerup=e=>{
+      if(e.pointerType==="touch" && audio?.state!=="running" && mode==="idle")enableAudio();
+    };
     button.onclick=e=>{if(!e.detail)tap(i);};
     get(".pk-keys").append(button);
     return button;
@@ -259,6 +351,15 @@ function mountSong(host,test,number,select) {
     demo.hidden=false;
   }
   function tick() {
+    if(audio.currentTime!==lastClock){
+      lastClock=audio.currentTime;
+      lastAdvance=performance.now();
+    }else if(performance.now()-lastAdvance>1200){
+      pauseGame();
+      resetAudio();
+      status.textContent=warning;
+      return;
+    }
     const time=audio.currentTime-origin;
     if (mode==="demo") {
       while(index<notes.length && time>=notes[index].time) {
@@ -277,8 +378,32 @@ function mountSong(host,test,number,select) {
     if(index===notes.length && time>notes.at(-1).time+.8){finish();return;}
     frame=requestAnimationFrame(tick);
   }
+  function cancelWait(){
+    clearTimeout(waiting);
+    waiting=undefined;
+    start.disabled=demo.disabled=ranking.disabled=chooser.disabled=false;
+  }
   function begin(nextMode) {
-    if(!enableAudio()) return;
+    if(waiting || !enableAudio())return;
+    const deadline=performance.now()+1600;
+    const initial=audio.currentTime;
+    start.disabled=demo.disabled=ranking.disabled=chooser.disabled=true;
+    status.textContent="Uruchamiam dźwięk…";
+    function check(){
+      if(audio.state==="running" && audio.currentTime>initial){
+        cancelWait();
+        lastAdvance=performance.now();
+        lastClock=audio.currentTime;
+        launch(nextMode);
+      }else if(performance.now()>=deadline){
+        cancelWait();
+        resetAudio();
+        status.textContent=warning;
+      }else waiting=setTimeout(check,20);
+    }
+    check();
+  }
+  function launch(nextMode) {
     if(mode==="paused") {
       mode=pausedMode;
       origin=audio.currentTime-elapsed;
@@ -318,7 +443,11 @@ function mountSong(host,test,number,select) {
     const lane=shortcuts.indexOf(e.key.toUpperCase());
     if(board.hidden && lane>=0 && lane<keys.length && e.target.tagName!=="SELECT" && !e.repeat && !e.altKey && !e.metaKey && !e.ctrlKey)tap(lane);
   }
-  function visibility(){if(document.hidden)pauseGame();}
+  function visibility(){
+    if(!document.hidden)return;
+    if(waiting){cancelWait();status.textContent=warning;}
+    pauseGame();
+  }
   document.addEventListener("keydown",keyboard);
   document.addEventListener("visibilitychange",visibility);
   return ()=>{
@@ -327,7 +456,9 @@ function mountSong(host,test,number,select) {
     stop?.();
     document.removeEventListener("keydown",keyboard);
     document.removeEventListener("visibilitychange",visibility);
-    audio?.close();
+    cancelWait();
+    audio?.removeEventListener("statechange",interrupted);
+    output?.disconnect();
     host.replaceChildren();
   };
 }
