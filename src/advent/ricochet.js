@@ -3,18 +3,29 @@ import { currentPlayer, saveIce, watchIce } from "./scores.js";
 // Each row is centered. O is an explosive ornament, I is double ice, K is the crown.
 const stages=[
   ["Pierwsza gwiazdka",["Y","GGG","GOGGG","GGG","GYGGG","GGGGGOG","GGGGG","GOGGYGG","GGGGOGGGG","YY","YY"]],
-  ["Paczka od elfów",["RR...RR","R.R.R.R",".RRORR.","YYYYYYYYY","RRRRYRRRR","RRRRYRRRR","YYYYOYYYY","RRRRYRRRR","RRRRYRRRR"]],
-  ["Dzwonki sań",["YY...YY","IYY...YYI","YYYY.YYYY","YOYY.YYOY","YYYY.YYYY","IIII.IIII","YY...YY","", "RGRGRGRGR","G.R.O.R.G"]],
+  ["Paczka od elfów",["RR...RR","R.R.R.R",".RRORR.","YYYYYYYYY","RORRYRROR","RRRRYRRRR","YYYYOYYYY","RRRRYRRRR","RRRRYRRRR"]],
+  ["Dzwonki sań",["YY...YY","IYY...YYI","YYYY.YYYY","YOYY.YYOY","YYYY.YYYY","IOII.IIOI","YY...YY","", "RGRGRGRGR","G.R.O.R.G"]],
   ["Lodowa gwiazda",["C...I...C",".I..C..I.",".CCCICCC.","..ICOCI..","CCCOIOCCC","..ICOCI..",".CCCICCC.",".I..C..I.","C...I...C"]],
   ["Cukrowe laski",["RRR...III","IRRI.IRRI","I..R.R..R","R..I.I..I","...R.R...","...IOI...","...R.R...","...I.I...","...R.R...","GGGOYOGGG","Y..G.G..Y"]],
   ["Wieniec zorzy",["IGGGI","GOGGGOG","IGGCCCGGI","GGI...IGG","OG.....GO","GGI...IGG","IGGCCCGGI","GOGGGOG","IRRRI","RRI.IRR","IR...RI"]],
-  ["Forteca śniegu",["I.I.I.I.I","CCCOCOCCC","ICIIYIICI","ICCCYCCCI","OOI...IOO","III...III","CGG...GGC","IIIIIIIII","RRRORORRR","ICICICICI"]],
+  ["Forteca śniegu",["I.I.I.I.I","CCCOCOCCC","ICIIYIICI","ICCCYCCCI","OOI...IOO","III...III","CGG...GGC","IOII.IIOI","RRRORORRR","ICICICICI"]],
   ["Król Mrozu",["K","","Y...Y...Y","YY.YYY.YY","YYYYYYYYY","IIIOIOIII","CCIIYIICC","CRI...IRC","CCI...ICC","IOCCCCCOI","IICRRRCII",".IIICIII.","..IIOII..","...III..."]]
 ];
 const palette={Y:"#ffbe38",G:"#09ce9a",R:"#ff4165",C:"#18baff",I:"#99eaff",O:"#ff59d2",K:"#aa6dff"};
 const gifts=[
   ["×3","Trzy śnieżki","#54f6ed"],["↔","Szersza paletka","#55efa3"],["⚡","Laser","#ff6087"],
   ["✦","Ognista kula","#ffb441"],["◆","Tarcza","#85bcff"],["♥","Dodatkowe życie","#ff79c5"]
+];
+// One drop sequence per board. Only stages 3 and 6 offer a spare life.
+const difficulty=[
+  {width:80, start:262, cap:325, loot:[1,0,2,4]},
+  {width:76, start:282, cap:351, loot:[0,2,3,1,0]},
+  {width:72, start:305, cap:376, loot:[0,2,5,1,3]},
+  {width:68, start:326, cap:397, loot:[4,0,3,1]},
+  {width:65, start:345, cap:420, loot:[1,3,2,0]},
+  {width:62, start:360, cap:438, loot:[0,4,5,2,1,3]},
+  {width:61, start:372, cap:445, loot:[1,0,3,2,4,0,2]},
+  {width:59, start:384, cap:458, loot:[4,2,1,0,3,2]}
 ];
 const W=360,H=540,padY=469,radius=5;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -59,9 +70,9 @@ export function mountRicochet(host,test){
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   let mode="intro",beforePause,stage,score,lives,combo,record,bricks,balls,drops,shots,sparks;
   let wide,fire,laser,shield,clock,gun,broken,sinceHit,pad,aim,speed,notice,noticeEnd;
-  let iceRain,freeze,attack;
+  let iceRain,freeze,attack,dropAt;
   let frame,last,lag,uid,turn=0,stop,muted=false,audio,drag,held=new Set();
-  const width=()=> (wide>clock?110:Math.max(66,86-stage*3))*(freeze>clock ? .72:1);
+  const width=()=> (difficulty[stage].width+(wide>clock?20:0))*(freeze>clock ? .72:1);
   const move=x=>{pad=clamp(x,width()/2,W-width()/2);};
   function enable(){
     if(muted)return;
@@ -92,7 +103,10 @@ export function mountRicochet(host,test){
     enable();mode="play";balls=[ball(pad,padY-radius-1,aim)];tone(494);
   }
   function level(){
-    bricks=makeBricks(stage);speed=228+stage*18;clock=broken=0;sparks=[];serve();
+    bricks=makeBricks(stage);
+    const {start,loot}=difficulty[stage];
+    dropAt=new Map(loot.map((type,i)=>[Math.round(bricks.length*(i+.55)/(loot.length+.5)),type]));
+    speed=start;clock=broken=0;sparks=[];serve();
   }
   function burst(x,y,color){
     if(reduced)return;
@@ -107,12 +121,16 @@ export function mountRicochet(host,test){
     if(b.hp>0){score+=10;tone(360);hud();return;}
     broken++;combo++;record=Math.max(record,combo);
     score+=(b.type==="K"?500:50)+Math.min(combo-1,10)*10;
-    speed=Math.min(420,speed+1.2);
+    speed=Math.min(difficulty[stage].cap,speed+1.6);
     burst(b.x+18,b.y+8,palette[b.type]);
     tone(523*2**([0,2,4,7,9,12][(combo-1)%6]/12));
-    if(broken%6===3){
-      const bag=[0,1,2,4,3,0,2,5,3,1];
-      drops.push({x:b.x+18,y:b.y+8,type:bag[(Math.floor(broken/6)+stage*2)%bag.length]});
+    if(dropAt.has(broken)){
+      const reward=dropAt.get(broken);
+      drops.push({x:b.x+18,y:b.y+8,type:reward===5&&lives>=4?4:reward});
+    }
+    if(b.type==="I" && stage>=4 && stage<7 && clock>=attack){
+      iceRain.push({x:b.x+18,y:b.y+17});
+      attack=clock+5;
     }
     if(b.type==="K"){iceRain=[];freeze=0;say("Król pokonany!");}
     if(b.type==="O"){
@@ -126,11 +144,11 @@ export function mountRicochet(host,test){
     say(gifts[type][1]);tone(1320,.23);
     if(type===0){
       const src=balls[0];
-      if(src)for(const angle of [-.61,.61])if(balls.length<6)balls.push(ball(src.x,src.y,angle));
+      if(src)for(const angle of [-.61,.61])if(balls.length<3)balls.push(ball(src.x,src.y,angle));
     }
-    if(type===1)wide=clock+15;
-    if(type===2)laser=clock+9;
-    if(type===3)fire=clock+8;
+    if(type===1)wide=clock+9;
+    if(type===2)laser=clock+5.5;
+    if(type===3)fire=clock+5;
     if(type===4)shield=true;
     if(type===5){lives++;hud();}
   }
@@ -142,7 +160,7 @@ export function mountRicochet(host,test){
     const nx=d?dx/d:0,ny=d?dy/d:-Math.sign(a.vy);
     const dot=a.vx*nx+a.vy*ny;
     if(dot>=0)return false;
-    const piercing=fire>clock && b.type!=="K";
+    const piercing=fire>clock && b.type!=="K" && b.type!=="I";
     damage(b,piercing?2:1);
     if(!piercing){
       a.x+=nx*(radius-d+.01);a.y+=ny*(radius-d+.01);
@@ -160,17 +178,17 @@ export function mountRicochet(host,test){
     if(mode!=="play")return;
     clock+=dt;sinceHit+=dt;
     move(pad);
-    if(stage===stages.length-1){
+    if(stage>=4){
       const king=bricks.find(b=>b.type==="K");
       if(king){
-        king.x=148+134*Math.sin(clock*1.1);
+        king.x=148+134*Math.sin(clock*1.38);
         if(clock>attack){
-          attack=clock+3.4;
+          attack=clock+(king.hp<=3?1.9:2.7);
           iceRain.push({x:king.x+32,y:king.y+27});
         }
       }
       for(const icicle of iceRain){
-        icicle.y+=dt*152;
+        icicle.y+=dt*190;
         if(Math.abs(icicle.y-padY)<8&&Math.abs(icicle.x-pad)<width()/2+3){
           freeze=clock+3;icicle.y=H;say("Mróz! Mniejsza paletka");tone(125,.25);
         }
@@ -178,7 +196,7 @@ export function mountRicochet(host,test){
       iceRain=iceRain.filter(s=>s.y<padY+10);
     }
     if(laser>clock&&clock>=gun){
-      gun=clock+.38;
+      gun=clock+.48;
       for(const sign of [-1,1])shots.push({x:pad+sign*(width()/2-6),y:padY});
     }
     for(const s of shots){
@@ -194,7 +212,12 @@ export function mountRicochet(host,test){
       if(a.y<radius){a.y=radius;a.vy=Math.abs(a.vy);}
       if(a.vy>0&&y0<=padY-radius&&a.y>=padY-radius&&Math.abs(a.x-pad)<width()/2+radius){
         let angle=clamp((a.x-pad)/(width()/2),-1,1)*1.12;
-        if(Math.abs(angle)<.085)angle=a.vx<0?-.085:.085;
+        // A central return can line up the last isolated blocks.
+        if(bricks.length<=3 && sinceHit>4 && Math.abs(angle)<.45){
+          const target=bricks.reduce((near,b)=>Math.abs(b.x+b.w/2-a.x)<Math.abs(near.x+near.w/2-a.x)?b:near);
+          angle=Math.atan2(target.x+target.w/2-a.x,padY-radius-target.y-target.h/2);
+        }else if(Math.abs(angle)<.085)angle=a.vx<0?-.085:.085;
+        speed=Math.min(difficulty[stage].cap,speed+2.5);
         a.y=padY-radius;a.vx=Math.sin(angle);a.vy=-Math.cos(angle);combo=0;tone(294);
       }
       if(shield&&a.y>padY+18&&a.vy>0){
@@ -206,21 +229,29 @@ export function mountRicochet(host,test){
     if(!bricks.length){
       score+=500+100*lives;hud();tone(1046,.38);
       if(stage===stages.length-1)finish(true);
-      else show("clear","Etap "+(stage+1)+" ukończony!",stages[stage+1][0]+(stage===6?" · Unikaj sopli, bo na chwilę skrócą paletkę!":""),"Dalej · "+(stage+2)+" / 8");
+      else show("clear","Etap "+(stage+1)+" ukończony!",stages[stage+1][0]+(stage===3||stage===6?" · Unikaj sopli, bo na chwilę skrócą paletkę!":""),"Dalej · "+(stage+2)+" / 8");
       return;
     }
     balls=balls.filter(a=>a.y<=padY+29);
     if(!balls.length){
       lives--;hud();tone(160,.35);
-      if(!lives)finish(false);else serve();
+      if(!lives)finish(false);
+      else {
+        speed=Math.max(difficulty[stage].start,speed-32);
+        serve();
+      }
       return;
     }
     for(const d of drops){
-      d.y+=dt*127;
+      d.y+=dt*(148+stage*5);
       if(Math.abs(d.y-padY)<13&&Math.abs(d.x-pad)<width()/2+10){collect(d.type);d.y=H;}
     }
     drops=drops.filter(d=>d.y<padY+16);
-    if(sinceHit>12&&bricks.length<=5&&laser<=clock){collect(2);sinceHit=0;}
+    // Help with a stubborn last target only if the player catches the parcel.
+    if(sinceHit>10 && bricks.length<=3 && !bricks.some(b=>b.type==="K")){
+      drops.push({x:180,y:185,type:2});
+      sinceHit=0;
+    }
     for(const s of sparks){s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=dt*250;}
     sparks=sparks.filter(s=>s.life>0);
   }
@@ -385,6 +416,7 @@ export function mountRicochet(host,test){
     body.innerHTML=`<p>Stuknij, by wybić piłkę. Przesuwaj palcem także pod paletką. Na komputerze użyj myszy albo strzałek i spacji.</p>
       <p>Odbijaj krawędzią, żeby posłać piłkę na skos. Kolejne rozbicia bez dotknięcia paletki zwiększają combo.</p>
       <p>❄ Lód pęka po dwóch trafieniach. ✹ Bombka uderza w sąsiednie klocki. ♛ Król Mrozu wymaga sześciu trafień.</p>
+      <p>Piłka przyspiesza po odbiciach. Od 5. etapu unikaj sopli. Przy ostatnich trzech klockach po kilku sekundach bez trafienia celuj środkiem paletki. Dodatkowe życie możesz złapać na 3. i 6. etapie. Przy 4 życiach dostaniesz tarczę.</p>
       <b>Łap paczki paletką</b>`+gifts.map(([icon,name,color])=>`<div style="color:${color}">${icon}  ${name}</div>`).join("");
   };
   get(".ice-top").onclick=()=>{
