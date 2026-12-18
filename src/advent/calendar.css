@@ -540,3 +540,32 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .pl-overlay .pl-go{background:#ffcf74;color:#411e2c;border-color:#fff1b7;min-width:132px}
 .pl-overlay ol{overflow:auto;max-height:36dvh;list-style:decimal;text-align:left;margin:0;padding-left:28px;overflow-wrap:anywhere}
 @media(orientation:portrait){.polar canvas{width:100vw}.polar .pl-pad{bottom:12dvh}.pl-overlay{background:#06102cbb}}
+.detail.with-game[open]:has(.ice){width:100vw;max-width:none;max-height:none;height:100dvh;padding:0;margin:0;border:0;border-radius:0;background:#050d21;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.detail:has(.ice) h2{display:none}
+.detail:has(.ice) .close{margin:4px 0 max(4px,env(safe-area-inset-bottom));padding:6px 16px;font-size:13px}
+.ice{width:min(100vw,calc((100dvh - 106px - env(safe-area-inset-bottom) - env(safe-area-inset-top))*2/3),540px);margin-top:env(safe-area-inset-top);font:600 14px system-ui;color:#f5fbff;user-select:none;-webkit-user-select:none}
+.ice [hidden]{display:none}
+.ice header{display:flex;align-items:center;justify-content:space-between;padding:4px;gap:3px}
+.ice header span{font-size:10px;color:#92cfe7;letter-spacing:1px}
+.ice header b{display:block;color:white;font-size:clamp(12px,4.6vw,19px);letter-spacing:0;font-variant-numeric:tabular-nums}
+.ice header span:first-child b{color:#ffe28c}
+.ice header span:nth-child(3) b{color:#ff8498}
+.ice button{color:#edfbff;background:#152949;border:1px solid #4777a6;border-radius:14px;padding:10px;font-weight:bold;touch-action:manipulation}
+.ice header button{width:39px;height:39px;padding:0}
+.ice-board{position:relative;overflow:hidden;border:1px solid #32658a;border-radius:16px}
+.ice canvas{width:100%;display:block;touch-action:none;-webkit-touch-callout:none}
+.ice-cover{position:absolute;inset:0;display:grid;align-items:end;justify-items:center;grid-template-rows:100%;background:linear-gradient(transparent 8%,#06153066 30%,#061331ee 60%);padding:4%}
+.ice-menu,.ice-more{width:100%;max-height:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.4dvh,15px);text-align:center;padding:12px 8px 18px}
+.ice-menu>*{flex-shrink:0}
+.ice-menu small{color:#84fff2;letter-spacing:2px;font-size:11px}
+.ice-menu h3,.ice-more strong{margin:0;font:1000 clamp(22px,min(9.4vw,5dvh),49px)/1 system-ui;letter-spacing:-1px;text-transform:uppercase;text-shadow:0 3px #126f9f,0 6px #132454}
+.ice-menu span:empty{display:none}
+.day-game .ice p{margin:5px 0;color:#e3efff;font-size:14px;max-width:290px}
+.ice-menu div{display:flex;gap:9px}
+.ice-menu .ice-go{background:linear-gradient(#fff0aa,#ffb746);color:#32223a;font-size:18px;border:1px solid #ffebac;width:min(240px,98%);box-shadow:0 4px #ac5528}
+.ice-more{background:#071731f7;border-radius:17px;padding:18px;align-self:center}
+.ice-more strong{font-size:23px}
+.ice-more>div{overflow:auto;min-height:0;line-height:1.55;text-align:left;width:100%}
+.ice-more ol{list-style:decimal;padding-left:28px;overflow-wrap:anywhere}
+.ice-more li{padding:5px;border-bottom:1px solid #fff2}
+@media(max-height:500px){.ice header span{font-size:8px;letter-spacing:0}.ice header button{width:28px;height:32px}.ice-menu{padding:6px}.ice-menu small{display:none}.ice button{font-size:12px;padding:7px}}
