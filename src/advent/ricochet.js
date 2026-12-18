@@ -40,6 +40,29 @@ function makeBricks(stage){
 }
 
 export function mountRicochet(host,test){
+  host.innerHTML = `<article class="santa-letter">
+    <small>Biegun Północny, 19 grudnia 2026 r.</small>
+    <h3>Ho, ho, ho! Kochani!</h3>
+    <p>Wczoraj tak pięknie poukładaliście paczki, że po raz pierwszy od listopada zobaczyłem podłogę w pakowni. Jeden z elfów też ją zauważył i uznał, że wreszcie mamy miejsce na bitwę na śnieżki.</p>
+    <p>Zdążyłem tylko powiedzieć „Chyba sobie żartu…”, kiedy pierwsza śnieżka odbiła się od mojego kubka, zadzwoniła na dzwoneczkach przy saniach i strąciła mi czapkę. A potem zawróciła. ❄️</p>
+    <p>Po trzecim okrążeniu znalazłem w czapce karteczkę. „Założę się, że nie odbijesz jej osiem razy. Król Mrozu”.</p>
+    <p>Osiem razy?! Kochani, pokażemy mu, że damy radę przejść <b>osiem całych plansz!</b> Łapcie paletkę i rozbijajcie lodowe klocki. Tylko uważajcie na sople. Król Mrozu bardzo nie lubi przegrywać…</p>
+    <p class="santa-sign">Trzymam za Was kciuki!<br><b>Wasz Mikołaj 🎅</b></p>
+    <p>PS Gdybyście gdzieś po drodze zobaczyli moją czapkę, złapcie ją, proszę. Znowu poleciała. 😂</p>
+  </article><button type="button" class="back">❄️ Podejmuję wyzwanie!</button>`;
+  let closeGame;
+  host.querySelector("button").onclick = () => {
+    closeGame = startRicochet(host,test);
+    host.closest(".detail")?.scrollTo(0,0);
+    host.querySelector(".ice-go").focus({preventScroll:true});
+  };
+  return () => {
+    if (closeGame) closeGame();
+    else host.replaceChildren();
+  };
+}
+
+function startRicochet(host,test){
   host.innerHTML=`<section class="ice">
     <header><span>PUNKTY<b>0</b></span><span>ETAP<b>1 / 8</b></span><span>ŻYCIA<b>♥ 3</b></span>
       <button class="ice-sound" aria-label="Dźwięki" aria-pressed="true">♫</button>
