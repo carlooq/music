@@ -569,3 +569,12 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .ice-more ol{list-style:decimal;padding-left:28px;overflow-wrap:anywhere}
 .ice-more li{padding:5px;border-bottom:1px solid #fff2}
 @media(max-height:500px){.ice header span{font-size:8px;letter-spacing:0}.ice header button{width:28px;height:32px}.ice-menu{padding:6px}.ice-menu small{display:none}.ice button{font-size:12px;padding:7px}}
+
+.bells .bell-pad{display:flex;gap:2%;padding:2% 1%;height:auto;touch-action:none}
+.bells .bell-pad button{flex:1;padding:0;height:min(15vw,9dvh,75px);font-size:22px;touch-action:none;-webkit-touch-callout:none}
+.bells .bell-pad button:last-child{flex:1.55;margin-left:4%;font-size:17px;background:#ae2547;border-color:#ff96a1}
+.bells .bell-pad button.active{background:#ffcf74;color:#192041;transform:translateY(2px)}
+.bells .ice-menu{line-height:1.4;background:#071731e8;border:1px solid #4777a6;border-radius:20px}
+.bells .ice-menu h3{font-size:clamp(20px,7vw,34px)}
+.bells .ice-more{max-height:100%}
+.bells .ice-more>div{flex-shrink:1}

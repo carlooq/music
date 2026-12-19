@@ -81,3 +81,7 @@ export const savePolar = (uid,points,test) => saveBest(uid,points,polarField(tes
 const iceField = test => test ? "advent2026TestRicochet" : "advent2026LiveRicochet";
 export const watchIce = (test,rows,error) => watchBest(iceField(test),"desc",rows,error);
 export const saveIce = (uid,points,test) => saveBest(uid,points,iceField(test),(a,b)=>a>b);
+
+const bellsField = test => test ? "advent2026TestBells" : "advent2026LiveBells";
+export const watchBells = (test,rows,error) => watchBest(bellsField(test),"desc",rows,error);
+export const saveBells = (uid,points,test) => saveBest(uid,points,bellsField(test),(a,b)=>a>b);
