@@ -1,4 +1,4 @@
-import { board, dt, levels, launch, step, strike } from "./baubles.js";
+import { hint, board, dt, levels, launch, step, strike } from "./baubles.js";
 import { painter } from "./ornamentArt.js";
 import { currentPlayer, saveOrnaments, watchOrnaments } from "./scores.js";
 
@@ -8,7 +8,7 @@ export function mountOrnaments(host, test) {
  <h3>Ho, ho, ho! Kochani!</h3>
  <p>Czapka odzyskana! Tylko że kiedy elf zeskoczył z dzwonnicy, z jego buta wypadła śnieżka. Odbiła się od jednej bombki, potem od drugiej i… zagrała trzy pierwsze nuty „Jingle Bells”.</p>
  <p>Od rana próbujemy dograć resztę. Rudolf trafił raz, za to w mój kubek z kakao. 😂</p>
- <p>Teraz Wy dyrygujecie! Na każdej choince i ozdobie rozświetlcie wszystkie złote bombki z gwiazdką. Spróbujcie zagrać jak najwięcej nut jedną śnieżką!</p>
+ <p>Teraz Wy dyrygujecie! Rozświetlcie złote gwiazdki, a gdy spotkacie bałwana, zagrajcie na jego guzikach! Spróbujcie zagrać jak najwięcej nut jedną śnieżką!</p>
  <p class="santa-sign">Czekam na bis!<br><b>Wasz Mikołaj 🎅</b></p>
  </article><button class="back">Rozpoczynam koncert</button>`;
   let dispose;
@@ -24,7 +24,7 @@ export function mountOrnaments(host, test) {
 
 function start(host, test) {
   host.innerHTML = `<section class="ice ornaments">
- <header><span>PUNKTY<b></b></span><span>PLANSZA<b></b></span><span>STRZAŁY<b></b></span><span>ZŁOTE<b></b></span><button aria-label="Dźwięk" aria-pressed="true">♫</button><button aria-label="Pauza">II</button></header>
+ <header><span>PUNKTY<b></b></span><span>PLANSZA<b></b></span><span>STRZAŁY<b></b></span><span>CELE<b></b></span><button aria-label="Dźwięk" aria-pressed="true">♫</button><button aria-label="Pauza">II</button></header>
  <div class="ice-board"><canvas width="720" height="1080" aria-label="Celuj palcem lub strzałkami. Puść palec lub naciśnij spację, aby strzelić."></canvas>
  <div class="ice-cover"><div class="ice-menu"><small></small><h3></h3><span></span><span role="status"></span>
  <button class="ice-go"></button><div><button class="ranking">Ranking${test ? " testowy" : ""}</button><button class="again">Od początku</button></div></div>
@@ -98,6 +98,7 @@ function start(host, test) {
     status.textContent = "";
   }
   function render() {
+    if (mode === "aim") s.caption = hint(s);
     points.textContent = s.score;
     stage.textContent = s.i + 1 + "/" + levels;
     ammo.textContent = s.shots;
@@ -149,7 +150,8 @@ function start(host, test) {
     show(
       "paused",
       "Przerwa",
-      "Złote gwiazdki to cele. Miętowa bombka uruchamia sąsiednie, różowa daje dodatkowy strzał.",
+      s.tip +
+        "\nMiętowa bombka uruchamia sąsiednie, różowa daje dodatkowy strzał.",
       "Wznów",
     );
   }
@@ -194,7 +196,7 @@ function start(host, test) {
       show(
         "lost",
         "Koniec śnieżek",
-        "Pozostałe złote bombki: " +
+        "Pozostałe cele: " +
           s.goals +
           ". Przy powtórce wracasz do " +
           s.base +
@@ -209,7 +211,8 @@ function start(host, test) {
           s.shots * 100 +
           " pkt\nŁącznie: " +
           s.score +
-          " pkt",
+          " pkt" +
+          (final ? "" : "\n\n" + board(s.i + 1).tip),
         final ? "Zagraj ponownie" : "Dalej • " + board(s.i + 1).name,
       );
     if (!uid || !s.score) return;
@@ -227,22 +230,32 @@ function start(host, test) {
   }
   function advance() {
     const b = s.ball;
-    const p = step(b, s.pegs);
-    if (p) strike(s, p, hit);
+    const p = step(b, s);
+    s.phase = b.phase + b.age;
+    if (b.warp) {
+      b.warp = false;
+      s.trail = [];
+      burst(b.x, b.y, 14);
+      note(17);
+    }
+
+    if (p) strike(s, p, b, hit);
     s.trail.push({ x: b.x, y: b.y });
     if (s.trail.length > 12) s.trail.shift();
     if (!s.goals) {
       mode = "finale";
       s.end = s.time + 2.2;
       s.score += s.shots * 100;
-      s.caption = "Wszystkie gwiazdki rozświetlone!";
+      s.caption = s.boss
+        ? "Bałwan zagrał ostatnią nutę!"
+        : "Wszystkie gwiazdki rozświetlone!";
       [4, 4, 4, 4, 4, 4, 4, 7, 0, 2, 4].forEach((n, j) =>
         note(
           n,
           [0, 0.14, 0.28, 0.56, 0.7, 0.84, 1.12, 1.26, 1.4, 1.54, 1.68][j],
         ),
       );
-      burst(p.x, p.y, 45);
+      burst(b.x, b.y, 45);
       return;
     }
     if (b.y > 545 || b.age > 8) {
@@ -253,15 +266,13 @@ function start(host, test) {
         return;
       }
       mode = "aim";
-      s.caption = s.combo
-        ? "Trafienia: " + s.combo + "  •  Celuj ponownie"
-        : "Spróbuj odbić śnieżkę od ściany";
     }
   }
   function loop(now) {
     const delta = Math.min(0.08, (now - clock) / 1000);
     clock = now;
     s.time += delta;
+    if (mode === "aim") s.phase += delta;
     if (mode === "flight") {
       acc += delta;
       while (acc >= dt && mode === "flight") {
@@ -298,7 +309,8 @@ function start(host, test) {
   function fire() {
     if (mode !== "aim") return;
     unlock();
-    s.ball = launch(s.angle);
+    s.ball = launch(s.angle, s);
+    s.turn++;
     s.shots--;
     s.combo = 0;
     acc = 0;
