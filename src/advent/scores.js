@@ -85,3 +85,7 @@ export const saveIce = (uid,points,test) => saveBest(uid,points,iceField(test),(
 const bellsField = test => test ? "advent2026TestBells" : "advent2026LiveBells";
 export const watchBells = (test,rows,error) => watchBest(bellsField(test),"desc",rows,error);
 export const saveBells = (uid,points,test) => saveBest(uid,points,bellsField(test),(a,b)=>a>b);
+
+const ornamentsField = test => test ? "advent2026TestOrnaments" : "advent2026LiveOrnaments";
+export const watchOrnaments = (test,rows,error) => watchBest(ornamentsField(test),"desc",rows,error);
+export const saveOrnaments = (uid,points,test) => saveBest(uid,points,ornamentsField(test),(a,b)=>a>b);

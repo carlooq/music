@@ -578,3 +578,12 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .bells .ice-menu h3{font-size:clamp(20px,7vw,34px)}
 .bells .ice-more{max-height:100%}
 .bells .ice-more>div{flex-shrink:1}
+
+.ornaments .ice-menu{background:#080f32ed;border:1px solid #8277b7;border-radius:20px;line-height:1.4;padding:16px 10px}
+.ornaments .ice-menu h3{font-size:clamp(21px,7vw,34px);color:#fff3bc}
+.ornaments .ice-menu span{white-space:pre-line}
+.ornaments canvas{cursor:crosshair;-webkit-user-select:none}
+.ornaments .ice-more>div{flex-shrink:1}
+.ornaments .ice-board{border-color:#64548a}
+.ornaments .ice-cover{background:linear-gradient(transparent,#07082455)}
+.ornaments .ice-menu small{letter-spacing:1px}

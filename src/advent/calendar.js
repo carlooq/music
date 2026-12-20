@@ -1,3 +1,4 @@
+import { mountOrnaments } from "./ornaments.js";
 import { mountBells } from "./bells.js";
 import { mountRicochet } from "./ricochet.js";
 import { mountWorkshop } from "./workshop.js";
@@ -33,7 +34,8 @@ const schedule = {
   17: { title: "Zagraj kolędę", mount: mountPiano, ownMusic: true },
   18: { title: "Pakownia Mikołaja", mount: mountWorkshop },
   19: { title: "Śnieżny rykoszet", mount: mountRicochet, ownMusic: true },
-  20: { title: "Dzwonnica elfów", mount: mountBells }
+  20: { title: "Dzwonnica elfów", mount: mountBells },
+  21: { title: "Bombkowa symfonia", mount: mountOrnaments, ownMusic: true }
 };
 const titles = {
   "1": "List od Mikołaja",
