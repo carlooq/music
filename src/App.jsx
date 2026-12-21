@@ -1,3 +1,4 @@
+import ChristmasImport from "./ChristmasImport.jsx";
 import AdventBeta from "./advent/AdventBeta.jsx";
 import React, { useState, useEffect, useRef, useCallback, memo } from "react";
 import { isActiveGameplay, usePlayTimeTracking } from "./playTime.js";
@@ -5903,6 +5904,7 @@ export default function App() {
   const adminPanelContent = showAdminPanel ? (
           <div className="hit-admin-panel-content w-full flex flex-col gap-5">
             {adminUnlocked && <AdventBeta testJump songs={effectivePool} />}
+            {adminUnlocked && <ChristmasImport pool={librarySongs} refresh={refreshLibrary} />}
             <div className="hit-admin-header flex items-center justify-between">
               <h2 style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 24 }}>PANEL ADMINA</h2>
               <button onClick={() => setShowAdminPanel(false)} className="text-xs" style={{ color: "var(--muted)" }}>
