@@ -30,7 +30,7 @@ const questions = [
     prompt: "🎵 Kto napisał „White Christmas”?",
     options: ["George Gershwin", "Irving Berlin", "Frank Sinatra", "Bing Crosby"], correct: 1
   },
-  film("lH1kOYnVFws", ["Listy do M.", "Listy do M. 2", "Holiday", "To właśnie miłość"], 0),
+  film("lH1kOYnVFws", ["Listy do M.", "Opowieść wigilijna", "Holiday", "To właśnie miłość"], 0),
   {
     prompt: "🎵 Kto jako pierwszy nagrał „White Christmas”?",
     options: ["Frank Sinatra", "Michael Bublé", "Bing Crosby", "Elvis Presley"],
