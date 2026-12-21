@@ -39,61 +39,117 @@ const questions = [
   film("SvtaNQw4sGA", ["To właśnie miłość", "Holiday", "Listy do M.", "Ekspres polarny"], 1)
 ];
 
-// Keep playback tied to this question, including manual retries on mobile Safari.
+// Prepare a silent, paused player so playVideo runs directly in the tap handler.
 function listen(area, id) {
   const button = area.querySelector("button");
   const help = area.querySelector("a");
-  let frame, player, timer, poll;
-  function stop() {
-    clearInterval(poll);
-    clearTimeout(timer);
-    frame?.remove();
-    frame = null;
-    player?.destroy();
-    player = null;
-    button.textContent = "▶ Odtwórz fragment";
-    button.setAttribute("aria-pressed", "false");
+  const music = area.querySelector(".music");
+  const manual = area.querySelector(".cinema-manual");
+  const frame = document.createElement("iframe");
+  frame.title = "Fragment muzyczny";
+  frame.tabIndex = -1;
+  frame.allow = "autoplay; encrypted-media";
+  frame.referrerPolicy = "strict-origin-when-cross-origin";
+  const params = new URLSearchParams({
+    enablejsapi:"1", origin:location.origin, playsinline:"1", autoplay:"0", controls:"1", end:"30"
+  });
+  frame.src = "https://www.youtube.com/embed/" + id + "?" + params;
+  music.append(frame);
+
+  let player, poll, timer, disposed = false, started = false, ready = false;
+  function label(text, active = false) {
+    button.disabled = !ready;
+    button.textContent = text;
+    button.setAttribute("aria-pressed", String(active));
   }
-  function failed() {
-    stop();
+  function reveal(show) {
+    music.classList.toggle("manual-start", show);
+    music.setAttribute("aria-hidden", String(!show));
+    frame.tabIndex = show ? 0 : -1;
+  }
+  function fallback() {
+    if (disposed || started) return;
+    clearTimeout(timer);
+    manual.hidden = music.classList.contains("manual-start");
+    label(ready ? "▶ Spróbuj ponownie" : "Ładowanie trwa dłużej…");
+  }
+  manual.onclick = () => {
+    manual.hidden = true;
+    reveal(true);
     help.hidden = false;
-    button.textContent = "↻ Spróbuj ponownie";
+  };
+  function state(value) {
+    if (disposed) return;
+    if (value === 1) {
+      if (player?.isMuted?.()) {
+        player.pauseVideo();
+        started = false;
+        fallback();
+        return;
+      }
+      started = true;
+      clearTimeout(timer);
+      manual.hidden = help.hidden = true;
+      reveal(false);
+      label("■ Zatrzymaj fragment", true);
+    } else if (value === 0 || (value === 2 && started)) {
+      started = false;
+      label("▶ Odtwórz ponownie");
+    }
+  }
+  function attach() {
+    if (!window.YT?.Player || disposed) return;
+    clearInterval(poll);
+    player = new window.YT.Player(frame, {events:{
+      onReady(e) {
+        if (disposed) return;
+        clearTimeout(timer);
+        ready = true;
+        manual.hidden = true;
+        label("▶ Odtwórz fragment");
+        state(e.target.getPlayerState());
+      },
+      onStateChange(e) { state(e.data); },
+      onAutoplayBlocked: fallback,
+      onError() {
+        if (disposed) return;
+        started = false;
+        fallback();
+        help.hidden = false;
+      }
+    }});
   }
   button.onclick = () => {
-    if (frame) { stop(); return; }
-    help.hidden = true;
-    const el = document.createElement("iframe");
-    frame = el;
-    el.title = "Fragment muzyczny";
-    el.tabIndex = -1;
-    el.allow = "autoplay; encrypted-media";
-    el.referrerPolicy = "strict-origin-when-cross-origin";
-    const params = new URLSearchParams({enablejsapi:"1", origin:location.origin, playsinline:"1", autoplay:"1", end:"30"});
-    el.src = "https://www.youtube.com/embed/" + id + "?" + params;
-    area.querySelector(".music").append(el);
-    button.textContent = "■ Zatrzymaj fragment";
-    button.setAttribute("aria-pressed", "true");
-    timer = setTimeout(() => { help.hidden = false; }, 5000);
-    function attach() {
-      if (!window.YT?.Player || frame !== el) return;
-      clearInterval(poll);
-      function state(value) {
-        if (frame !== el) return;
-        if (value === 1) { clearTimeout(timer); help.hidden = true; }
-        if (value === 0 || value === 2) stop();
-      }
-      player = new window.YT.Player(el, {events:{
-        onReady(e) { if (frame === el) state(e.target.getPlayerState()); },
-        onStateChange(e) { state(e.data); },
-        onError() { if (frame === el) failed(); },
-        onAutoplayBlocked() { if (frame === el) failed(); }
-      }});
+    if (disposed || !ready) return;
+    if (started) {
+      player.pauseVideo();
+      state(2);
+      return;
     }
-    poll = setInterval(attach, 150);
-    attach();
+    clearTimeout(timer);
+    timer = setTimeout(fallback, 6000);
+    label("Uruchamianie…");
+    player.unMute();
+    // Reload with the same end point on replays, including after a manual pause.
+    if (player.getCurrentTime() > 0 || player.getPlayerState() === 0) {
+      player.loadVideoById({videoId:id, startSeconds:0, endSeconds:30});
+    } else {
+      player.playVideo();
+    }
   };
-  help.onclick = stop;
-  return stop;
+  label("Ładowanie fragmentu…");
+  timer = setTimeout(fallback, 8000);
+  poll = setInterval(attach, 150);
+  attach();
+  return () => {
+    if (disposed) return;
+    disposed = true;
+    clearInterval(poll);
+    clearTimeout(timer);
+    player?.destroy();
+    frame.remove();
+    area.hidden = true;
+  };
 }
 
 export function mountCinema(host) {
@@ -129,6 +185,7 @@ export function mountCinema(host) {
       <progress value="${index+1}" max="${total}"></progress>
       <h3>${item.prompt}</h3>
       ${item.video ? `<div class="cinema-audio"><button aria-pressed="false">▶ Odtwórz fragment</button>
+        <button class="cinema-manual" hidden>Pokaż odtwarzacz w quizie i stuknij ▶ (tytuł może zdradzić odpowiedź)</button>
         <div class="music" aria-hidden="true"></div>
         <a hidden target="_blank" rel="noopener" href="https://youtu.be/${item.video}">Brak dźwięku? Otwórz w YouTube (może zdradzić odpowiedź)</a></div>` : ""}
       <div class="cinema-options">${item.options.map((v,i)=>`<button><b>${"ABCD"[i]}</b>${v}</button>`).join("")}</div>

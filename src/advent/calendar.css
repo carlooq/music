@@ -606,3 +606,6 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .cinema .cinema-next{background:#ffda8b;color:#261c30}
 .cinema-result{display:block;color:#ffda8b;font-size:40px}
 .cinema [hidden]{display:none}
+.cinema-audio button:disabled{background:#274052;color:#dbe9f5}
+.cinema-audio .cinema-manual{margin-top:8px;font-size:13px;background:#1b2944;color:#fff}
+.cinema-audio .manual-start{margin:8px auto}
