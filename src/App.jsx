@@ -1,3 +1,4 @@
+import { premiere, seasonalPool } from "./seasonalPool.js";
 import ChristmasImport from "./ChristmasImport.jsx";
 import AdventBeta from "./advent/AdventBeta.jsx";
 import React, { useState, useEffect, useRef, useCallback, memo } from "react";
@@ -188,7 +189,7 @@ function readRecentRoom() {
   }
 }
 
-const CATEGORIES = [
+const BASE_CATEGORIES = [
   { slug: "najwieksze-hity", label: "Największe Hity" },
   { slug: "polskie", label: "Polskie" },
   { slug: "rock", label: "Rock" },
@@ -203,7 +204,7 @@ const CATEGORIES = [
   { slug: "religijne", label: "Religijne" },
 ];
 
-const ADMIN_ONLY_CATEGORIES = [
+const CHRISTMAS_CATEGORIES = [
   { slug: "swiateczne", label: "Świąteczne" },
 ];
 
@@ -1164,6 +1165,22 @@ async function withAuthRetry(fn) {
 }
 
 export default function App() {
+  const [christmasLive, setChristmasLive] = useState(() => Date.now() >= premiere);
+  useEffect(() => {
+    if (christmasLive) return;
+    let timer;
+    function check() {
+      clearTimeout(timer);
+      const remaining = premiere - Date.now();
+      if (remaining <= 0) setChristmasLive(true);
+      else timer = setTimeout(check, Math.min(remaining, 86400000));
+    }
+    check();
+    document.addEventListener("visibilitychange", check);
+    return () => {clearTimeout(timer); document.removeEventListener("visibilitychange", check);};
+  }, [christmasLive]);
+  const CATEGORIES = christmasLive ? [...BASE_CATEGORIES, ...CHRISTMAS_CATEGORIES] : BASE_CATEGORIES;
+  const ADMIN_ONLY_CATEGORIES = christmasLive ? [] : CHRISTMAS_CATEGORIES;
   const [screen, setScreen] = useState("home"); // home | lobby | playing | roundResult | gameover
   const [hitMatchPlaying, setHitMatchPlaying] = useState(false);
   const [name, setName] = useState(localStorage.getItem("hitster-player-name") || "");
@@ -1394,7 +1411,7 @@ export default function App() {
   // gry i Treningu (tam ryzyko jest dużo mniejsze — host zwykle czeka
   // chwilę w lobby, co daje appce czas na doładowanie — ale wolę mieć to
   // pewne wszędzie, nie tylko "zwykle wystarczająco dużo czasu").
-  async function getLiveLibraryPool() {
+  async function getLiveLibraryPool(selected = []) {
     let pool = librarySongs;
     if (!pool || pool.length === 0) {
       // Bez cichego planu B — jeśli appka nie może dociągnąć prawdziwej,
@@ -1432,9 +1449,8 @@ export default function App() {
         // udanego pobrania w tej sesji, nie wbudowana lista zapasowa)
       }
     }
-    // Seasonal songs stay in the library for admin management, but never enter
-    // any player-facing mode, playlist, or random draw until the season is enabled.
-    return pool.filter((song) => !normCategories(song.categories).includes("swiateczne"));
+    // Christmas is opt-in. Keep unrelated daily draws and packs unchanged.
+    return seasonalPool(pool, selected);
   }
 
   async function getDailyFeaturesPool() {
@@ -4183,7 +4199,7 @@ export default function App() {
     setBusy(true);
     setError("");
     try {
-      const basePool = await getLiveLibraryPool();
+      const basePool = await getLiveLibraryPool(practiceFilterMode === "categories" ? selectedCategories : []);
       const categoryFilterActive = !selectedCategories.includes("wszystkie") && selectedCategories.length > 0;
       const decadeFilterActive = !selectedPracticeDecades.includes("wszystkie") && selectedPracticeDecades.length > 0;
 
@@ -4413,7 +4429,7 @@ export default function App() {
       // Najpierw przygotowujemy pulę. Dopiero tuż przed startem atomowo blokujemy
       // dołączanie i pobieramy ostateczną listę graczy. Dzięki temu nikt nie może
       // "wskoczyć" pomiędzy przygotowaniem talii a przejściem do rundy otwierającej.
-      const basePool = await getLiveLibraryPool();
+      const basePool = await getLiveLibraryPool(selectedCategories);
       const filterActive = !selectedCategories.includes("wszystkie") && selectedCategories.length > 0;
       const pool = filterActive
         ? basePool.filter((s) => normCategories(s.categories).some((c) => selectedCategories.includes(c)))
@@ -4570,7 +4586,7 @@ export default function App() {
     const ref = doc(db, "rooms", roomId);
     let joinLockHeld = false;
     try {
-      const basePool = await getLiveLibraryPool();
+      const basePool = await getLiveLibraryPool(selectedCategories);
       const filterActive = !selectedCategories.includes("wszystkie") && selectedCategories.length > 0;
       const pool = filterActive
         ? basePool.filter((s) => normCategories(s.categories).some((c) => selectedCategories.includes(c)))
@@ -5217,8 +5233,8 @@ export default function App() {
   async function handleBrokenYearGuessLink(card) {
     if (!room || !roomId || !card) return;
     try {
-      const basePool = await getLiveLibraryPool();
       const cats = room.categories || [];
+      const basePool = await getLiveLibraryPool(cats);
       const filterActive = !cats.includes("wszystkie") && cats.length > 0;
       const pool = filterActive
         ? basePool.filter((s) => normCategories(s.categories).some((c) => cats.includes(c)))
@@ -7017,7 +7033,7 @@ export default function App() {
         selectedCategories={selectedCategories}
         categories={CATEGORIES}
         onToggleCategory={toggleCategory}
-        songPool={effectivePool}
+        songPool={seasonalPool(effectivePool, practiceFilterMode === "categories" ? selectedCategories : [])}
         busy={busy}
         onStart={startPractice}
         onHome={() => setScreen("home")}
@@ -7060,7 +7076,7 @@ export default function App() {
         selectedCategories={selectedCategories}
         categories={CATEGORIES}
         onToggleCategory={toggleCategory}
-        songPool={effectivePool}
+        songPool={seasonalPool(effectivePool, selectedCategories)}
         busy={busy}
         onStart={beginGame}
         onStartYearGuess={beginYearGuessGame}
@@ -7397,7 +7413,7 @@ export default function App() {
         selectedCategories={selectedCategories}
         categories={CATEGORIES}
         onToggleCategory={toggleCategory}
-        songPool={effectivePool}
+        songPool={seasonalPool(effectivePool, practiceFilterMode === "categories" ? selectedCategories : [])}
         busy={busy}
         onStart={startPractice}
         onHome={() => setScreen("home")}
@@ -7436,7 +7452,7 @@ export default function App() {
         selectedCategories={selectedCategories}
         categories={CATEGORIES}
         onToggleCategory={toggleCategory}
-        songPool={effectivePool}
+        songPool={seasonalPool(effectivePool, selectedCategories)}
         busy={busy}
         onStart={beginGame}
         onStartYearGuess={beginYearGuessGame}
@@ -9725,9 +9741,9 @@ export default function App() {
               <p style={{ color: "var(--muted)", fontSize: 12, marginBottom: 14 }}>
                 {(() => {
                   const filterActive = !selectedCategories.includes("wszystkie") && selectedCategories.length > 0;
-                  const nonReligijne = effectivePool.filter((s) => !normCategories(s.categories).includes("religijne"));
+                  const nonReligijne = seasonalPool(effectivePool).filter((s) => !normCategories(s.categories).includes("religijne"));
                   const count = filterActive
-                    ? effectivePool.filter((s) => normCategories(s.categories).some((c) => selectedCategories.includes(c))).length
+                    ? seasonalPool(effectivePool, selectedCategories).filter((s) => normCategories(s.categories).some((c) => selectedCategories.includes(c))).length
                     : nonReligijne.length;
                   return filterActive
                     ? `${count} utworów pasuje do wybranych kategorii (z ${effectivePool.length} w całej bibliotece).`
@@ -10175,9 +10191,9 @@ export default function App() {
                 <p style={{ color: "var(--muted)", fontSize: 12, marginBottom: 6 }}>
                   {(() => {
                     const filterActive = !selectedCategories.includes("wszystkie") && selectedCategories.length > 0;
-                    const nonReligijne = effectivePool.filter((s) => !normCategories(s.categories).includes("religijne"));
+                    const nonReligijne = seasonalPool(effectivePool).filter((s) => !normCategories(s.categories).includes("religijne"));
                     const count = filterActive
-                      ? effectivePool.filter((s) => normCategories(s.categories).some((c) => selectedCategories.includes(c))).length
+                      ? seasonalPool(effectivePool, selectedCategories).filter((s) => normCategories(s.categories).some((c) => selectedCategories.includes(c))).length
                       : nonReligijne.length;
                     return filterActive
                       ? `${count} utworów pasuje do wybranych kategorii (z ${effectivePool.length} w całej bibliotece).`

@@ -47,7 +47,7 @@ export default function ChristmasImport({pool, refresh}) {
   }
   return <section className="rounded-2xl p-4 text-sm" style={{background:"#102735",border:"1px solid #347584"}}>
     <strong>🎄 Świąteczne · {rows.length} utworów</strong>
-    <p role="status" className="my-2">{message || ("Nowe karty: "+add.length+" • Tylko dopisanie kategorii: "+tag.length+". Utwory z tej kategorii są wyłączone z losowania dla graczy.")}</p>
+    <p role="status" className="my-2">{message || ("Nowe karty: "+add.length+" • Tylko dopisanie kategorii: "+tag.length+". Utwory z tej kategorii są dostępne po jej wybraniu od 22 grudnia.")}</p>
     {!done && <button type="button" className="px-4 py-2 rounded-xl font-bold" style={{background:"#92ffdd",color:"#102735"}} disabled={busy} onClick={submit}>Importuj bez duplikatów</button>}
   </section>;
 }
