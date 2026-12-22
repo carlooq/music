@@ -1,3 +1,4 @@
+import { mountLanguages } from "./languages.js";
 import { mountCinema } from "./cinema.js";
 import { mountOrnaments } from "./ornaments.js";
 import { mountBells } from "./bells.js";
@@ -37,7 +38,8 @@ const schedule = {
   19: { title: "Śnieżny rykoszet", mount: mountRicochet, ownMusic: true },
   20: { title: "Dzwonnica elfów", mount: mountBells },
   21: { title: "Bombkowa symfonia", mount: mountOrnaments, ownMusic: true },
-  22: { title: "Święta na wielkim ekranie", mount: mountCinema, ownMusic: true }
+  22: { title: "Święta na wielkim ekranie", mount: mountCinema, ownMusic: true },
+  23: { title: "Świąteczna lekcja językowa", mount: mountLanguages }
 };
 const titles = {
   "1": "List od Mikołaja",

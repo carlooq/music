@@ -1,0 +1,842 @@
+[
+  {
+    "name": "Angielski",
+    "rows": [
+      [
+        "Co oznacza „Christmas tree”?",
+        [
+          "🕯️ Świeczka",
+          "🎁 Prezent",
+          "🎄 Choinka"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Reindeer”?",
+        [
+          "🧝 Elf",
+          "☃️ Bałwan",
+          "🦌 Renifer"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Snowman”?",
+        [
+          "Bałwan",
+          "Anioł",
+          "Święty Mikołaj"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Present”?",
+        [
+          "🎁 Prezent",
+          "🎶 Kolęda",
+          "❄️ Śnieg"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Christmas lights”?",
+        [
+          "Świąteczne skarpety",
+          "Świąteczne kartki",
+          "Świąteczne lampki"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Gingerbread”?",
+        [
+          "🍰 Sernik",
+          "🍪 Piernik",
+          "🍰 Makowiec"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Stocking”?",
+        [
+          "Wstążka",
+          "Skarpeta na prezenty",
+          "Obrus"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Sleigh”?",
+        [
+          "🛷 Sanie",
+          "⛸️ Łyżwy",
+          "🛷 Sanki dla dzieci"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Christmas carol”?",
+        [
+          "🎶 Kolęda",
+          "👨 Świąteczny Karol",
+          "🍽️ Świąteczny obiad"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Mistletoe”?",
+        [
+          "🍃 Ostrokrzew",
+          "🌿 Jemioła",
+          "🌲 Gałązka świerku"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Chimney”?",
+        [
+          "Komin",
+          "Dach",
+          "Okno"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Bell”?",
+        [
+          "🔔 Dzwonek",
+          "🕯️ Świeca",
+          "⭐ Gwiazda"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Wreath”?",
+        [
+          "Łańcuch",
+          "Bombka",
+          "Wieniec"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Santa Claus”?",
+        [
+          "🪆 Dziadek do orzechów",
+          "👑 Król",
+          "🎅 Święty Mikołaj"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Star”?",
+        [
+          "Gwiazda",
+          "Śnieżynka",
+          "Księżyc"
+        ],
+        0
+      ]
+    ]
+  },
+  {
+    "name": "Hiszpański",
+    "rows": [
+      [
+        "Co oznacza „Árbol de Navidad”?",
+        [
+          "🎄 Choinka",
+          "🎁 Świąteczny prezent",
+          "⭐ Gwiazda"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Regalo”?",
+        [
+          "❄️ Śnieg",
+          "🎶 Kolęda",
+          "🎁 Prezent"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Nieve”?",
+        [
+          "Deszcz",
+          "Śnieg",
+          "Mróz"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Papá Noel”?",
+        [
+          "👼 Anioł",
+          "🎅 Święty Mikołaj",
+          "🧝 Elf"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Estrella”?",
+        [
+          "Gwiazda",
+          "Dzwonek",
+          "Choinka"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Campana”?",
+        [
+          "🔔 Dzwon",
+          "🔴 Bombka",
+          "🕯️ Świeca"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Reno”?",
+        [
+          "Pingwin",
+          "Renifer",
+          "Bałwan"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Villancico”?",
+        [
+          "🍪 Piernik",
+          "🎶 Kolęda",
+          "🎁 Prezent"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Muñeco de nieve”?",
+        [
+          "☃️ Bałwan",
+          "👼 Aniołek",
+          "🎅 Święty Mikołaj"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Trineo”?",
+        [
+          "⛸️ Łyżwy",
+          "🛷 Sanie",
+          "🏠 Komin"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Luces”?",
+        [
+          "Światełka",
+          "Dzwonki",
+          "Śnieżynki"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Papá”?",
+        [
+          "👦 Brat",
+          "👨 Tata",
+          "👴 Dziadek"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Nochebuena”?",
+        [
+          "Wigilia Bożego Narodzenia",
+          "Pierwszy dzień świąt",
+          "Sylwester"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Ángel”?",
+        [
+          "👑 Król",
+          "👼 Anioł",
+          "🧝 Elf"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Galleta”?",
+        [
+          "Ciastko",
+          "Cukierek",
+          "Piernik"
+        ],
+        0
+      ]
+    ]
+  },
+  {
+    "name": "Portugalski",
+    "rows": [
+      [
+        "Co oznacza „Árvore de Natal”?",
+        [
+          "🎄 Choinka",
+          "🌿 Wieniec",
+          "⭐ Gwiazda"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Presente”?",
+        [
+          "🎶 Kolęda",
+          "🕯️ Świeca",
+          "🎁 Prezent"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Neve”?",
+        [
+          "Wiatr",
+          "Deszcz",
+          "Śnieg"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Pai Natal”?",
+        [
+          "👼 Anioł",
+          "🪆 Dziadek do orzechów",
+          "🎅 Święty Mikołaj"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Estrela”?",
+        [
+          "Bombka",
+          "Gwiazda",
+          "Dzwonek"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Sino”?",
+        [
+          "🏠 Komin",
+          "🎁 Prezent",
+          "🔔 Dzwon"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Rena”?",
+        [
+          "Elf",
+          "Renifer",
+          "Bałwan"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Canção de Natal”?",
+        [
+          "🍽️ Świąteczny obiad",
+          "🎬 Świąteczny film",
+          "🎶 Kolęda"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Boneco de neve”?",
+        [
+          "👼 Anioł",
+          "🎅 Święty Mikołaj",
+          "☃️ Bałwan"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Trenó”?",
+        [
+          "🎄 Choinka",
+          "⛸️ Łyżwy",
+          "🛷 Sanie"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Luzes”?",
+        [
+          "Bombki",
+          "Światełka",
+          "Śnieżynki"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Biscoito”?",
+        [
+          "🍪 Ciastko",
+          "🍬 Cukierek",
+          "🍪 Piernik"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Véspera de Natal”?",
+        [
+          "Sylwester",
+          "Wigilia Bożego Narodzenia",
+          "Drugi dzień świąt"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Anjo”?",
+        [
+          "👑 Król",
+          "👼 Anioł",
+          "🧝 Elf"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Feliz Natal”?",
+        [
+          "Szczęśliwego Nowego Roku!",
+          "Dobranoc!",
+          "Wesołych Świąt!"
+        ],
+        2
+      ]
+    ]
+  },
+  {
+    "name": "Niemiecki",
+    "rows": [
+      [
+        "Co oznacza „Weihnachtsbaum”?",
+        [
+          "🕯️ Świeca",
+          "🎄 Choinka",
+          "🎁 Prezent"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Geschenk”?",
+        [
+          "🎁 Prezent",
+          "🎶 Kolęda",
+          "❄️ Śnieg"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Schnee”?",
+        [
+          "Deszcz",
+          "Śnieg",
+          "Mróz"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Weihnachtsmann”?",
+        [
+          "🧝 Elf",
+          "🎅 Święty Mikołaj",
+          "👼 Anioł"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Stern”?",
+        [
+          "Dzwonek",
+          "Bombka",
+          "Gwiazda"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Glocke”?",
+        [
+          "🌿 Wieniec",
+          "🏠 Komin",
+          "🔔 Dzwon"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Rentier”?",
+        [
+          "Pingwin",
+          "Renifer",
+          "Bałwan"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Weihnachtslied”?",
+        [
+          "🎶 Kolęda / piosenka świąteczna",
+          "🎁 Świąteczny prezent",
+          "🍽️ Świąteczny obiad"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Schneemann”?",
+        [
+          "☃️ Bałwan",
+          "👼 Anioł",
+          "🪆 Dziadek do orzechów"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Schlitten”?",
+        [
+          "🏠 Komin",
+          "🛷 Sanie",
+          "⛸️ Łyżwy"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Lichter”?",
+        [
+          "Światełka",
+          "Bombki",
+          "Śnieżynki"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Plätzchen”?",
+        [
+          "🍬 Cukierki",
+          "🥟 Pierogi",
+          "🍪 Ciasteczka"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Heiligabend”?",
+        [
+          "Sylwester",
+          "Nowy Rok",
+          "Wigilia Bożego Narodzenia"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Engel”?",
+        [
+          "👑 Król",
+          "🧝 Elf",
+          "👼 Anioł"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Frohe Weihnachten”?",
+        [
+          "Dobranoc!",
+          "Wesołych Świąt!",
+          "Szczęśliwego Nowego Roku!"
+        ],
+        1
+      ]
+    ]
+  },
+  {
+    "name": "Włoski",
+    "rows": [
+      [
+        "Co oznacza „Albero di Natale”?",
+        [
+          "🌿 Wieniec",
+          "🎄 Choinka",
+          "⭐ Gwiazda"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Regalo”?",
+        [
+          "❄️ Śnieg",
+          "🎶 Kolęda",
+          "🎁 Prezent"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Neve”?",
+        [
+          "Śnieg",
+          "Deszcz",
+          "Wiatr"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Babbo Natale”?",
+        [
+          "🪆 Dziadek do orzechów",
+          "👼 Anioł",
+          "🎅 Święty Mikołaj"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Stella”?",
+        [
+          "Bombka",
+          "Świeca",
+          "Gwiazda"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Campana”?",
+        [
+          "🎄 Choinka",
+          "🔔 Dzwon",
+          "🏠 Komin"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Renna”?",
+        [
+          "Elf",
+          "Bałwan",
+          "Renifer"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Canto natalizio”?",
+        [
+          "🎁 Prezent",
+          "🎶 Kolęda",
+          "🍽️ Świąteczny obiad"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Pupazzo di neve”?",
+        [
+          "👼 Anioł",
+          "🎅 Święty Mikołaj",
+          "☃️ Bałwan"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Slitta”?",
+        [
+          "🏠 Komin",
+          "🛷 Sanie",
+          "⛸️ Łyżwy"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Luci”?",
+        [
+          "Światełka",
+          "Śnieżynki",
+          "Bombki"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Biscotto”?",
+        [
+          "🍪 Piernik",
+          "🍪 Ciastko",
+          "🍬 Cukierek"
+        ],
+        1
+      ],
+      [
+        "Co oznacza „Vigilia di Natale”?",
+        [
+          "Wigilia Bożego Narodzenia",
+          "Pierwszy dzień świąt",
+          "Sylwester"
+        ],
+        0
+      ],
+      [
+        "Co oznacza „Angelo”?",
+        [
+          "🧝 Elf",
+          "👑 Król",
+          "👼 Anioł"
+        ],
+        2
+      ],
+      [
+        "Co oznacza „Buon Natale”?",
+        [
+          "Dobranoc!",
+          "Szczęśliwego Nowego Roku!",
+          "Wesołych Świąt!"
+        ],
+        2
+      ]
+    ]
+  },
+  {
+    "name": "Zaawansowany",
+    "rows": [
+      [
+        "🇩🇪 Co oznacza „Weihnachtsmarkt”?",
+        [
+          "🎄 Choinka",
+          "🎪 Jarmark bożonarodzeniowy",
+          "🍽️ Świąteczna kolacja"
+        ],
+        1
+      ],
+      [
+        "🇮🇹 Co oznacza „Buon Natale”?",
+        [
+          "🎄 Wesołych Świąt",
+          "🌙 Dobranoc",
+          "🎆 Szczęśliwego Nowego Roku"
+        ],
+        0
+      ],
+      [
+        "🇪🇸 Co oznacza „Nochebuena”?",
+        [
+          "Wigilia Bożego Narodzenia",
+          "Pierwszy dzień świąt",
+          "Sylwester"
+        ],
+        0
+      ],
+      [
+        "🇬🇧 Co oznacza „Mistletoe”?",
+        [
+          "🌲 Świerk",
+          "🍃 Ostrokrzew",
+          "🌿 Jemioła"
+        ],
+        2
+      ],
+      [
+        "🇵🇹 Co oznacza „Boneco de neve”?",
+        [
+          "Bałwan",
+          "Anioł",
+          "Renifer"
+        ],
+        0
+      ],
+      [
+        "🇮🇹 Co oznacza „Presepe”?",
+        [
+          "🎄 Choinka",
+          "🌿 Świąteczny wieniec",
+          "🛖 Szopka bożonarodzeniowa"
+        ],
+        2
+      ],
+      [
+        "🇩🇪 Co oznacza „Schlitten”?",
+        [
+          "Komin",
+          "Łyżwy",
+          "Sanie"
+        ],
+        2
+      ],
+      [
+        "🇪🇸 Co oznacza „Villancico”?",
+        [
+          "🍪 Piernik",
+          "🔔 Dzwonek",
+          "🎶 Kolęda"
+        ],
+        2
+      ],
+      [
+        "🇬🇧 Co oznacza „Christmas Eve”?",
+        [
+          "Drugi dzień świąt",
+          "Sylwester",
+          "Wigilia Bożego Narodzenia"
+        ],
+        2
+      ],
+      [
+        "🇵🇹 Co oznacza „Pai Natal”?",
+        [
+          "🪆 Dziadek do orzechów",
+          "👼 Anioł",
+          "🎅 Święty Mikołaj"
+        ],
+        2
+      ],
+      [
+        "🇮🇹 Co oznacza „Pupazzo di neve”?",
+        [
+          "Elf",
+          "Bałwan",
+          "Renifer"
+        ],
+        1
+      ],
+      [
+        "🇩🇪 Co oznacza „Plätzchen”?",
+        [
+          "🍪 Ciasteczka",
+          "🥟 Pierogi",
+          "🍬 Cukierki"
+        ],
+        0
+      ],
+      [
+        "🇪🇸 Co oznacza „Trineo”?",
+        [
+          "Dzwon",
+          "Choinka",
+          "Sanie"
+        ],
+        2
+      ],
+      [
+        "🇬🇧 Co oznacza „Christmas carol”?",
+        [
+          "🎶 Kolęda",
+          "👨 Świąteczny Karol",
+          "🍽️ Świąteczny obiad"
+        ],
+        0
+      ],
+      [
+        "Jak powiedzieć „Wesołych Świąt” w pięciu językach?",
+        [
+          "🇬🇧 Merry Christmas – 🇪🇸 Feliz Navidad – 🇵🇹 Bom dia – 🇩🇪 Guten Abend – 🇮🇹 Buon Natale",
+          "🇬🇧 Merry Christmas – 🇪🇸 Feliz Navidad – 🇵🇹 Feliz Natal – 🇩🇪 Frohe Weihnachten – 🇮🇹 Buon Natale",
+          "🇬🇧 Happy New Year – 🇪🇸 Buenas noches – 🇵🇹 Bom dia – 🇩🇪 Guten Morgen – 🇮🇹 Buona sera"
+        ],
+        1
+      ]
+    ]
+  }
+]

@@ -609,3 +609,28 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .cinema-audio button:disabled{background:#274052;color:#dbe9f5}
 .cinema-audio .cinema-manual{margin-top:8px;font-size:13px;background:#1b2944;color:#fff}
 .cinema-audio .manual-start{margin:8px auto}
+
+.lex{padding:15px;background:radial-gradient(ellipse at top left,#17454c,#111b37 68%);border:1px solid #416776;border-radius:20px;text-align:center;font:550 15px/1.35 system-ui;color:#effbff}
+.lex header,.lex-meta{display:flex;align-items:center;text-align:left;gap:12px}
+.lex-meta{justify-content:space-between;color:#ffdc86}
+.lex small{display:block;color:#86f5df;font:bold 11px system-ui;letter-spacing:1px;text-transform:uppercase}
+.lex h3{margin:6px 0;font:800 clamp(18px,5vw,24px)/1.22 system-ui;overflow-wrap:anywhere}
+.lex-owl{width:88px;flex:none}
+.lex progress+header .lex-owl{width:20%}
+.lex progress{width:100%;height:8px;accent-color:#70efcb;margin:9px 0}
+.lex button{width:100%;background:#213454;color:#fff;border:1px solid #496185;border-radius:15px;padding:12px 6px;min-height:50px;box-shadow:0 3px #090e23;font:bold 15px/1.3 system-ui;touch-action:manipulation}
+.lex button:active:not(:disabled){transform:translateY(2px)}
+.lex-grid,.lex-options{display:grid;gap:10px;margin:16px 0 6px}
+.lex-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lex-grid span{display:block;font-size:28px}
+.lex-grid button:last-child{background:#543872;border-color:#bc89ed;font-size:clamp(12px,3.8vw,15px)}
+.lex-grid em{display:block;color:#ffe8a3;font:600 12px system-ui}
+.lex-options button{display:flex;align-items:center;gap:10px;text-align:left;padding:12px;white-space:pre-line}
+.lex-options b{background:#ffffff1a;border-radius:8px;color:#ffe4a8;padding:6px 10px}
+.lex-options button:disabled{opacity:1}
+.lex .lex-good{background:#10604e;border-color:#89ffdf}
+.lex .lex-bad{background:#78273f;border-color:#ff92aa}
+.lex [role=status]:not(:empty){margin:15px 0 4px}
+.lex .lex-next{background:#81efd1;color:#092d32;margin:10px 0}
+.lex strong{display:block;color:#ffe4a8;font-size:32px;margin:12px auto}
+.lex [hidden]{display:none}
