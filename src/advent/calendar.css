@@ -634,3 +634,8 @@ button:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}.sheet,.detail
 .lex .lex-next{background:#81efd1;color:#092d32;margin:10px 0}
 .lex strong{display:block;color:#ffe4a8;font-size:32px;margin:12px auto}
 .lex [hidden]{display:none}
+.lex .lex-rank,.lex select{width:100%;margin-top:10px;padding:12px;border:1px solid #997449;border-radius:14px;color:#ffdf92;background:#332843;font:bold 16px system-ui}
+.lex-table{margin:14px 0;max-height:46dvh;overflow:auto;overscroll-behavior:contain}
+.lex-table>div{display:grid;grid-template-columns:30px 1fr auto;gap:6px;align-items:center;text-align:left;padding:11px 6px;border-bottom:1px solid #ffffff20;overflow-wrap:anywhere}
+.lex-table span:last-child{color:#ffdc86;font-variant-numeric:tabular-nums}
+.lex-table .lex-me{color:#81efd1;background:#105654;border-radius:8px}

@@ -1,3 +1,4 @@
+import { currentPlayer, saveLesson, watchLesson } from "./scores.js";
 import courses from "./languages.json";
 
 const flags = ["🇬🇧", "🇪🇸", "🇵🇹", "🇩🇪", "🇮🇹"];
@@ -44,7 +45,7 @@ const owl = `<svg class="lex-owl" viewBox="0 0 120 108" aria-hidden="true">
  <rect x="22" y="21" width="75" height="11" rx="6" fill="white"/><circle cx="107" cy="29" r="9" fill="white"/>
  </svg>`;
 
-export function mountLanguages(host) {
+export function mountLanguages(host, test = false) {
   host.innerHTML = `<article class="santa-letter">
     <small>Biegun Północny, 23 grudnia 2026 r.</small>
     <h3>Ho, ho, ho! Kochani Uczestnicy! 🎅</h3>
@@ -60,20 +61,80 @@ export function mountLanguages(host) {
   </article><button class="back">Rozpocznij lekcję →</button>`;
 
   const find = sel => host.querySelector(sel);
-  let course, round, index, score;
+  const codes = ["en", "es", "pt", "de", "it", "mixed"];
+  const rankButton = '<button class="lex-rank">🏆 Ranking' + (test ? " testowy" : "") + '</button>';
+  let course, round, index, score, uid, result, unsubscribe;
+  function ranking(selected, back) {
+    screen(`<small>TOP 20 · ${test ? "TRYB TESTOWY" : "SANTAZIA"}</small>
+      <h3>🏆 Ranking</h3>
+      <select aria-label="Wybierz ranking">${courses.map((c,i) =>
+        `<option value="${codes[i]}">${flags[i] || "🌍"} ${c.name}</option>`).join("")}</select>
+      <div class="lex-table" aria-live="polite"></div>
+      <button class="lex-back">← Wróć</button>`);
+    const table = find(".lex-table"), select = find("select");
+    select.selectedIndex = courses.indexOf(selected);
+    function load() {
+      unsubscribe?.();
+      const code = select.value;
+      table.textContent = "Wczytuję wyniki…";
+      unsubscribe = watchLesson(test, code, rows => {
+        if (select.value !== code) return;
+        table.replaceChildren();
+        if (!rows.length) table.textContent = "Brak wyników. Zagraj jako pierwszy!";
+        let place = 1;
+        rows.forEach((row,i) => {
+          if (i && rows[i-1].score !== row.score) place = i+1;
+          const line = document.createElement("div");
+          const me = row.uid === currentPlayer();
+          if (me) line.className = "lex-me";
+          for (const value of [place+".", row.name+(me?" (Ty)":""), row.score+"/10"]) {
+            const cell = document.createElement("span");
+            cell.textContent = value;
+            line.append(cell);
+          }
+          table.append(line);
+        });
+      }, () => {
+        if (select.value === code) table.textContent = "Nie udało się pobrać wyników.";
+      });
+    }
+    select.onchange = load;
+    find(".lex-back").onclick = back;
+    load();
+  }
+  function record() {
+    const attempt = {message: "Zapisuję wynik…"};
+    result = attempt;
+    if (!uid) {
+      attempt.message = "Zaloguj się, aby zapisywać wyniki.";
+      return;
+    }
+    function show(message) {
+      attempt.message = message;
+      if (result === attempt && find(".lex-record")) find(".lex-record").textContent = message;
+    }
+    saveLesson(uid, score, test, codes[courses.indexOf(course)])
+      .then(best => show("Twój rekord • "+best+"/10"))
+      .catch(() => show("Nie udało się zapisać wyniku."));
+  }
   function screen(content) {
+    unsubscribe?.();
+    unsubscribe = null;
     host.innerHTML = '<section class="lex">'+content+'</section>';
     host.closest(".detail")?.scrollTo(0,0);
   }
   function choose() {
     screen(`<header>${owl}<div><small>SANTAZIA · 23 XII</small><h3>Wybierz lekcję</h3></div></header>
       <p>10 pytań • 1 punkt za trafienie</p>
-      <div class="lex-grid">${courses.map((c,i)=>`<button data-course="${i}"><span>${flags[i] || "🌍"}</span>${c.name}${i===5?"<em>5 języków</em>":""}</button>`).join("")}</div>`);
+      <div class="lex-grid">${courses.map((c,i)=>`<button data-course="${i}"><span>${flags[i] || "🌍"}</span>${c.name}${i===5?"<em>5 języków</em>":""}</button>`).join("")}</div>${rankButton}`);
+    find(".lex-rank").onclick = () => ranking(course || courses[0], choose);
     host.querySelectorAll("[data-course]").forEach((btn,i) => {
       btn.onclick = () => { course = courses[i]; start(); };
     });
   }
   function start() {
+    uid = currentPlayer();
+    result = null;
     round = lesson(course);
     score = index = 0;
     question();
@@ -96,6 +157,7 @@ export function mountLanguages(host) {
         host.querySelectorAll(".lex-options button").forEach(b=>b.disabled=true);
         const ok = value === answer;
         if (ok) score++;
+        if (index === round.length-1) record();
         btn.className = ok ? "lex-good" : "lex-bad";
         find(".lex-meta b").textContent = "★ "+score+" pkt";
         status.textContent = ok ? "✓ Dobra odpowiedź! +1 pkt" : "✕ Błędna odpowiedź. Poprawna to "+ "ABC"[options.indexOf(answer)]+" - "+answer;
@@ -108,10 +170,13 @@ export function mountLanguages(host) {
   function finish() {
     screen(`${owl}<small>${course.name}</small><h3>${score===10?"Wszystko poprawnie!":"Lekcja ukończona!"}</h3>
       <strong>${score} / 10 pkt</strong>
+      <p class="lex-record" role="status"></p>${rankButton}
       <button class="lex-next">Zagraj ponownie</button><button class="lex-back">Wybierz inny język</button>`);
+    find(".lex-record").textContent = result.message;
+    find(".lex-rank").onclick = () => ranking(course, finish);
     find(".lex-next").onclick = start;
     find(".lex-back").onclick = choose;
   }
   find(".back").onclick = choose;
-  return () => host.replaceChildren();
+  return () => { unsubscribe?.(); host.replaceChildren(); };
 }

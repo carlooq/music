@@ -89,3 +89,9 @@ export const saveBells = (uid,points,test) => saveBest(uid,points,bellsField(tes
 const ornamentsField = test => test ? "advent2026TestOrnaments" : "advent2026LiveOrnaments";
 export const watchOrnaments = (test,rows,error) => watchBest(ornamentsField(test),"desc",rows,error);
 export const saveOrnaments = (uid,points,test) => saveBest(uid,points,ornamentsField(test),(a,b)=>a>b);
+
+const lessonField = (test, language) => `advent2026${test ? "Test" : "Live"}Lesson_${language}`;
+export const watchLesson = (test, language, rows, error) =>
+  watchBest(lessonField(test, language), "desc", rows, error);
+export const saveLesson = (uid, score, test, language) =>
+  saveBest(uid, score, lessonField(test, language), (next, best) => next > best);
