@@ -42,6 +42,7 @@ const schedule = {
   23: { title: "Świąteczna lekcja językowa", mount: mountLanguages }
 };
 const titles = {
+  "24": "Twój Replay 2026",
   "1": "List od Mikołaja",
   "2": "Flappy Mikołaj",
   "3": "Świąteczne pary i duety",
@@ -60,7 +61,7 @@ const titles = {
   ...Object.fromEntries(Object.entries(schedule).map(([day,game]) => [day,game.title]))
 };
 const musicId = "pnm_0ECed-M";
-export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,onOpen=()=>{},getSongs=()=>[]}) {
+export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,onReplay,onOpen=()=>{},getSongs=()=>[]}) {
   root.innerHTML = '<style></style><button class="banner" type="button"><small class="tag">SANTAZIA · GRUDZIEŃ 2026</small><b>Kalendarz adwentowy</b><span>Otwórz kalendarz →</span></button><dialog class="sheet"><main class="page"><div class="wrap"><nav class="nav"><img class="logo" alt="Hitsteriada"><button type="button" class="back">← Ekran główny</button></nav><header class="hero"><div class="fairy-lights" aria-hidden="true"></div><div class="hero-copy"><small class="tag">ŚWIĄTECZNA EDYCJA</small><h1>Kalendarz<span>adwentowy</span></h1><span class="date">01 - 24 XII 2026</span></div><button class="music-toggle" type="button" aria-label="Muzyka w tle" aria-pressed="true">♫ Muzyka</button><div class="music" aria-hidden="true"></div></header><p class="status" role="status"></p><div class="grid"></div></div></main></dialog><dialog class="detail"><h2></h2><p class="day-message"></p><div class="day-game"></div><button class="close" type="button">Wróć do kalendarza</button></dialog>';
   root.querySelector("style").textContent=css;
   root.host.style.setProperty("--art", 'url("'+art+'")');
@@ -157,6 +158,18 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
         disposeGame = () => {
           carol.stop();
           closeLetter();
+          if (resume && sheet.open && !disposed) soundtrack.start();
+        };
+      } else if (day === 24) {
+        get(".day-message").hidden = true;
+        const resume = soundtrack.active();
+        soundtrack.stop();
+        const key = viewerKey();
+        const opened = Array.from({length:24}, (_,i) =>
+          wasOpened(key + (i+1)) || (!testJump && i===23));
+        onReplay({opened, close:()=>detail.close()});
+        disposeGame = () => {
+          onReplay(null);
           if (resume && sheet.open && !disposed) soundtrack.start();
         };
       } else if (schedule[day]) {

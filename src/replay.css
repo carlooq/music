@@ -57,3 +57,14 @@ dialog.rp-dialog{position:fixed;inset:0;margin:auto;padding:0;border:0;width:min
 @media(min-width:510px){.rp-dialog{border-radius:24px}}
 @media(max-height:500px){.rp-body article{padding:1cqh 0;gap:1.5cqh}.rp-body .rp-hero{font-size:9cqh!important}.rp-body li{padding:.5cqh}.rp-body p{font-size:12px}.rp-body .rp-summary p b{display:inline;margin-left:10px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.rp-frame *{animation:none!important}}
+
+.rp-doors{display:grid;grid-template-columns:repeat(6,1fr);gap:min(1.6cqw,1cqh);align-self:center;width:min(100%,69cqh)}
+.rp-doors i{display:grid;place-items:center;aspect-ratio:1;border:1px solid #fff3;border-radius:20%;font:800 min(5cqw,3.8cqh) system-ui;color:#b1d5ca}
+.rp-doors .seen{color:var(--paper);background:var(--ink);box-shadow:0 3px var(--pop)}
+.rp-doors .seen:nth-child(3n){background:#91f0ca}
+.rp-doors .seen:last-child{background:var(--pop);color:#281233}
+.rp-count{font:900 min(16cqw,10cqh)/1 system-ui;letter-spacing:-.05em}
+.rp-body .rp-records li{font-size:min(4.8cqw,3.2cqh);gap:2cqw}
+.rp-body .rp-records span{white-space:normal;overflow-wrap:anywhere}
+.rp-body .rp-records strong{white-space:nowrap}
+dialog.rp-annual{transition:none}
