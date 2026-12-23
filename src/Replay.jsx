@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, Download, Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import { auth } from "./firebase-config.js";
-import { getStats } from "./stats.js";
+import { getReplayPlaylist } from "./dailyPlaylist.js";
+import { getStats, getReplayRanks } from "./stats.js";
 import { annualCards } from "./advent/annual.js";
 import "./replay.css";
 
@@ -125,11 +126,11 @@ export default function Replay(){
   </>;
 }
 
-export function ChristmasReplay({opened,close}){
-  return createPortal(<Story opened={opened} close={close}/>, document.body);
+export function ChristmasReplay({close}){
+  return createPortal(<Story annual close={close}/>, document.body);
 }
 
-function Story({close,opened}){
+function Story({close,annual=false}){
   const dialog=useRef(null),touch=useRef(),audio=useRef(),progress=useRef();
   const [cards,setCards]=useState([]),[index,setIndex]=useState(0),[paused,setPaused]=useState(false);
   const [sound,setSound]=useState(false),[error,setError]=useState("");
@@ -139,15 +140,19 @@ function Story({close,opened}){
     modal.showModal();
     let active=true;
     const user=auth.currentUser;
-    if(opened && (!user || user.isAnonymous)){
-      const guestCards=annualCards({}, {}, opened, recap({}, "Gość"));
-      setCards(guestCards);
-    } else if(!user || user.isAnonymous)setError("Zaloguj się na konto gracza, żeby zobaczyć podsumowanie.");
-    else getStats(user.uid).then(data=>{
+    if(!user || user.isAnonymous)setError("Zaloguj się na konto gracza, żeby zobaczyć podsumowanie.");
+    else getStats(user.uid).then(async data=>{
       if(!active || user.uid!==auth.currentUser?.uid)return;
-      if(!data && !opened)throw Error();
-      const items=recap(data||{},data?.username||user.displayName||"Gracz");
-      if(opened) setCards(annualCards(data||{},user,opened,items));
+      if(!data)throw Error();
+      const items=recap(data,data.username||user.displayName||"Gracz");
+      if(annual) {
+        const [ranks,playlist]=await Promise.all([
+          getReplayRanks(user.uid,data).catch(()=>null),
+          getReplayPlaylist(user.uid).catch(()=>null)
+        ]);
+        if(!active || user.uid!==auth.currentUser?.uid)return;
+        setCards(annualCards(data,user,{ranks,playlist},items));
+      }
       else if(items.length<=2)setError("Po pierwszej rozgrywce pojawi się tu Twoje podsumowanie.");
       else setCards(items);
     }).catch(()=>{if(active)setError("Nie udało się pobrać statystyk. Zamknij podgląd i spróbuj ponownie.");});
@@ -185,7 +190,7 @@ function Story({close,opened}){
     if(e.key==="ArrowLeft")move(-1);
   }
   const [bg,ink,accent]=card?.palette||colors[0];
-  return <dialog ref={dialog} className={opened?"rp-dialog rp-annual":"rp-dialog"} aria-label="Hitsteriada Replay" onCancel={close} onKeyDown={key}
+  return <dialog ref={dialog} className={annual?"rp-dialog rp-annual":"rp-dialog"} aria-label="Hitsteriada Replay" onCancel={close} onKeyDown={key}
     style={{"--paper":bg,"--ink":ink,"--pop":accent}}>
     <div className="rp-frame">
       <div className="rp-progress">{cards.map((item,i)=><i key={i}>{index===i&&!last?<b ref={progress}/>:i<=index?<span/>:null}</i>)}</div>
@@ -208,13 +213,11 @@ function Story({close,opened}){
           <h2>{card.title}</h2>
           {card.art&&<><div className="rp-art"><Art type={card.art}/></div>
             <strong className="rp-hero" style={{fontSize:(index===0?"clamp(24px, 8cqw, 44px)":card.hero.length>6?"13cqw":"20cqw")}}>{card.hero}</strong></>}
-          {card.opened&&<>
-            <div className="rp-doors">{card.opened.map((seen,i)=>
-              <i key={i} className={seen?"seen":""} aria-label={(i+1)+(seen?" otwarte":"")}>{i+1}</i>)}</div>
-            <strong className="rp-count">{card.hero}</strong>
-          </>}
-          {card.records&&<ol className="rp-records">{card.records.map(([name,value],i)=>
-            <li key={name} style={{animationDelay:i*.09+"s"}}><span>{name}</span><strong>{value}</strong></li>)}</ol>}
+          {card.records&&<ol className="rp-records">{card.records.map(([name,value,place],i)=>
+            <li key={name} style={{animationDelay:i*.09+"s"}}>
+              {place!==undefined&&<b className="rp-place" aria-label={place ? "Miejsce "+place : "Brak pozycji"}>{place ? "#"+place : "—"}</b>}
+              <span>{name}</span><strong>{value}</strong>
+            </li>)}</ol>}
           {card.artists&&<ol>{card.artists.map((a,i)=><li key={i} style={{animationDelay:i*.09+"s"}}>
             <b>0{i+1}</b><span>{a.name}</span><strong>{format(a.correct)}</strong></li>)}</ol>}
           {card.summary&&<><div className="rp-grid">{card.summary.map(([k,v])=><div key={k}><b>{v}</b>{k}</div>)}</div>

@@ -164,10 +164,7 @@ export function mountCalendar(root, {css,art,logo,preview=false,testJump=false,o
         get(".day-message").hidden = true;
         const resume = soundtrack.active();
         soundtrack.stop();
-        const key = viewerKey();
-        const opened = Array.from({length:24}, (_,i) =>
-          wasOpened(key + (i+1)) || (!testJump && i===23));
-        onReplay({opened, close:()=>detail.close()});
+        onReplay({close:()=>detail.close()});
         disposeGame = () => {
           onReplay(null);
           if (resume && sheet.open && !disposed) soundtrack.start();

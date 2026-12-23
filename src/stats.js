@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, updateDoc, increment, arrayUnion, collection, query, orderBy, limit, getDocs, runTransaction, where, getCountFromServer } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, increment, arrayUnion, collection, query, orderBy, limit, getDocsFromServer, getDocs, runTransaction, where, getCountFromServer } from "firebase/firestore";
 import { db } from "./firebase-config.js";
 
 export function decadeLabel(year) {
@@ -1495,4 +1495,32 @@ export async function freezeSeasonZeroForRemainingPlayers() {
     frozen++;
   }
   return { frozen, skippedAlready, skippedNoGames };
+}
+
+// One standings snapshot for all Replay slides, including places beyond the top 20.
+export async function getReplayRanks(uid, stats) {
+  const keys = Object.keys(stats).filter(key => key.startsWith("advent2026Live") && Number.isFinite(stats[key]));
+  const seasons = {};
+  for (let n = 0; n <= 4; n++) {
+    const key = seasonKeyForNumber(n);
+    const own = getPlayerSeasonResult(stats, key);
+    if (own.gamesPlayed > 0) seasons[key] = {own, place: 1};
+  }
+  const places = Object.fromEntries(keys.map(key => [key, 1]));
+  if (!keys.length && !Object.keys(seasons).length) return {places, seasons};
+  const snap = await getDocsFromServer(collection(db, "userStats"));
+  snap.forEach(row => {
+    if (row.id === uid) return;
+    const player = row.data();
+    for (const key of keys) {
+      const other = player[key];
+      if (!Number.isFinite(other)) continue;
+      if (key === "advent2026LivePairsBestMoves" ? other < stats[key] : other > stats[key]) places[key]++;
+    }
+    for (const [key, entry] of Object.entries(seasons)) {
+      const other = getPlayerSeasonResult(player, key);
+      if (other.gamesPlayed > 0 && compareSeasonResults(other, entry.own, row.id, uid, "gamesWon") < 0) entry.place++;
+    }
+  });
+  return {places, seasons};
 }

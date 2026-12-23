@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, deleteDoc, updateDoc, increment, runTransaction, collection, query, where, orderBy, limit, getDocs } from "firebase/firestore";
+import { doc, getDoc, setDoc, deleteDoc, updateDoc, increment, runTransaction, collection, query, where, orderBy, limit, getDocsFromServer, getDocs } from "firebase/firestore";
 import { db } from "./firebase-config.js";
 import { awardXp, currentWeekKey, pushRewardNotice } from "./stats.js";
 
@@ -192,4 +192,15 @@ export async function processWeeklyPlaylistRewardsIfNeeded() {
   } catch (e) {
     // ciche niepowodzenie — znacznik już ustawiony, nie spróbujemy ponownie w tym tygodniu, ale i tak nie ma dużej straty
   }
+}
+
+export async function getReplayPlaylist(uid) {
+  const snap = await getDocsFromServer(query(collection(db, SCORES_COLLECTION), where("uid", "==", uid)));
+  const results = snap.docs.map(d => d.data()).filter(row =>
+    /^2026-\d\d-\d\d$/.test(row.dayKey) && row.status !== "playing" && Number.isFinite(row.score));
+  return {
+    games: results.length,
+    points: results.reduce((sum, row) => sum + row.score, 0),
+    perfect: results.filter(row => row.score === SCORED_COUNT).length
+  };
 }
