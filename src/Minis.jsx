@@ -1,17 +1,27 @@
-import {conflict,deduce} from "../server/stars/logic.js";
+import {conflict,deduce,timeBonus,timeTiers} from "../server/stars/logic.js";
 import React,{useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
-import {Star,Heart,Lightbulb,ChevronLeft,Trophy,X} from "lucide-react";
+import {Star,Heart,ChevronLeft,Trophy,X} from "lucide-react";
 import {auth} from "./firebase-config.js";
 import "./minis.css";
 
 const colors=["#69daf2","#ff9bb7","#b694ff","#ffe284","#70dfaa","#ffab72","#92afff","#e77fd7","#c3e879","#6fb5ab","#ef8580","#d2c2af"];
 const tiers=["Łatwy","Średni","Trudny","Ekspert"];
 const clock=ms=>Math.floor(ms/60000)+":"+String(Math.floor(ms/1000)%60).padStart(2,"0");
-function Timer({game,offset}){
+const boardClock=ms=>clock(Math.ceil(ms/1000)*1000);
+function Timer({game,offset,board=false}){
   const [now,set]=useState(Date.now);
   useEffect(()=>{const id=setInterval(()=>set(Date.now()),500);return ()=>clearInterval(id)},[]);
-  return clock(game.elapsed+Math.max(0,now+offset-game.since));
+  const elapsed=Math.max(0,now+offset-game.since);
+  if(board)return <div className="msSpeed">Plansza {boardClock(elapsed)}<br/><strong>+{timeBonus(elapsed)} pkt</strong></div>;
+  return clock(game.elapsed+elapsed);
+}
+function TimeRules(){
+  return <section className="msTimeRules">
+    <strong>Premia za czas na jednej planszy</strong>
+    {timeTiers.map(t=><div key={t.points}><span>{t.label}</span><b>+{t.points} pkt</b></div>)}
+    <p>Każda plansza ma własny licznik. Czas biegnie też po wyjściu z gry.</p>
+  </section>;
 }
 function Rules(){
   return <section className="msRules">
@@ -103,7 +113,7 @@ function Grid({game:g,mark,send,busy,miss,children}){
     </div>
     <dialog className="msCard msHelp" ref={rules} aria-label="Zasady gry" onCancel={e=>e.stopPropagation()}>
       <Rules/>
-      <p>Czas gry nadal płynie.</p>
+      <TimeRules/>
       <button className="cta" onClick={()=>rules.current.close()}>Wróć do planszy</button>
     </dialog>
     {message&&<p role="status" className="msNote msFeedback" onClick={()=>setMessage("")}>{message}</p>}
@@ -125,10 +135,6 @@ export default function Minis({legacy,user,onClose}){
   const [busy,setBusy]=useState(false),[error,setError]=useState(""),[mark,setMark]=useState(false),[miss,setMiss]=useState(null);
   const lock=useRef(false),dialog=useRef(),timer=useRef();
   const g=data?.game,active=g&&!g.end;
-  const hintRef=useRef(null);
-  useEffect(()=>{
-    if(g?.hint)hintRef.current?.scrollIntoView({block:"nearest"});
-  },[g?.hint]);
   async function send(action,cell){
     if(lock.current)return;
     lock.current=true;setBusy(true);setError("");setMiss(null);
@@ -141,7 +147,7 @@ export default function Minis({legacy,user,onClose}){
       if(action==="top"){setRows(next.rows);setPage("top");return}
       setData({...next,offset:next.now-Date.now()});
       if(action!=="load")setPage("play");
-      if(["start","next","hint","load"].includes(action))setMark(false);
+      if(["start","next","load"].includes(action))setMark(false);
       if(action==="star" && res.ok && next.game?.wrong!=null){
         clearTimeout(timer.current);setMiss(next.game.wrong);
         timer.current=setTimeout(()=>setMiss(null),2000);
@@ -186,8 +192,8 @@ export default function Minis({legacy,user,onClose}){
         </section>
         <details className="msCard"><summary>Poziomy i punktacja</summary>
           {tiers.map((t,i)=><p key={t}>{5*i+1}-{5*i+5} · {t} · {6+i*2} × {6+i*2} · {[100,150,200,300][i]} pkt</p>)}
-          <p>Bez błędu +50 pkt. Za szybkość do 50 pkt, o punkt mniej co 1, 2, 3 lub 4 sekundy zależnie od poziomu. Czas na rozpoczętej planszy biegnie również po wyjściu.</p>
-          <p>Podpowiedź kosztuje 50 pkt, również na pierwszej planszy. Za ukończenie całości +500 pkt oraz 100 pkt za każde zachowane życie.</p>
+          <TimeRules/>
+          <p>Za planszę bez błędu +50 pkt. Za ukończenie całości +500 pkt oraz 100 pkt za każde zachowane życie.</p>
         </details>
       </>:playing?<>
         <div className="msBar"><strong>{tiers[Math.floor(g.level/5)]} · {g.level+1}/20</strong><span><Timer game={g} offset={data.offset}/></span><b>{g.points} pkt</b></div>
@@ -196,17 +202,16 @@ export default function Minis({legacy,user,onClose}){
         <div className="msTools">
           <button aria-pressed={!mark} onClick={()=>setMark(false)}><Star size={18} fill="currentColor"/> Gwiazda</button>
           <button aria-pressed={mark} onClick={()=>setMark(true)}><X size={21}/> Pola X</button>
-          <button disabled={busy||g.hint!==null} onClick={()=>{if(window.confirm("Czy na pewno chcesz użyć podpowiedzi? Koszt: 50 punktów"))send("hint")}}><Lightbulb size={18}/>{g.hint!==null?"Użyta":"−50 pkt"}</button>
+          <Timer game={g} offset={data.offset} board/>
         </div>
         </Grid>
         <p role="status" className={miss!==null?"msBad msFeedback":""}>{busy?"Sprawdzam ruch…":miss!==null?g.error+" −1 życie":g.replaced?"Układ planszy został zmieniony. Zachowujesz wynik i ukończone etapy.":mark?"Zaznaczaj lub usuwaj X bez utraty życia.":g.stars.length+"/"+Math.sqrt(g.grid.length)+" gwiazdek · po jednej na rząd, kolumnę i kolor. Bez stykania po skosie."}</p>
-        {g.hint&&<p className="msNote" ref={hintRef}>Podpowiedź · {g.hint}</p>}
       </>:g&&<section className="msCard">
         <small>{g.phase==="lost"?"Ostatnie życie stracone":g.phase==="won"?"20/20 · Komplet gwiazd!":"Plansza "+(g.level+1)+" z 20"}</small>
         <h2>{g.phase==="lost"?"Koniec gry":g.phase==="won"?"Brawo!":"Ułożone!"}</h2>
         {g.error&&<p className="msBad">{g.error}</p>}
         <strong>{g.points} pkt · {clock(g.elapsed)}</strong>
-        {g.phase==="lost"?<p>Ukończone plansze · {g.level}/20</p>:<p>Plansza +{g.bonus.base} · czas +{g.bonus.speed} · bez błędów +{g.bonus.clean}{g.hint!==null?" · podpowiedź −50":""}</p>}
+        {g.phase==="lost"?<p>Ukończone plansze · {g.level}/20</p>:<p>Plansza +{g.bonus.base} · czas {g.bonus.duration!=null?boardClock(g.bonus.duration)+" ":""}+{g.bonus.speed} · bez błędów +{g.bonus.clean}</p>}
         {g.phase==="won"&&<p>Finał +500 · zachowane życia +{g.bonus.life}</p>}
         <button className="cta" disabled={busy} onClick={()=>send(active?"next":"start")}>{active?"Następna plansza":"Nowa gra"}</button>
         {data.ranked&&g.end&&<button className="secondary" disabled={busy} onClick={()=>send("top")}>Ranking TOP 10</button>}

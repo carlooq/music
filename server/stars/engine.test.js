@@ -36,10 +36,9 @@ test("20 connected puzzles, each with exactly one solution",()=>{
   });
 });
 const act=(g,action,cell)=>play(g,{action,cell,version:g?.version??0},1000);
-test("five mistakes end a run, hints and marks never cost hearts",()=>{
+test("five mistakes end a run, removed hints and marks are rejected",()=>{
   let g=act(null,"start");
   assert.equal(act(g,"mark",0),null);
-  g=act(g,"hint");
   assert.equal(g.lives,5);
   assert.equal(act(g,"hint"),null);
   assert.equal(act(g,"next"),null);
@@ -63,13 +62,12 @@ for(let errors=0;errors<5;errors++) test("final bonus once, mistakes "+errors,()
   for(const [idx,{answer}] of boards.entries()){
     if(idx)g=act(g,"next");
     assert.equal(g.lives,5-errors);
-    assert.equal(g.hint,null);
-    g=act(g,"hint");
+    assert.equal("hint" in g,false);
     for(const [r,c] of [...answer].entries()) g=act(g,"star",r*answer.length+parseInt(c,16));
     assert.equal(act(g,"star",0),null);
   }
   assert.equal(result(g).completed,20);
-  assert.equal(g.score,3750+1000+500+(5-errors)*100-(errors?50:0));
+  assert.equal(g.score,3750+2000+500+(5-errors)*100-(errors?50:0));
   assert.equal(act(g,"next"),null);
 });
 
@@ -85,4 +83,16 @@ test("direct conflicts only and old saved games",()=>{
   assert.equal(migrated.lives,4);
   assert.deepEqual(migrated.stars,[]);
   assert.deepEqual(upgrade(migrated),migrated);
+});
+
+test("per-board bonus at each boundary regardless of previous elapsed time",()=>{
+  for(const [duration,expected] of [[60000,50],[60001,30],[120000,30],[120001,10],[180000,10],[180001,0]]){
+    let game={...act(null,"start"),elapsed:240000};
+    for(const [r,c] of [...boards[0].answer].entries()){
+      game=play(game,{action:"star",version:game.version,cell:r*6+Number(c)},game.since+duration);
+    }
+    assert.equal(game.bonus.speed,expected);
+    assert.equal(game.score,150+expected);
+    assert.equal(game.elapsed,240000+duration);
+  }
 });

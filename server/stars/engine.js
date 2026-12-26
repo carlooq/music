@@ -1,17 +1,18 @@
-import {conflict,hintFor} from "./logic.js";
+import {conflict,timeBonus} from "./logic.js";
 import { boards } from "./boards.js";
 
 // Normalize the original signed snapshot once, before a move or a read.
-// Keep earned points, elapsed time, used hints, penalties and completed levels.
+// Keep earned points, elapsed time, penalties and completed levels.
 export function upgrade(game) {
-  if(!game || game.rules===2 || game.end)return game;
-  const g={...game,rules:2,lives:game.lives+2,wrong:null};
+  if(!game)return game;
+  const {hint,...saved}=game;
+  if(saved.rules===2 || saved.end)return saved;
+  const g={...saved,rules:2,lives:game.lives+2,wrong:null};
   if(g.phase==="playing"){
     if([3,8,9,17,18].includes(g.level)){
       g.stars=[];
       g.replaced=true;
     }
-    if(g.hint!==null)g.hint=hintFor(boards[g.level].grid,g.stars);
   }
   return g;
 }
@@ -31,7 +32,7 @@ export function play(old, {action, cell, version}, now) {
     return {
       version:version+1, level:fresh?0:g.level+1, phase:"playing",
       rules:2, lives:fresh?5:g.lives, score:fresh?0:g.score, elapsed:fresh?0:g.elapsed,
-      since:now, stars:[], hint:null, mistakes:0
+      since:now, stars:[], mistakes:0
     };
   }
   if (g?.phase !== "playing") return null;
@@ -41,12 +42,6 @@ export function play(old, {action, cell, version}, now) {
   g.replaced=false;
   g.version++;
   g.wrong = null;
-  if (action === "hint") {
-    if (g.hint !== null) return null;
-    g.hint = hintFor(grid,g.stars);
-    g.score -= 50;
-    return g;
-  }
   if (!Number.isInteger(cell) || cell<0 || cell>=grid.length) return null;
   if (action !== "star") return null;
   if (g.stars.includes(cell)) {
@@ -65,10 +60,10 @@ export function play(old, {action, cell, version}, now) {
     g.stars.push(cell);
     if (g.stars.length<n) return g;
     const tier = Math.floor(g.level/5);
-    const speed = Math.max(0,50-Math.floor(duration/(1000*(tier+1))));
+    const speed = timeBonus(duration);
     const clean = g.mistakes ? 0 : 50;
     const base = [100,150,200,300][tier];
-    g.bonus = {speed, clean, base};
+    g.bonus = {speed, clean, base, duration};
     g.score += speed+clean+base;
     g.phase = g.level===19 ? "won" : "cleared";
     if (g.phase==="won") {

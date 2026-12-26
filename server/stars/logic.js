@@ -79,19 +79,10 @@ export function deduce(grid,placed=[],limit=3){
   }
 }
 
-export function hintFor(grid,stars){
-  const proof=deduce(grid);
-  const misplaced=stars.find(i=>!proof.stars.includes(i));
-  if(misplaced!==undefined){
-    const row=Math.floor(misplaced/Math.sqrt(grid.length))+1;
-    return "Sprawdź wiersz "+row+". Obecna gwiazdka nie pozwoli zapełnić wszystkich regionów.";
-  }
-  const step=deduce(grid,stars).steps[0];
-  if(!step)return "Sprawdź, który region ma jeszcze wolne miejsce.";
-  const units=step.groups.join(" i ");
-  if(step.cell!==undefined)return "Spójrz na "+units+". Po wykluczeniu pól zajętych i sąsiednich zostaje tylko jedno miejsce.";
-  if(!step.tier)return "Porównaj te obszary ("+units+"). Wszystkie opcje pierwszego leżą w drugim. Wyklucz pozostałe pola drugiego.";
-  const n=Math.sqrt(grid.length),i=step.removed[0];
-  const where="wiersz "+(Math.floor(i/n)+1)+", kolumna "+(i%n+1);
-  return "Przeanalizuj "+units+". Każdy dozwolony układ gwiazdek w tej grupie wyklucza pole ("+where+").";
-}
+export const timeTiers = [
+  {limit:60000,points:50,label:"Do 1 minuty"},
+  {limit:120000,points:30,label:"Powyżej 1 do 2 minut"},
+  {limit:180000,points:10,label:"Powyżej 2 do 3 minut"},
+  {limit:Infinity,points:0,label:"Powyżej 3 minut"}
+];
+export const timeBonus = ms => timeTiers.find(t=>ms<=t.limit).points;

@@ -34,6 +34,7 @@ export function createHandler(keys){
   }
 
   return async function handle(req,res){
+    const receivedAt=Date.now();
     res.setHeader("Cache-Control","private, no-store");
     const send=(status,body)=>res.status(status).json(body);
     if(req.method==="GET")return send(200,{ranked,trusted:keys?.trusted||[]});
@@ -56,10 +57,9 @@ export function createHandler(keys){
         const doc=await response.json();
         const data=read(doc,uid);
         data.game=upgrade(data.game);
-        const now=Date.now();
-        const payload=()=>({ranked,now,game:view(data.game),best:data.history.slice().sort(compare)[0]});
+        const payload=()=>({ranked,now:Date.now(),game:view(data.game),best:data.history.slice().sort(compare)[0]});
         if(input.action==="load")return send(200,payload());
-        const game=play(data.game,input,now);
+        const game=play(data.game,input,input.action==="star"?receivedAt:Date.now());
         if(!game)return send(409,payload());
         data.game=game;
         if(game.end)data.history.push(result(game));
