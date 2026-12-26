@@ -1,3 +1,4 @@
+import Minis from "./Minis.jsx";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { formatPlayDuration } from './playTime.js';
 import {
@@ -365,6 +366,7 @@ function MobileSectionHeader({ title, subtitle, icon, onBack }) {
 }
 
 function MobileHomeView(props) {
+  const [mini,setMini]=useState(false);
   const user = props.user;
   const collectionCount = Object.keys(props.stats?.cardCollection || {}).length;
   const accuracy = props.stats?.cardsTotal ? `${pct(props.stats?.cardsCorrect, props.stats?.cardsTotal)}%` : '—';
@@ -376,7 +378,7 @@ function MobileHomeView(props) {
   return (
     <div className="mob-stack mob-home-view">
       {!user ? <MobileAuthCard {...props} onGuide={() => props.onNavigate?.('guide')} /> : null}
-      {props.adventBanner}
+      {mini && <Minis onClose={()=>setMini(false)} />}
       <MobilePlayHero {...props} onRequireLogin={props.onRequireLogin} />
       {user ? <MobileGuideHero onGuide={() => props.onNavigate?.('guide')} /> : null}
 
@@ -384,6 +386,7 @@ function MobileHomeView(props) {
         <div className="mob-block-title"><Sparkles size={15} /> TRYBY GRY</div>
         <div className="mob-mode-grid">
           <MobileModeCard icon={glTurniej} title="KAMPANIA" desc="Trasa koncertowa — wszystkie epoki. Zbieraj gwiazdki" tone="pink" locked={locked} badge="NOWOŚĆ" wide onClick={requireUser(props.onCampaign)} />
+          <MobileModeCard icon={glKorona} title="MINIGRY" desc="Konstelacje · 20 plansz logicznych" tone="gold" badge="NOWOŚĆ" locked={locked} wide onClick={requireUser(()=>setMini(true))} />
           <MobileModeCard icon={glTrening} title="TRENING" desc="Ćwicz bez presji i poznawaj muzykę" tone="cyan" onClick={props.onPractice} />
           <MobileModeCard icon={glZgadnijRok} title="ZGADNIJ ROK" desc="Wszyscy słuchają tego samego utworu i typują rok" tone="pink" locked={locked} onClick={requireUser(() => { props.onClearAppError?.(); props.onNavigate?.('yearGuess'); })} />
           <MobileModeCard icon={glHitRush} title="HIT RUSH" desc="Wcześniej czy później? Liczy się tempo" tone="green" locked={locked} onClick={requireUser(props.onHitRush)} />
@@ -1331,6 +1334,7 @@ function MobileMoreView(props) {
     <div className="mob-stack mob-inner-view">
       <MobileSectionHeader title="WIĘCEJ" subtitle="Wszystkie funkcje Hitsteriady." icon={<Menu size={24} />} onBack={() => props.onNavigate('home')} />
       <div className="mob-more-grid">{items.map(([id, title, icon, desc]) => { const locked = !props.user && id !== 'guide'; return <button type="button" key={id} className={locked ? 'locked' : ''} onClick={() => locked ? props.onRequireLogin?.() : props.onNavigate(id)}><img src={icon} alt="" /><div><strong>{title}</strong><span>{locked ? 'Zaloguj się, aby odblokować' : desc}</span></div>{locked ? <Lock size={15} /> : <ChevronRight size={17} />}</button>; })}</div>
+      {props.adventBanner}
       {props.onAdmin ? (
         <section className="mob-admin-section">
           <span className="mob-admin-section-label">NARZĘDZIA</span>

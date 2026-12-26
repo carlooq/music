@@ -1,3 +1,4 @@
+import Minis from "./Minis.jsx";
 import React, { useEffect, useMemo, useState } from 'react';
 import { formatPlayDuration } from './playTime.js';
 import {
@@ -543,6 +544,7 @@ function DesktopAuthPanel({ mode, setMode, username, setUsername, password, setP
 }
 
 export function DesktopHomeView(props) {
+  const [mini,setMini]=useState(false);
   const {
     user,
     stats,
@@ -628,7 +630,7 @@ export function DesktopHomeView(props) {
       />
 
       <div className="desk-main-stack">
-        {props.adventBanner}
+        {mini && <Minis onClose={()=>setMini(false)} />}
         <div className="desk-hero-grid">
           <section className="desk-hero-left desk-panel cyan-glow">
             <div className="desk-panel-tag">GRAJ TERAZ</div>
@@ -707,7 +709,7 @@ export function DesktopHomeView(props) {
                 <div className="desk-guide-float float-d"><img src={glKoszyk} alt="" /><span>SKLEP</span></div>
                 <div className="desk-guide-wave">{Array.from({ length: 22 }).map((_, index) => <i key={index} style={{ '--bar': `${26 + ((index * 17) % 62)}%` }} />)}</div>
               </div>
-              <div className="desk-guide-mini-footer"><span>8 TRYBÓW</span><span>5 RZADKOŚCI</span><span>RANKINGI</span></div>
+              <div className="desk-guide-mini-footer"><span>9 TRYBÓW</span><span>5 RZADKOŚCI</span><span>RANKINGI</span></div>
             </section>
           )}
         </div>
@@ -716,6 +718,7 @@ export function DesktopHomeView(props) {
           <div className="desk-left-column">
             <div className="desk-section-label"><Sparkles size={16} /> TRYBY GRY</div>
             <div className="desk-modes-grid">
+              <DesktopModeCard icon={glKorona} title="MINIGRY" desc="Konstelacje · 20 plansz logicznych" accent="gold" badge="NOWOŚĆ" footer="Trzy życia na całą grę" locked={isGuest} onClick={isGuest ? requestLogin : ()=>setMini(true)} />
               <DesktopModeCard icon={glTrening} title="TRENING" desc="Ćwicz i poznawaj kategorie" accent="cyan" footer={isGuest ? "Dostępny bez konta" : "Ćwicz w swoim tempie"} onClick={onPractice} />
               <DesktopModeCard icon={glZgadnijRok} title="ZGADNIJ ROK" desc="Wszyscy słuchają tego samego utworu i typują rok" accent="pink" footer="15 rund · multiplayer" locked={isGuest} onClick={isGuest ? requestLogin : onYearGuess} />
               <DesktopModeCard icon={glHitRush} title="HIT RUSH" desc="Szybki tryb solo z presją czasu" accent="green" footer="Nowy rekord czeka" locked={isGuest} onClick={isGuest ? requestLogin : onHitRush} />
@@ -777,7 +780,7 @@ export function DesktopHomeView(props) {
             )}
           </div>
         </div>
-
+        <details className="desk-panel miniMore"><summary>WIĘCEJ</summary>{props.adventBanner}</details>
       </div>
       {showGuide ? <DesktopGameGuideModal onClose={() => setShowGuide(false)} /> : null}
     </DesktopLayout>

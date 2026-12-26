@@ -1,0 +1,42 @@
+.miniMore{padding:16px;color:#fff}
+.miniMore summary,.ms summary{cursor:pointer;font-weight:800;letter-spacing:1px}
+.miniMore[open] summary{margin-bottom:16px}
+dialog.ms{box-sizing:border-box;position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;overflow:auto;overscroll-behavior:contain;border:0;background:radial-gradient(ellipse at 75% 0,#271947,transparent 58%),#080916;color:#fafaff;font-family:inherit;font-size:15px;line-height:1.45}
+.ms main{width:min(100%,560px);margin:auto;padding:max(12px,env(safe-area-inset-top)) 12px max(20px,env(safe-area-inset-bottom));display:grid;gap:14px;grid-template-columns:100%}
+.ms header,.msBar,.msLives,.msTools,.msProgress,.msRank{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.ms header{position:sticky;top:0;z-index:2;background:#100e22ed;padding:6px 10px;border-radius:16px}
+.ms h1,.ms h2{font:400 30px/1 'Bebas Neue',sans-serif;letter-spacing:1px;margin:0}
+.ms h2{font-size:44px;margin:6px 0}
+.ms button,.msLaunch{display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #494269;border-radius:13px;background:#1a1933;color:white;min-height:44px;font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation;padding:8px}
+.ms button:disabled{cursor:default}
+.ms button:focus-visible{outline:3px solid white;z-index:1}
+.msCard{background:linear-gradient(140deg,#201b40,#111125);border:1px solid #48416c;border-radius:22px;padding:20px;box-shadow:0 12px 35px #03020e66}
+.ms p{margin:0;color:#c5c6e2;font-size:14px}
+.msCard p{margin:10px 0}
+.ms small,.ms strong{color:#ffd04f;font-weight:900;letter-spacing:1px}
+.ms b,.ms .msNote{color:#66efff}
+.ms .cta,.ms .secondary{width:100%;margin-top:14px;min-height:50px;text-transform:uppercase;letter-spacing:.5px}
+.ms .cta,.ms button[aria-pressed=true]{color:#0a1021;background:linear-gradient(105deg,#49efff,#71caff);border-color:#6bf7ff;box-shadow:0 0 22px #00d9ff22}
+.msArt{width:124px;margin:6px auto 19px;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;transform:rotate(-9deg);filter:drop-shadow(0 5px 16px #8454ff66)}
+.msArt i{display:grid;place-items:center;aspect-ratio:1;border-radius:6px;color:#1b1430}
+.msArt svg{width:70%}
+.msProgress i{height:5px;background:#34314c;flex:1;border-radius:4px}
+.msProgress i.on{background:#ffcb44}
+.msGrid{display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);aspect-ratio:1;width:min(100%,max(300px,100dvh - 260px));margin:auto;box-shadow:0 0 32px #926aff30;overflow:hidden;border-radius:12px;border:2px solid #100c20;user-select:none}
+.msGrid button{border:0 solid #15112b;padding:0;border-radius:0;color:#17112c;min-height:0;min-width:0;box-shadow:inset 1px 1px #ffffff42;opacity:1}
+.msGrid svg{width:73%;height:73%;stroke-width:2.5}
+.msGrid .hint{box-shadow:inset 0 0 0 3px #fff}
+.msTools button{flex:1;font-size:13px;padding:7px 2px}
+.msTools button:disabled{opacity:.55}
+.ms .msBad{color:#ff8499;font-weight:900}
+.msGrid .miss{background:#ec2448!important;box-shadow:inset 0 0 0 3px white}
+.msRank{border-top:1px solid #413454;padding:10px 0}
+.msRank div:nth-child(2){flex:1;overflow-wrap:anywhere}
+.msRank p{font-size:12px;margin:2px 0}
+.msRank div:last-child{text-align:right}
+@media(prefers-reduced-motion:no-preference){
+ .msGrid .miss,.msLives{animation:msShake .36s ease}
+ .msGrid svg{animation:msPop .19s ease-out}
+}
+@keyframes msShake{25%,75%{transform:translateX(4px)}50%{transform:translateX(-4px)}}
+@keyframes msPop{from{transform:scale(.5) rotate(-20deg)}}

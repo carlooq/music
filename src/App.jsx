@@ -1,3 +1,4 @@
+import Minis from "./Minis.jsx";
 import { premiere, seasonalPool } from "./seasonalPool.js";
 import ChristmasImport from "./ChristmasImport.jsx";
 import AdventBeta from "./advent/AdventBeta.jsx";
@@ -8909,7 +8910,8 @@ export default function App() {
 
         {screen === "home" && !showStats && !showLeaderboard && !showAdminPanel && !showAchievements && (
           <div className="w-full flex flex-col gap-5">
-            <AdventBeta songs={effectivePool} onOpen={ensureLibraryLoaded} />
+            <Minis legacy user={user} />
+            <details className="miniMore"><summary>WIĘCEJ</summary><AdventBeta songs={effectivePool} onOpen={ensureLibraryLoaded} /></details>
             {/* PASEK TOŻSAMOŚCI — kompaktowy, jedna linia zamiast całej formy */}
             <section
               className="w-full rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap"
