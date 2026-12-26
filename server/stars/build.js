@@ -8,10 +8,11 @@ if(process.env.VERCEL_ENV==="production" && !existsSync(target)){
   const origin=process.env.VERCEL_PROJECT_PRODUCTION_URL||"music-bice-ten.vercel.app";
   async function previous(){
     const res=await fetch("https://"+origin+"/api/stars",{redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});
-    if(res.status===405)return []; // first rollout over the POST-only practice endpoint
+    // Never reset the chain if a build points to the wrong deployment.
+    const first="MCowBQYDK2VwAyEAFVXGgVXXxScoQSaez3jt0Ugz6EnYIg5NHqWJCLC9Y54=";
     if(!res.ok)throw Error("Previous release unavailable: "+res.status);
     const {trusted}=await res.json();
-    if(!Array.isArray(trusted)||!trusted.length||!trusted.every(k=>typeof k==="string"&&k.length===60))
+    if(!Array.isArray(trusted)||!trusted.includes(first)||!trusted.every(k=>typeof k==="string"&&k.length===60))
       throw Error("Missing public verification keys");
     return trusted;
   }
