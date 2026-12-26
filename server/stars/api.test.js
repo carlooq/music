@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {randomBytes} from "node:crypto";
+import {issue,signer} from "./keys.js";
 
 test("verified account, signed persistence, retries and ranking",async t=>{
-  process.env.STARS_SECRET=randomBytes(32).toString("hex");
-  const {default:handler}=await import("../../api/stars.js");
+  const {createHandler}=await import("../../api/stars.js");
+  const keys=issue();
+  let handler=createHandler(signer(keys));
   let row={name:"userStats/test",fields:{username:{stringValue:"test"}},updateTime:"time"};
   t.mock.method(globalThis,"fetch",async(url,init)=>{
     if(url.includes("accounts:lookup"))return Response.json({users:[{email:"player@example.org",localId:"test"}]});
@@ -23,6 +24,7 @@ test("verified account, signed persistence, retries and ranking",async t=>{
   }
   assert.equal((await call("start",0)).game.lives,3);
   await call("star",1);
+  handler=createHandler(signer(issue(keys.trusted)));
   await call("star",1,409);
   assert.equal((await call("load")).game.lives,2);
   await call("star",2);

@@ -1,5 +1,8 @@
 {
   "functions": {
+    "api/stars.js": {
+      "includeFiles": "server/stars/signing.json"
+    },
     "api/advent-word.js": {
       "includeFiles": "server/word-game/*"
     }

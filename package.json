@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "postinstall": "node server/stars/build.js",
+    "prebuild": "node server/stars/build.js",
     "build": "vite build",
     "preview": "vite preview"
   },
