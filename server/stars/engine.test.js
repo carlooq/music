@@ -86,7 +86,7 @@ test("direct conflicts only and old saved games",()=>{
 });
 
 test("per-board bonus at each boundary regardless of previous elapsed time",()=>{
-  for(const [duration,expected] of [[60000,50],[60001,30],[120000,30],[120001,10],[180000,10],[180001,0]]){
+  for(const [duration,expected] of [[0,50],[29999,50],[30000,30],[30001,30],[60000,30],[60001,10],[90000,10],[90001,0],[180000,0]]){
     let game={...act(null,"start"),elapsed:240000};
     for(const [r,c] of [...boards[0].answer].entries()){
       game=play(game,{action:"star",version:game.version,cell:r*6+Number(c)},game.since+duration);

@@ -8,7 +8,8 @@ import "./minis.css";
 const colors=["#69daf2","#ff9bb7","#b694ff","#ffe284","#70dfaa","#ffab72","#92afff","#e77fd7","#c3e879","#6fb5ab","#ef8580","#d2c2af"];
 const tiers=["Łatwy","Średni","Trudny","Ekspert"];
 const clock=ms=>Math.floor(ms/60000)+":"+String(Math.floor(ms/1000)%60).padStart(2,"0");
-const boardClock=ms=>clock(Math.ceil(ms/1000)*1000);
+// Do not display 0:30 while the under-30-second bonus is still available.
+const boardClock=ms=>clock(ms<timeTiers[0].limit?ms:Math.ceil(ms/1000)*1000);
 function Timer({game,offset,board=false}){
   const [now,set]=useState(Date.now);
   useEffect(()=>{const id=setInterval(()=>set(Date.now()),500);return ()=>clearInterval(id)},[]);

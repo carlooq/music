@@ -80,9 +80,9 @@ export function deduce(grid,placed=[],limit=3){
 }
 
 export const timeTiers = [
-  {limit:60000,points:50,label:"Do 1 minuty"},
-  {limit:120000,points:30,label:"Powyżej 1 do 2 minut"},
-  {limit:180000,points:10,label:"Powyżej 2 do 3 minut"},
-  {limit:Infinity,points:0,label:"Powyżej 3 minut"}
+  {limit:30000,exclusive:true,points:50,label:"Poniżej 30 s"},
+  {limit:60000,points:30,label:"Od 30 s do 1 min"},
+  {limit:90000,points:10,label:"Powyżej 1 min do 1 min 30 s"},
+  {limit:Infinity,points:0,label:"Powyżej 1 min 30 s"}
 ];
-export const timeBonus = ms => timeTiers.find(t=>ms<=t.limit).points;
+export const timeBonus = ms => timeTiers.find(t=>t.exclusive ? ms<t.limit : ms<=t.limit).points;
