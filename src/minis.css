@@ -58,3 +58,13 @@ dialog.ms{box-sizing:border-box;position:fixed;inset:0;margin:0;padding:0;width:
 .ms .msCheck{color:#6aefff;border-color:#376082;font-size:14px}
 @media(max-width:365px){.msLives svg{width:16px}.msPlaying h1{font-size:20px}.msGrid i{font-size:8px}}
 .msPlaying .msFeedback{position:sticky;bottom:4px;padding:8px 10px;background:#12102a;border:1px solid currentColor;border-radius:12px;z-index:1}
+.msRules h3{font:400 26px/1 'Bebas Neue',sans-serif;letter-spacing:1px;color:#ffd04f}
+.msRules ol{list-style:decimal;padding-left:22px;margin:12px 0;font-size:14px}
+.msRules li+li{margin-top:8px}
+.msRules li::marker{font-weight:bold;color:#ffd04f}
+.msActions{display:grid;grid-template-columns:2fr 1fr;gap:7px}
+.ms .msHelp{margin:auto;color:#fafaff;width:min(440px,94vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+.msHelp::backdrop{background:#030512d9}
+.msCard:has(>.msArt) .msArt{width:84px;float:right;margin:4px 4px 12px 10px}
+.msArt~.msRules{clear:both;padding-top:8px}
+@media(max-width:390px){.msArt~h2{font-size:34px}.msCard:has(>.msArt) .msArt{width:68px}}

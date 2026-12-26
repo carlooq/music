@@ -13,7 +13,21 @@ function Timer({game,offset}){
   useEffect(()=>{const id=setInterval(()=>set(Date.now()),500);return ()=>clearInterval(id)},[]);
   return clock(game.elapsed+Math.max(0,now+offset-game.since));
 }
+function Rules(){
+  return <section className="msRules">
+    <h3>Zasady gry</h3>
+    <p>Umieść gwiazdki na planszy zgodnie z czterema zasadami.</p>
+    <ol>
+      <li>W każdym <b>kolorowym obszarze</b> musi być dokładnie jedna gwiazdka.</li>
+      <li>W każdym <b>wierszu</b> i każdej <b>kolumnie</b> musi być dokładnie jedna gwiazdka.</li>
+      <li>Gwiazdki <b>nie mogą się stykać</b> ani bokami, ani po skosie.</li>
+      <li>Wybierz <b>Pola X</b>, żeby zaznaczyć miejsca, które wykluczasz. Za X nie tracisz życia.</li>
+    </ol>
+    <p>Znajdź wszystkie gwiazdki i rozwiąż planszę! ⭐</p>
+  </section>;
+}
 function Grid({game:g,mark,send,busy,miss,children}){
+  const rules=useRef(null);
   const n=Math.sqrt(g.grid.length);
   // Pencil marks are private scratch notes. They never affect a ranked move.
   const key="starNotes:"+auth.currentUser.uid;
@@ -83,7 +97,15 @@ function Grid({game:g,mark,send,busy,miss,children}){
     </div>
     <div className="msRegions" style={{"--cols":n===6?6:n/2}}>{numbers.map(i=>counter(2,i))}</div>
     {children}
-    <button className="msCheck" disabled={busy} onClick={check}>Sprawdź planszę</button>
+    <div className="msActions">
+      <button className="msCheck" disabled={busy} onClick={check}>Sprawdź planszę</button>
+      <button aria-haspopup="dialog" onClick={()=>rules.current.showModal()}>Zasady</button>
+    </div>
+    <dialog className="msCard msHelp" ref={rules} aria-label="Zasady gry" onCancel={e=>e.stopPropagation()}>
+      <Rules/>
+      <p>Czas gry nadal płynie.</p>
+      <button className="cta" onClick={()=>rules.current.close()}>Wróć do planszy</button>
+    </dialog>
     {message&&<p role="status" className="msNote msFeedback" onClick={()=>setMessage("")}>{message}</p>}
   </>;
 }
@@ -152,11 +174,11 @@ export default function Minis({legacy,user,onClose}){
       {error?<section className="msCard" role="alert">{error}<button className="cta" disabled={busy} onClick={()=>send("load")}>Wczytaj zapis</button></section>:
       !data?<p>Wczytuję zapis…</p>:page==="top"?<Ranking rows={rows}/>:page==="home"?<>
         <section className="msCard">
-          <div className="msArt" aria-hidden="true">{[0,0,2,4,0,2,2,4,1,1,4,4,1,3,3,4].map((c,i)=><i key={i} style={{background:colors[c]}}>{[1,7,8,14].includes(i)&&<Star fill="currentColor"/>}</i>)}</div>
+          <div className="msArt" aria-hidden="true">{[0,0,4,4,0,0,0,4,1,1,4,4,1,3,3,4].map((c,i)=><i key={i} style={{background:colors[c]}}>{[1,7,8,14].includes(i)&&<Star fill="currentColor"/>}</i>)}</div>
           <small>LOGICZNE · 20 PLANSZ</small>
           <h2>Konstelacje</h2>
-          <p>Umieść po jednej gwiazdce w każdym rzędzie, kolumnie i kolorowym obszarze. Gwiazdki nie mogą się stykać, nawet po skosie.</p>
-          <p>Masz <b>5 żyć na całą grę</b>. Życie tracisz tylko za konflikt z inną gwiazdką. Możesz usunąć gwiazdkę, dotykając jej ponownie. Zaznaczaj wykluczone pola znakiem X bez ryzyka.</p>
+          <Rules/>
+          <p>Masz <b>5 żyć na całą grę</b>. Życie tracisz tylko za konflikt z inną gwiazdką. Możesz usunąć gwiazdkę, dotykając jej ponownie.</p>
           {!data.ranked&&<p className="msNote">Trening · postęp zapisujemy poza rankingiem.</p>}
           {data.best&&<p>Twój rekord · <b>{data.best.points} pkt</b> · {data.best.completed}/20 · {clock(data.best.time)}</p>}
           <button className="cta" disabled={busy} onClick={()=>active?setPage("play"):send("start")}>{active?"Kontynuuj · "+(g.level+1)+"/20":"Rozpocznij grę"}</button>
