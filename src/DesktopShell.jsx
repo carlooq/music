@@ -718,7 +718,7 @@ export function DesktopHomeView(props) {
           <div className="desk-left-column">
             <div className="desk-section-label"><Sparkles size={16} /> TRYBY GRY</div>
             <div className="desk-modes-grid">
-              <DesktopModeCard icon={glKorona} title="MINIGRY" desc="Konstelacje · 20 plansz logicznych" accent="gold" badge="NOWOŚĆ" footer="Trzy życia na całą grę" locked={isGuest} onClick={isGuest ? requestLogin : ()=>setMini(true)} />
+              <DesktopModeCard icon={glKorona} title="MINIGRY" desc="Konstelacje · 20 plansz logicznych" accent="gold" badge="NOWOŚĆ" footer="Pięć żyć na całą grę" locked={isGuest} onClick={isGuest ? requestLogin : ()=>setMini(true)} />
               <DesktopModeCard icon={glTrening} title="TRENING" desc="Ćwicz i poznawaj kategorie" accent="cyan" footer={isGuest ? "Dostępny bez konta" : "Ćwicz w swoim tempie"} onClick={onPractice} />
               <DesktopModeCard icon={glZgadnijRok} title="ZGADNIJ ROK" desc="Wszyscy słuchają tego samego utworu i typują rok" accent="pink" footer="15 rund · multiplayer" locked={isGuest} onClick={isGuest ? requestLogin : onYearGuess} />
               <DesktopModeCard icon={glHitRush} title="HIT RUSH" desc="Szybki tryb solo z presją czasu" accent="green" footer="Nowy rekord czeka" locked={isGuest} onClick={isGuest ? requestLogin : onHitRush} />

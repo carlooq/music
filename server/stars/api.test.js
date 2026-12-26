@@ -18,18 +18,19 @@ test("verified account, signed persistence, retries and ranking",async t=>{
   });
   async function call(action,version,expected=200){
     let out;
-    await handler({method:"POST",headers:{authorization:"Bearer test"},body:{action,version,cell:0,points:10000,lives:999}},
+    await handler({method:"POST",headers:{authorization:"Bearer test"},body:{action,version,cell:version===1?0:1,points:10000,lives:999}},
       {setHeader(){},status(s){assert.equal(s,expected);return this},json(x){out=x}});
     return out;
   }
-  assert.equal((await call("start",0)).game.lives,3);
+  assert.equal((await call("start",0)).game.lives,5);
   await call("star",1);
   handler=createHandler(signer(issue(keys.trusted)));
   await call("star",1,409);
-  assert.equal((await call("load")).game.lives,2);
+  assert.equal((await call("load")).game.lives,5);
   await call("star",2);
-  await call("star",3);
-  await call("start",4);
+  assert.equal((await call("load")).game.lives,4);
+  for(let v=3;v<=6;v++)await call("star",v);
+  await call("start",7);
   const {rows}=await call("top");
   assert.equal(rows.length,1);
   assert.equal(rows[0].points,0);

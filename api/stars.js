@@ -1,6 +1,6 @@
 import {readFileSync} from "node:fs";
 import {signer} from "../server/stars/keys.js";
-import {play, view, result, compare} from "../server/stars/engine.js";
+import {upgrade,play, view, result, compare} from "../server/stars/engine.js";
 
 const database="https://firestore.googleapis.com/v1/projects/music-d496a/databases/(default)/documents";
 const lookup="https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyBt2SlXKyRBG-1I5z08iHhA2ZavDbl0YWk";
@@ -55,6 +55,7 @@ export function createHandler(keys){
         if(!response.ok)throw Error("Read");
         const doc=await response.json();
         const data=read(doc,uid);
+        data.game=upgrade(data.game);
         const now=Date.now();
         const payload=()=>({ranked,now,game:view(data.game),best:data.history.slice().sort(compare)[0]});
         if(input.action==="load")return send(200,payload());
