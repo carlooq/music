@@ -1,6 +1,7 @@
 import {rails,bat,disks,ramps,guitars,slings,pathPoint} from "./physics.js";
 const cyan="#46faff",pink="#ff42b4",gold="#ffd365",white="#fff9ef";
-export function table(canvas){
+export function table(canvas,ratio=1){
+  const rx=Math.min(1,1/ratio),ry=Math.min(1,ratio);
   const base=document.createElement("canvas");
   base.width=canvas.width=720;base.height=canvas.height=1240;
   let c=base.getContext("2d");
@@ -13,13 +14,13 @@ export function table(canvas){
     if(fill)c.fill();else c.stroke();c.shadowBlur=0;
   }
   function dot(x,y,r,color,w=0,glow=0){
-    c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=c.strokeStyle=color;
+    c.beginPath();c.ellipse(x,y,r*rx,r*ry,0,0,Math.PI*2);c.fillStyle=c.strokeStyle=color;
     c.lineWidth=w||1;c.shadowBlur=glow;c.shadowColor=color;
     if(w)c.stroke();else c.fill();c.shadowBlur=0;
   }
   function text(str,x,y,size,color,glow=0){
     c.font="900 "+size+"px Arial, sans-serif";c.shadowColor=color;c.shadowBlur=glow;c.fillStyle=color;
-    c.fillText(str,x,y);c.shadowBlur=0;
+    c.save();c.translate(x,y);c.scale(rx,ry);c.fillText(str,0,0);c.restore();c.shadowBlur=0;
   }
   const bg=c.createLinearGradient(0,0,0,620);
   ["#0b0925","#251249","#0c102c","#311042","#080820"].forEach((col,i)=>bg.addColorStop(i/4,col));

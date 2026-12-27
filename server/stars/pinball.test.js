@@ -44,17 +44,24 @@ test("vinyl lights, extra ball and mission awards",()=>{
   assert.equal(g.balls.length,3);
   shoot(45,194,0,-300);shoot(283,194,0,-300);shoot(45,194,0,-300);
   assert.equal(g.reserve,3);
-  for(let i=0;i<5;i++)shoot(51,239,-400,0);
+  shoot(51,239,-400,0);
+  const once=g.points;
+  for(let i=0;i<20;i++)shoot(51,239,-400,0);
+  assert.equal(g.points,once);
+  assert.equal(g.progress,1);
+  for(let i=0;i<4;i++){g.tick+=120;shoot(51,239,-400,0);}
   assert.equal(g.mission,1);
 });
 test("pinball replay ignores submitted score, rejected partial runs and separate signed field",async t=>{
-  const handler=createHandler(signer(issue()));
+  const keys=signer(issue());
+  const handler=createHandler(keys);
   const row={name:"userStats/test",fields:{username:{stringValue:"test"},starRunV1:{stringValue:"untouched"}},updateTime:"time"};
+  row.fields.pinballBestV1={stringValue:JSON.stringify(keys.seal("pinball/test",{history:[{points:654321}]}))};
   t.mock.method(globalThis,"fetch",async(url,init)=>{
     if(url.includes("accounts:lookup"))return Response.json({users:[{email:"player@example.org",localId:"test"}]});
     if(url.endsWith(":runQuery"))return Response.json([{document:row}]);
     if(init.method==="PATCH"){
-      assert(url.includes("updateMask.fieldPaths=pinballBestV1"));
+      assert(url.includes("updateMask.fieldPaths=pinballBestV2"));
       Object.assign(row.fields,JSON.parse(init.body).fields);
     }
     return Response.json(row);
@@ -70,5 +77,6 @@ test("pinball replay ignores submitted score, rejected partial runs and separate
   assert.equal((await call("finish",inputs)).best.points,g.points);
   await call("finish",unattended(1).inputs);
   assert.equal((await call("top")).rows[0].points,g.points);
+  assert.equal((await call("archive")).rows[0].points,654321);
   assert.equal(row.fields.starRunV1.stringValue,"untouched");
 });

@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from "react";
-import {ChevronLeft,Pause,Trophy,Volume2,VolumeX} from "lucide-react";
+import {Maximize,Minimize,ChevronLeft,Pause,Trophy,Volume2,VolumeX} from "lucide-react";
 import {auth} from "../firebase-config.js";
 import {create,step,HZ,LIMIT,missions,rank,ranks} from "./physics.js";
 import {table} from "./table.js";
@@ -32,6 +32,13 @@ function sound(ctx,freq){
 function Round({finish,leave,pause,paused}){
   const canvas=useRef(),press=useRef(new Map()),audio=useRef(),muted=useRef(false);
   const [quiet,setQuiet]=useState(false),[hud,setHud]=useState(()=>info(create()));
+  const root=useRef();
+  const [full,setFull]=useState(false);
+  useEffect(()=>{
+    function changed(){setFull(document.fullscreenElement===root.current)}
+    document.addEventListener("fullscreenchange",changed);
+    return ()=>document.removeEventListener("fullscreenchange",changed);
+  },[]);
   const stopped=useRef(paused),tapped=useRef(0);
   stopped.current=paused;
   function down(id,bit){
@@ -53,7 +60,16 @@ function Round({finish,leave,pause,paused}){
     onPointerCancel:e=>press.current.delete(e.pointerId)};
   }
   useEffect(()=>{
-    const screen=table(canvas.current),g=create(),inputs=[];
+    const g=create(),inputs=[];
+    let screen;
+    function fit(){
+      const node=canvas.current;
+      screen=table(node,(node.clientWidth/360)/(node.clientHeight/620)||1);
+      screen.draw(g);
+    }
+    fit();
+    const observer=new ResizeObserver(fit);
+    observer.observe(canvas.current);
     let frame,last=performance.now(),lag=0;
     const keys={ArrowLeft:1,ArrowRight:2,KeyA:1,KeyD:2,Space:4,KeyN:8};
     function key(e){
@@ -91,17 +107,21 @@ function Round({finish,leave,pause,paused}){
     window.addEventListener("blur",blur);document.addEventListener("visibilitychange",blur);
     frame=requestAnimationFrame(update);
     return ()=>{
-      cancelAnimationFrame(frame);audio.current?.close();audio.current=null;
+      observer.disconnect();cancelAnimationFrame(frame);audio.current?.close();audio.current=null;
       window.removeEventListener("keydown",key);window.removeEventListener("keyup",key);
       window.removeEventListener("blur",blur);document.removeEventListener("visibilitychange",blur);
     };
   },[]);
   const [name,goal,target]=missions[hud.m%6];
-  return <div className="pbRound" onContextMenu={e=>e.preventDefault()}>
+  return <div ref={root} className="pbRound" onContextMenu={e=>e.preventDefault()}>
     <div className="pbHead">
       <button aria-label="Pauza" onClick={()=>pause(true)}><Pause size={18}/></button>
       <div><small>{ranks[hud.level]}</small><b>{fmt(hud.score)} pkt</b></div>
       <strong>● {hud.balls}</strong>
+      {document.fullscreenEnabled&&<button aria-label={full?"Wyjdź z pełnego ekranu":"Pełny ekran"} onClick={()=>{
+        const toggle=full?document.exitFullscreen():root.current.requestFullscreen();
+        toggle.catch(()=>{});
+      }}>{full?<Minimize size={17}/>:<Maximize size={17}/>}</button>}
       <button aria-label={quiet?"Włącz dźwięk":"Wycisz"} onClick={()=>{muted.current=!quiet;setQuiet(!quiet)}}>{quiet?<VolumeX size={18}/>:<Volume2 size={18}/>}</button>
     </div>
     <div className="pbGoal"><b>{name} · {hud.val}/{target}{hud.count?" · "+hud.count+" s":""}</b><span>{goal}</span></div>
@@ -140,10 +160,14 @@ export default function Pinball({close,dialog}){
     request("load").then(d=>{if(current)setBest(d.best)}).catch(()=>{});
     return ()=>{current=false};
   },[]);
-  async function top(){
+  const [archive,setArchive]=useState(false);
+  const latest=useRef(0);
+  async function top(old=false){
+    const id=++latest.current;
+    setArchive(old);
     setPage("top");setRows(null);setStatus("");
-    try{const d=await request("top");setRows(d.rows)}
-    catch{setStatus("Nie udało się pobrać rankingu.")}
+    try{const d=await request(old?"archive":"top");if(id===latest.current)setRows(d.rows)}
+    catch{if(id===latest.current)setStatus("Nie udało się pobrać rankingu.")}
   }
   async function save(){
     if(saving.current)return;
@@ -164,9 +188,14 @@ export default function Pinball({close,dialog}){
     <section className="msCard">
       {page==="top"?<>
         <h2>TOP 10</h2>
-        {!rows?<p>{status||"Pobieram wyniki…"}</p>:!rows.length?<p>Jeszcze nie ma wyników. Otwórz ranking pierwszą grą!</p>:rows.map((r,i)=>
+        <div className="msTools">
+          <button aria-pressed={!archive} onClick={()=>top()}>Aktualny</button>
+          <button aria-pressed={archive} onClick={()=>top(true)}>Archiwum</button>
+        </div>
+        {archive&&<p>Rekordy sprzed zmiany fizyki i punktacji.</p>}
+        {!rows?<p>{status||"Pobieram wyniki…"}</p>:!rows.length?<p>Jeszcze nie ma wyników.</p>:rows.map((r,i)=>
           <div className="msRank" key={i}><strong>#{i+1}</strong><div><b>{r.name}</b><p>{ranks[r.rank]} · {new Date(r.date).toLocaleDateString("pl-PL")}</p></div><b>{fmt(r.points)} pkt</b></div>)}
-        {status&&<button className="secondary" onClick={top}>Ponów</button>}
+        {status&&<button className="secondary" onClick={()=>top(archive)}>Ponów</button>}
       </>:<>
         {page==="intro"?<>
           <Poster/><small>3 KULKI · 6 MISJI · 10 MIN</small>
@@ -180,12 +209,12 @@ export default function Pinball({close,dialog}){
         </>}
         {best&&<p>Twój rekord · <b>{fmt(best.points)} pkt</b></p>}
         <button className="cta" disabled={saving.current} onClick={()=>{pause(false);setPage("round")}}>{page==="end"?"Zagraj ponownie":"Graj"}</button>
-        <button className="secondary" disabled={saving.current} onClick={top}><Trophy size={18}/> Ranking TOP 10</button>
+        <button className="secondary" disabled={saving.current} onClick={()=>top()}><Trophy size={18}/> Ranking TOP 10</button>
       </>}
     </section>
     {page==="intro"&&<details className="msCard"><summary>Sterowanie i misje</summary>
       <p>Strzałki lub A i D sterują łapkami. Spacja napina wyrzutnię, N potrząsa stołem. Trzy szybkie wstrząsy powodują TILT.</p>
-      <p>Łącz trafienia w odstępach poniżej 1,5 s. Przy 3, 5, 8 i 12 trafieniach mnożnik rośnie do ×2, ×3, ×5 i ×10. Każda misja daje 3000 pkt. Po szóstej zaczynasz kolejną trasę.</p>
+      <p>Łącz trafienia w odstępach poniżej 1,5 s. Ten sam cel punktuje najwyżej raz na sekundę. Przy 5, 9 i 14 trafieniach mnożnik rośnie do ×2, ×3 i ×5. Każda misja daje 750 pkt. Po szóstej zaczynasz kolejną trasę.</p>
       {missions.map(([name,goal,target])=><p key={name}><b>{name}</b> · {goal} ({target})</p>)}
     </details>}
   </main>

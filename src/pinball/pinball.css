@@ -8,15 +8,15 @@
 .pbSelect .msArt i{border-radius:4px}
 .pbPoster{overflow:hidden;border-radius:13px;aspect-ratio:2.1;margin-bottom:16px;background:#100829}
 .pbPoster canvas{width:100%;height:100%;object-fit:cover;object-position:center 45%}
-.pbRound{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;width:min(100%,560px);margin:auto;height:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-sizing:border-box;padding:max(4px,env(safe-area-inset-top)) 6px max(5px,env(safe-area-inset-bottom));background:#08071c}
+.pbRound{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;width:min(100%,65dvh);margin:auto;height:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:#08071c}
 .pbHead,.pbFeet{display:flex;align-items:center;gap:8px;justify-content:space-between}
 .pbHead div{display:grid;text-align:center;line-height:1.15}
 .pbHead b{font-size:21px;font-variant-numeric:tabular-nums}
 .pbHead small{font-size:11px}
 .pbGoal{text-align:center;border-radius:10px;background:linear-gradient(90deg,#18163c,#3a1446,#19153b);padding:4px;font-size:13px;line-height:1.22;margin-top:3px}
 .pbGoal span{display:block;color:white}
-.pbSurface{min-height:0;display:grid;place-items:center;grid-template-rows:minmax(0,1fr)}
-.pbSurface canvas{height:100%;width:100%;object-fit:contain;pointer-events:none}
+.pbSurface{position:relative;min-height:0;min-width:0}
+.pbSurface canvas{position:absolute;inset:0;height:100%;width:100%;object-fit:fill;pointer-events:none}
 .ms .pbFeet button{flex:1;min-height:54px;flex-direction:column;gap:1px;line-height:1.1;touch-action:none;font-size:14px;color:#ffd365;border-color:#ffc94488}
 .pbFeet small{font-size:10px;letter-spacing:0}
 .ms .pbFeet button:first-child{color:#47faff;border-color:currentColor;background:#0c2638}
@@ -30,3 +30,27 @@
 .ms .pbSelect h2{font-size:clamp(21px,6.6vw,34px);overflow-wrap:anywhere}
 .ms .pbSelect>div:nth-child(2){min-width:0}
 @media(max-width:365px){.ms .pbSelect{padding:12px;gap:10px}.ms .pbSelect small{font-size:10px}}
+
+.ms:has(.pbRound){overflow:hidden;background:#08071c}
+.pbHead,.pbFeet{padding:0 5px}
+.pbHead{min-height:clamp(44px,6dvh,68px)}
+.pbGoal{margin:0 5px}
+.ms .pbFeet button{min-height:clamp(48px,7dvh,76px)}
+.pbRound:fullscreen{height:100dvh;max-width:65dvh}
+@media (min-aspect-ratio: 9/17) and (orientation:portrait){
+  .pbHead{min-height:40px}
+  .pbGoal{font-size:12px;padding:2px}
+  .ms .pbHead button{min-height:38px}
+  .ms .pbFeet button{min-height:46px;padding:4px}
+}
+@media (orientation:landscape) and (max-height:600px){
+  .pbRound,.pbRound:fullscreen{max-width:none;width:100%;grid-template-columns:1fr 58dvh 1fr;grid-template-rows:auto 1fr;align-items:center}
+  .pbSurface{grid-area:1/2/3/3;height:100%}
+  .pbHead{grid-area:1/1;flex-wrap:wrap;justify-content:center}
+  .pbHead div{order:-1;width:100%}
+  .pbGoal{grid-area:1/3}
+  .pbFeet{display:contents}
+  .ms .pbFeet button{grid-area:2/1;margin:8px;align-self:end;height:28%}
+  .ms .pbFeet button:last-child{grid-area:2/3}
+  .ms .pbFeet button:nth-child(2){grid-area:2/3;align-self:start}
+}

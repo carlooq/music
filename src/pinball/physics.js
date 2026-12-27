@@ -1,13 +1,15 @@
 // Fixed 120 Hz clock shared by the table and the server replay.
 // Input bits: left bat, right bat, plunger, nudge.
 export const HZ=120, LIMIT=HZ*600;
+// Slow the ball only. Controls, replay timestamps and mission clocks stay real-time.
+const DT=.68/HZ, MAX_SPEED=945;
 export const ranks=["Garażowy muzyk","Debiutant","Lokalna gwiazda","Radiowy przebój","Gwiazda festiwali","Platynowy artysta","Światowa gwiazda","Legenda muzyki"];
 export const missions=[
   ["Guitar Solo","Traf w gryfy po bokach",5],
   ["Złota płyta","Rozświetl trzy winyle",3],
   ["Drum Solo","Traf w bębny",10],
   ["Koncert","Przejedź obie rampy",2],
-  ["Rock Fever","Zdobądź 10 000 pkt w 30 s",10000],
+  ["Rock Fever","Zdobądź 1200 pkt w 30 s",1200],
   ["World Tour","Gryf, winyl, bęben i rampa",4]
 ];
 export const disks=[[113,152,23],[215,152,23],[164,222,25],[78,298,16],[250,298,16],[164,86,14]];
@@ -33,21 +35,24 @@ const round=x=>Math.round(x*10000)/10000;
 const ball=(x,y,vx,vy)=>({x,y,vx,vy,hit:-99,slow:0});
 export function create(){
   return {tick:0,points:0,reserve:3,balls:[],mask:0,charge:0,bats:[0,0],heat:0,tilt:0,
-    combo:0,last:-500,multi:1,lights:0,ramps:0,mission:0,progress:0,seen:0,deadline:0,
+    cooldowns:{},combo:0,last:-500,multi:1,lights:0,ramps:0,mission:0,progress:0,seen:0,deadline:0,
     bonus:false,nextMulti:0,over:false,events:[]};
 }
 export function bat(side,p){
   const x=side?230:98,ang=.48-.96*p;
-  return [x,545,round(x+(side?-1:1)*53*Math.cos(ang)),round(545+62*Math.sin(ang))];
+  return [x,545,round(x+(side?-1:1)*53*Math.cos(ang)),round(545+53*Math.sin(ang))];
 }
 function event(g,text,x=164,y=395){g.events.push({text,x,y});}
-export const rank=g=>Math.min(7,Math.floor(g.points/12000)+Math.floor(g.mission/2));
+export const rank=g=>Math.min(7,Math.floor(g.points/4500)+Math.floor(g.mission/2));
 function hit(g,b,kind,id,base){
-  if(g.tick-b.hit<7)return;
+  const key=kind*10+id;
+  // A trapped ball cannot repeatedly collect the same target or mission.
+  if(g.tick-b.hit<18 || g.tick<(g.cooldowns[key]||0))return;
+  g.cooldowns[key]=g.tick+HZ;
   b.hit=g.tick;
   g.combo=g.tick-g.last<180?g.combo+1:1;
   g.last=g.tick;
-  g.multi=g.combo>=12?10:g.combo>=8?5:g.combo>=5?3:g.combo>=3?2:1;
+  g.multi=g.combo>=14?5:g.combo>=9?3:g.combo>=5?2:1;
   const pts=base*g.multi;
   g.points+=pts;
   event(g,"+"+pts,b.x,b.y);
@@ -71,8 +76,8 @@ function hit(g,b,kind,id,base){
     g.seen|=flag;
   }
   if(g.progress>=missions[m][2]){
-    event(g,missions[m][0]+" +3000");
-    g.points+=3000;g.mission++;g.progress=g.seen=g.deadline=0;
+    event(g,missions[m][0]+" +750");
+    g.points+=750;g.mission++;g.progress=g.seen=g.deadline=0;
   }
 }
 // Resolve a sphere against a capsule in the local velocity of its contact point.
@@ -91,42 +96,50 @@ function bounce(b,x,y,X,Y,r,restitution,kick=0,omega=0){
 }
 function move(g,b,spin){
   if(b.track!=null){
-    const t=(g.tick-b.enter)/92;
+    const t=(g.tick-b.enter)/130;
     [b.x,b.y]=pathPoint(ramps[b.track],t);
+    // Blend in from the actual entry point instead of snapping to the rail.
+    const blend=Math.max(0,1-t*6);
+    b.x+=b.offsetX*blend;b.y+=b.offsetY*blend;
     if(t>=1){b.vx=(b.track?-1:1)*b.exitX;b.vy=b.exitY;b.track=null;}
     return;
   }
-  b.vy+=830/HZ;
+  b.vy+=830*DT;
   const speed=Math.sqrt(b.vx*b.vx+b.vy*b.vy);
-  const drag=Math.min(.9996,1600/(speed||1));
+  const drag=Math.min(.9996,(b.inPlay?MAX_SPEED:1600)/(speed||1));
   b.vx*=drag;b.vy*=drag;
-  b.x+=b.vx/HZ;b.y+=b.vy/HZ;
+  b.x+=b.vx*DT;b.y+=b.vy*DT;
   if(b.x>322&&b.y>547&&b.vy>0){b.y=547;b.vy=-1450;}
   // Once launched, a one-way gate keeps the ball out of the shooter lane.
   if(b.x<220)b.inPlay=true;
-  if(b.inPlay)bounce(b,262,64,230,19,2,.75);
+  if(b.inPlay)bounce(b,262,64,230,19,2,.58);
   for(let i=0;i<rails.length;i++){
     const a=rails[i];
     for(let j=0;j<a.length-2;j+=2){
       const sling=i>=rails.length-2&&j===0;
-      if(bounce(b,a[j],a[j+1],a[j+2],a[j+3],3,.72,sling?200:0)&&sling)event(g,"",b.x,b.y);
+      if(bounce(b,a[j],a[j+1],a[j+2],a[j+3],3,.6,sling?85:0)&&sling)event(g,"",b.x,b.y);
     }
   }
   for(let i=0;i<2;i++){
     const p=ramps[i];
     if(b.vy<-95&&Math.abs(b.x-p[0])<19&&Math.abs(b.y-p[1])<7){
+      b.offsetX=b.x-p[0];b.offsetY=b.y-p[1];
       b.exitX=round(100+Math.min(190,Math.abs(b.vx)*.47));
       b.exitY=round(170+Math.min(200,-b.vy*.23));
-      b.track=i;b.enter=g.tick;hit(g,b,3,i,800);return;
+      b.track=i;b.enter=g.tick;hit(g,b,3,i,200);return;
     }
-    if(bounce(b,...guitars[i],6,.8,170))hit(g,b,0,i,300);
-    bounce(b,...bat(i,g.bats[i]),7,.45,0,spin[i]);
+    if(bounce(b,...guitars[i],6,.62,90))hit(g,b,0,i,75);
+    bounce(b,...bat(i,g.bats[i]),7,.32,0,spin[i]);
   }
   disks.forEach(([x,y,r],i)=>{
-    if(bounce(b,x,y,x,y,r,.74,255))hit(g,b,i<3?1:2,i, i<3?250:180);
+    if(bounce(b,x,y,x,y,r,.58,135))hit(g,b,i<3?1:2,i, i<3?60:40);
   });
   if((b.y<500||!g.bats.some(Boolean))&&b.vx*b.vx+b.vy*b.vy<320)b.slow++;else b.slow=0;
-  if(b.slow>120){b.vx=b.x<164?150:-150;b.vy=-230;b.slow=0;}
+  if(b.slow>180){b.vx=b.x<164?85:-85;b.vy=-155;b.slow=0;}
+  if(b.inPlay){
+    const scale=Math.min(1,MAX_SPEED/(Math.sqrt(b.vx*b.vx+b.vy*b.vy)||1));
+    b.vx*=scale;b.vy*=scale;
+  }
   b.x=round(b.x);b.y=round(b.y);b.vx=round(b.vx);b.vy=round(b.vy);
 }
 export function step(g,mask){
@@ -138,12 +151,12 @@ export function step(g,mask){
   if((mask&8)&&!(g.mask&8)&&g.balls.length&&g.tilt<=g.tick){
     g.heat+=150;
     if(g.heat>330){g.tilt=g.tick+300;g.heat=0;event(g,"TILT!");}
-    else for(const b of g.balls){b.vx+=b.x<164?120:-120;b.vy-=150;}
+    else for(const b of g.balls){b.vx+=b.x<164?80:-80;b.vy-=105;}
   }
   if(!g.balls.length){
     if(mask&4)g.charge=Math.min(100,g.charge+1);
     else if(g.charge){
-      g.balls.push(ball(334,547,0,-1200-g.charge*3.5));g.charge=0;g.reserve--;
+      g.balls.push(ball(334,547,0,-1200-g.charge*3.5));g.charge=0;g.reserve--;g.combo=0;g.multi=1;
     }
   }
   const spin=g.bats.map((old,i)=>{

@@ -10,8 +10,9 @@ const keys=live?signer(JSON.parse(readFileSync(process.cwd()+"/server/stars/sign
 export function createHandler(keys){
   const ranked=Boolean(keys);
   const stars=ranked?"starRunV1":"starPracticeV1";
-  const pin=ranked?"pinballBestV1":"pinballPracticeV1";
-  const owner=(field,uid)=>field===pin?"pinball/"+uid:uid;
+  const pin=ranked?"pinballBestV2":"pinballPracticeV2";
+  const original="pinballBestV1";
+  const owner=(field,uid)=>field===pin?"pinball/v2/"+uid:field===original?"pinball/"+uid:uid;
   function read(row,uid,field){
     const value=row.fields?.[field]?.stringValue;
     if(!value) return {game:null,history:[]};
@@ -53,6 +54,7 @@ export function createHandler(keys){
       const uid=user.localId;
       const input=req.body||{};
       const pinball=input.game==="pinball";
+      if(pinball&&input.action==="archive")return send(200,{ranked,rows:ranked?await leaders(headers,original):[]});
       const field=pinball?pin:stars;
       if(input.action==="top")return send(200,{ranked,rows:ranked?await leaders(headers,field):[]});
       let record;
