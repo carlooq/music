@@ -160,13 +160,11 @@ export default function Pinball({close,dialog}){
     request("load").then(d=>{if(current)setBest(d.best)}).catch(()=>{});
     return ()=>{current=false};
   },[]);
-  const [archive,setArchive]=useState(false);
   const latest=useRef(0);
-  async function top(old=false){
+  async function top(){
     const id=++latest.current;
-    setArchive(old);
     setPage("top");setRows(null);setStatus("");
-    try{const d=await request(old?"archive":"top");if(id===latest.current)setRows(d.rows)}
+    try{const d=await request("top");if(id===latest.current)setRows(d.rows)}
     catch{if(id===latest.current)setStatus("Nie udało się pobrać rankingu.")}
   }
   async function save(){
@@ -188,14 +186,9 @@ export default function Pinball({close,dialog}){
     <section className="msCard">
       {page==="top"?<>
         <h2>TOP 10</h2>
-        <div className="msTools">
-          <button aria-pressed={!archive} onClick={()=>top()}>Aktualny</button>
-          <button aria-pressed={archive} onClick={()=>top(true)}>Archiwum</button>
-        </div>
-        {archive&&<p>Rekordy sprzed zmiany fizyki i punktacji.</p>}
         {!rows?<p>{status||"Pobieram wyniki…"}</p>:!rows.length?<p>Jeszcze nie ma wyników.</p>:rows.map((r,i)=>
           <div className="msRank" key={i}><strong>#{i+1}</strong><div><b>{r.name}</b><p>{ranks[r.rank]} · {new Date(r.date).toLocaleDateString("pl-PL")}</p></div><b>{fmt(r.points)} pkt</b></div>)}
-        {status&&<button className="secondary" onClick={()=>top(archive)}>Ponów</button>}
+        {status&&<button className="secondary" onClick={top}>Ponów</button>}
       </>:<>
         {page==="intro"?<>
           <Poster/><small>3 KULKI · 6 MISJI · 10 MIN</small>

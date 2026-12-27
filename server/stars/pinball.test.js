@@ -77,6 +77,6 @@ test("pinball replay ignores submitted score, rejected partial runs and separate
   assert.equal((await call("finish",inputs)).best.points,g.points);
   await call("finish",unattended(1).inputs);
   assert.equal((await call("top")).rows[0].points,g.points);
-  assert.equal((await call("archive")).rows[0].points,654321);
+  assert.equal((await call("archive")).status,400);
   assert.equal(row.fields.starRunV1.stringValue,"untouched");
 });
