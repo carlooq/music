@@ -79,10 +79,18 @@ export function deduce(grid,placed=[],limit=3){
   }
 }
 
-export const timeTiers = [
+const early = [
   {limit:30000,exclusive:true,points:50,label:"Poniżej 30 s"},
   {limit:60000,points:30,label:"Od 30 s do 1 min"},
   {limit:90000,points:10,label:"Powyżej 1 min do 1 min 30 s"},
   {limit:Infinity,points:0,label:"Powyżej 1 min 30 s"}
 ];
-export const timeBonus = ms => timeTiers.find(t=>t.exclusive ? ms<t.limit : ms<=t.limit).points;
+const late = [
+  {limit:120000,exclusive:true,points:50,label:"Poniżej 2 min"},
+  {limit:180000,points:30,label:"Od 2 do 3 min"},
+  {limit:300000,points:10,label:"Powyżej 3 do 5 min"},
+  {limit:Infinity,points:0,label:"Powyżej 5 min"}
+];
+// Stored level indices start at zero.
+export const timeTiers = level => level>=10 ? late : early;
+export const timeBonus = (ms,level) => timeTiers(level).find(t=>t.exclusive ? ms<t.limit : ms<=t.limit).points;

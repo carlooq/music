@@ -96,3 +96,17 @@ test("per-board bonus at each boundary regardless of previous elapsed time",()=>
     assert.equal(game.elapsed,240000+duration);
   }
 });
+
+test("board 10 keeps short limits, boards 11 through 20 use extended limits",()=>{
+  for(const [ms,early,late] of [[119999,0,50],[120000,0,30],[180000,0,30],[180001,0,10],[300000,0,10],[300001,0,0]]){
+    let g={...act(null,"start"),level:9};
+    for(let i=9;i<20;i++){
+      if(i>9)g=act(g,"next");
+      const {answer}=boards[i];
+      for(const [r,c] of [...answer].entries()){
+        g=play(g,{action:"star",version:g.version,cell:r*answer.length+parseInt(c,16)},g.since+ms);
+      }
+      assert.equal(g.bonus.speed,i===9?early:late);
+    }
+  }
+});

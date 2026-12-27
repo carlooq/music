@@ -8,19 +8,22 @@ import "./minis.css";
 const colors=["#69daf2","#ff9bb7","#b694ff","#ffe284","#70dfaa","#ffab72","#92afff","#e77fd7","#c3e879","#6fb5ab","#ef8580","#d2c2af"];
 const tiers=["Łatwy","Średni","Trudny","Ekspert"];
 const clock=ms=>Math.floor(ms/60000)+":"+String(Math.floor(ms/1000)%60).padStart(2,"0");
-// Do not display 0:30 while the under-30-second bonus is still available.
-const boardClock=ms=>clock(ms<timeTiers[0].limit?ms:Math.ceil(ms/1000)*1000);
+// Round down until the first exclusive cutoff, then up for inclusive cutoffs.
+const boardClock=(ms,level)=>clock(ms<timeTiers(level)[0].limit?ms:Math.ceil(ms/1000)*1000);
 function Timer({game,offset,board=false}){
   const [now,set]=useState(Date.now);
   useEffect(()=>{const id=setInterval(()=>set(Date.now()),500);return ()=>clearInterval(id)},[]);
   const elapsed=Math.max(0,now+offset-game.since);
-  if(board)return <div className="msSpeed">Plansza {boardClock(elapsed)}<br/><strong>+{timeBonus(elapsed)} pkt</strong></div>;
+  if(board)return <div className="msSpeed">Plansza {boardClock(elapsed,game.level)}<br/><strong>+{timeBonus(elapsed,game.level)} pkt</strong></div>;
   return clock(game.elapsed+elapsed);
 }
-function TimeRules(){
+function TimeRules({level}){
   return <section className="msTimeRules">
     <strong>Premia za czas na jednej planszy</strong>
-    {timeTiers.map(t=><div key={t.points}><span>{t.label}</span><b>+{t.points} pkt</b></div>)}
+    {(level===undefined?[0,10]:[level]).map(i=><React.Fragment key={i}>
+      <p>Plansze {i<10?"1–10":"11–20"}</p>
+      {timeTiers(i).map(t=><div key={t.points}><span>{t.label}</span><b>+{t.points} pkt</b></div>)}
+    </React.Fragment>)}
     <p>Każda plansza ma własny licznik. Czas biegnie też po wyjściu z gry.</p>
   </section>;
 }
@@ -114,7 +117,7 @@ function Grid({game:g,mark,send,busy,miss,children}){
     </div>
     <dialog className="msCard msHelp" ref={rules} aria-label="Zasady gry" onCancel={e=>e.stopPropagation()}>
       <Rules/>
-      <TimeRules/>
+      <TimeRules level={g.level}/>
       <button className="cta" onClick={()=>rules.current.close()}>Wróć do planszy</button>
     </dialog>
     {message&&<p role="status" className="msNote msFeedback" onClick={()=>setMessage("")}>{message}</p>}
@@ -212,7 +215,7 @@ export default function Minis({legacy,user,onClose}){
         <h2>{g.phase==="lost"?"Koniec gry":g.phase==="won"?"Brawo!":"Ułożone!"}</h2>
         {g.error&&<p className="msBad">{g.error}</p>}
         <strong>{g.points} pkt · {clock(g.elapsed)}</strong>
-        {g.phase==="lost"?<p>Ukończone plansze · {g.level}/20</p>:<p>Plansza +{g.bonus.base} · czas {g.bonus.duration!=null?boardClock(g.bonus.duration)+" ":""}+{g.bonus.speed} · bez błędów +{g.bonus.clean}</p>}
+        {g.phase==="lost"?<p>Ukończone plansze · {g.level}/20</p>:<p>Plansza +{g.bonus.base} · czas {g.bonus.duration!=null?boardClock(g.bonus.duration,g.level)+" ":""}+{g.bonus.speed} · bez błędów +{g.bonus.clean}</p>}
         {g.phase==="won"&&<p>Finał +500 · zachowane życia +{g.bonus.life}</p>}
         <button className="cta" disabled={busy} onClick={()=>send(active?"next":"start")}>{active?"Następna plansza":"Nowa gra"}</button>
         {data.ranked&&g.end&&<button className="secondary" disabled={busy} onClick={()=>send("top")}>Ranking TOP 10</button>}

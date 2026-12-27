@@ -60,7 +60,7 @@ export function play(old, {action, cell, version}, now) {
     g.stars.push(cell);
     if (g.stars.length<n) return g;
     const tier = Math.floor(g.level/5);
-    const speed = timeBonus(duration);
+    const speed = timeBonus(duration,g.level);
     const clean = g.mistakes ? 0 : 50;
     const base = [100,150,200,300][tier];
     g.bonus = {speed, clean, base, duration};
