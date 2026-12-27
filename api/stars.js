@@ -1,3 +1,4 @@
+import {replay,HZ,rank} from "../src/pinball/physics.js";
 import {readFileSync} from "node:fs";
 import {signer} from "../server/stars/keys.js";
 import {upgrade,play, view, result, compare} from "../server/stars/engine.js";
@@ -8,14 +9,16 @@ const live=process.env.VERCEL_ENV==="production";
 const keys=live?signer(JSON.parse(readFileSync(process.cwd()+"/server/stars/signing.json","utf8"))):null;
 export function createHandler(keys){
   const ranked=Boolean(keys);
-  const field=ranked?"starRunV1":"starPracticeV1";
-  function read(row,uid){
+  const stars=ranked?"starRunV1":"starPracticeV1";
+  const pin=ranked?"pinballBestV1":"pinballPracticeV1";
+  const owner=(field,uid)=>field===pin?"pinball/"+uid:uid;
+  function read(row,uid,field){
     const value=row.fields?.[field]?.stringValue;
     if(!value) return {game:null,history:[]};
     const signed=JSON.parse(value);
-    return ranked?keys.open(uid,signed):signed.data;
+    return ranked?keys.open(owner(field,uid),signed):signed.data;
   }
-  async function leaders(headers){
+  async function leaders(headers,field){
     const query={from:[{collectionId:"userStats"}],select:{fields:[{fieldPath:field},{fieldPath:"username"}]}};
     const response=await fetch(database+":runQuery",{method:"POST",headers,body:JSON.stringify({structuredQuery:query})});
     if(!response.ok) throw Error("Leaderboard");
@@ -24,7 +27,7 @@ export function createHandler(keys){
       if(!document)continue;
       const id=document.name.split("/").pop();
       try{
-        const {history}=read(document,id);
+        const {history}=read(document,id,field);
         if(!history.length)continue;
         const best=history.slice().sort(compare)[0];
         rows.push({...best,name:document.fields.username?.stringValue||"Gracz",total:history.reduce((s,r)=>s+r.points,0)});
@@ -49,21 +52,35 @@ export function createHandler(keys){
       if(!user?.email || !user.localId)return send(401,{});
       const uid=user.localId;
       const input=req.body||{};
-      if(input.action==="top")return send(200,{ranked,rows:ranked?await leaders(headers):[]});
+      const pinball=input.game==="pinball";
+      const field=pinball?pin:stars;
+      if(input.action==="top")return send(200,{ranked,rows:ranked?await leaders(headers,field):[]});
+      let record;
+      if(pinball&&input.action!=="load"){
+        if(input.action!=="finish")return send(400,{});
+        const run=replay(input.inputs);
+        if(!run?.over)return send(422,{});
+        record={points:run.points,time:Math.round(1000*run.tick/HZ),date:receivedAt,rank:rank(run),missions:run.mission};
+      }
       const path=database+"/userStats/"+encodeURIComponent(uid);
       for(let i=0;i<4;i++){
         const response=await fetch(path+"?mask.fieldPaths="+field,{headers});
         if(!response.ok)throw Error("Read");
         const doc=await response.json();
-        const data=read(doc,uid);
-        data.game=upgrade(data.game);
-        const payload=()=>({ranked,now:Date.now(),game:view(data.game),best:data.history.slice().sort(compare)[0]});
+        const data=read(doc,uid,field);
+        if(!pinball)data.game=upgrade(data.game);
+        const payload=()=>({ranked,now:Date.now(),game:pinball?null:view(data.game),best:data.history.slice().sort(compare)[0],record});
         if(input.action==="load")return send(200,payload());
-        const game=play(data.game,input,input.action==="star"?receivedAt:Date.now());
-        if(!game)return send(409,payload());
-        data.game=game;
-        if(game.end)data.history.push(result(game));
-        const value=JSON.stringify(ranked?keys.seal(uid,data):{data});
+        if(pinball){
+          if(data.history.length&&compare(record,data.history[0])>=0)return send(200,payload());
+          data.history=[record];
+        }else{
+          const game=play(data.game,input,input.action==="star"?receivedAt:Date.now());
+          if(!game)return send(409,payload());
+          data.game=game;
+          if(game.end)data.history.push(result(game));
+        }
+        const value=JSON.stringify(ranked?keys.seal(owner(field,uid),data):{data});
         const saved=await fetch(path+"?updateMask.fieldPaths="+field+"&currentDocument.updateTime="+encodeURIComponent(doc.updateTime)+"&mask.fieldPaths="+field,{
           method:"PATCH",headers,body:JSON.stringify({fields:{[field]:{stringValue:value}}})
         });

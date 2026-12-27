@@ -1,3 +1,4 @@
+import Pinball,{Poster} from "./pinball/Pinball.jsx";
 import {conflict,deduce,timeBonus,timeTiers} from "../server/stars/logic.js";
 import React,{useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
@@ -135,6 +136,7 @@ function Ranking({rows}){
 
 export default function Minis({legacy,user,onClose}){
   const [open,setOpen]=useState(!legacy);
+  const [choice,choose]=useState(null);
   const [page,setPage]=useState("home"),[data,setData]=useState(null),[rows,setRows]=useState([]);
   const [busy,setBusy]=useState(false),[error,setError]=useState(""),[mark,setMark]=useState(false),[miss,setMiss]=useState(null);
   const lock=useRef(false),dialog=useRef(),timer=useRef();
@@ -165,17 +167,28 @@ export default function Minis({legacy,user,onClose}){
     d.showModal();
     const old=document.body.style.overflow;
     document.body.style.overflow="hidden";
-    send("load");
+    choose(null);
     return ()=>{clearTimeout(timer.current);d.close();document.body.style.overflow=old};
   },[open]);
   function back(){
     if(busy)return;
     if(page!=="home"){setPage("home");return}
+    if(choice){choose(null);return}
     if(legacy)setOpen(false);else onClose();
   }
   if(!open)return <button className="msLaunch" disabled={!user} onClick={()=>setOpen(true)}>★ MINIGRY</button>;
   const playing=page==="play"&&g?.phase==="playing";
-  return createPortal(<dialog ref={dialog} className="ms" onCancel={e=>{e.preventDefault();back()}}>
+  return createPortal(<dialog ref={dialog} className="ms" onCancel={e=>{e.preventDefault();if(choice!=="pin")back()}}>
+    {choice==="pin"?<Pinball dialog={dialog} close={()=>choose(null)}/>:!choice?<main>
+      <header><button aria-label="Wróć" onClick={back}><ChevronLeft/></button><h1>Minigry</h1><Trophy color="#ffd04f"/></header>
+      <button className="pbSelect" onClick={()=>choose("pin")}>
+        <Poster/><div><small>NOWOŚĆ · ARCADE</small><h2>Rockstar Pinball</h2><p>3 kulki · 6 misji · TOP 10</p></div><b>→</b>
+      </button>
+      <button className="pbSelect" onClick={()=>{choose("stars");send("load")}}>
+        <div className="msArt" aria-hidden="true">{[0,0,4,4,0,0,0,4,1,1,4,4,1,3,3,4].map((c,i)=><i key={i} style={{background:colors[c]}}>{[1,7,8,14].includes(i)&&<Star fill="currentColor"/>}</i>)}</div>
+        <div><small>LOGICZNE</small><h2>Konstelacje</h2><p>20 plansz · 5 żyć · TOP 10</p></div><b>→</b>
+      </button>
+    </main>:
     <main className={playing?"msPlaying":""}>
       <header><button aria-label="Wróć" onClick={back}><ChevronLeft/></button>
         <h1>{page==="home"?"Minigry":page==="top"?"Ranking":"Konstelacje"}</h1>
@@ -220,6 +233,6 @@ export default function Minis({legacy,user,onClose}){
         <button className="cta" disabled={busy} onClick={()=>send(active?"next":"start")}>{active?"Następna plansza":"Nowa gra"}</button>
         {data.ranked&&g.end&&<button className="secondary" disabled={busy} onClick={()=>send("top")}>Ranking TOP 10</button>}
       </section>}
-    </main>
+    </main>}
   </dialog>,document.body)
 }
