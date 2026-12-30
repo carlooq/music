@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react'
 import {soundscape} from './sound'
 import {BookOpen,Play,Zap,Volume2,VolumeX,Pause,X,Maximize,Trophy,ChevronLeft} from 'lucide-react'
 import {create,step,HZ,routes} from './engine'
+import {snapshot,interpolate} from './motion'
 import {assets,paint} from './scene'
 import './echo.css'
 
@@ -89,11 +90,12 @@ export default function Echo({uid,leave}){
     document.addEventListener('visibilitychange',blur)
     let id,last=performance.now(),delta=0
     const run=game.current
-    let endedAt
+    let endedAt,previous=snapshot(run),hudTick=-2
     function frame(now){
       delta+=Math.min(.1,(now-last)/1000)
       last=now
       while(delta>=1/HZ && !run.end){
+        previous=snapshot(run)
         step(run,input)
         if(!muted)for(const event of run.events)sound.current?.fx(event)
         input.press=input.duck=input.fire=false
@@ -101,8 +103,10 @@ export default function Echo({uid,leave}){
       }
       if(run.end)endedAt??=now
       const elapsed=endedAt==null?0:(now-endedAt)/(run.end==='win'?680:880)
-      paint(canvas.current,art,run,Math.min(elapsed,1))
-      refresh(run.end ? -1 : Math.floor(run.ticks/6))
+      const view=run.end?run:interpolate(previous,run,delta*HZ)
+      paint(canvas.current,art,view,Math.min(elapsed,1))
+      const nextTick=run.end?-1:Math.floor(run.ticks/6)
+      if(nextTick!==hudTick){hudTick=nextTick;refresh(hudTick)}
       if(elapsed>=1)stop(run)
       else id=requestAnimationFrame(frame)
     }

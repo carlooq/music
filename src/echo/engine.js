@@ -43,7 +43,8 @@ export function create(level) {
     x+=gap
   }
   const crystals=(routes[level].crystals||[]).map(x=>({x,y:tiles.find(t=>x>=t.x && x<t.x+t.w).y}))
-  return {crystals,shots:[],cooldown:0,slideTimer:0,events:[],level,tiles,notes,traps,finish:x-115,x:100,y:400,vy:0,ticks:0,ground:true,
+  return {motion:{stride:0,air:0,slide:0,pitch:0,recoil:0},jumpTick:null,
+    crystals,shots:[],cooldown:0,slideTimer:0,events:[],level,tiles,notes,traps,finish:x-115,x:100,y:400,vy:0,ticks:0,ground:true,
     grace:0,buffer:0,extra:level>=2,slide:false,collected:0,end:null}
 }
 export function step(g,keys){
@@ -72,6 +73,9 @@ export function step(g,keys){
   if(g.ground)g.grace=11
   if(g.buffer && (g.grace || g.extra)){
     g.events.push(g.grace?'jump':'double')
+    g.jumpTick=g.ticks
+    g.released=false
+    if(!g.grace)g.doubleAt={x:g.x,y:g.y,tick:g.ticks}
     g.slideTimer=0
     if(!g.grace)g.extra=false
     g.grace=g.buffer=0
@@ -80,9 +84,15 @@ export function step(g,keys){
   }
   if(g.buffer)g.buffer--
   if(g.grace)g.grace--
-  if(!keys.hold && g.vy < -535)g.vy=-535
+  // One release impulse over the first 175 ms. Holding longer keeps the
+  // original full jump arc. A quick tap still clears the first gap.
+  if(!keys.hold && !g.released && g.jumpTick!==null && g.vy<0){
+    g.vy+=185*Math.max(0,1-(g.ticks-g.jumpTick)/21)
+    g.released=true
+  }
 
-  g.x+=(routes[g.level].speed+(g.slide?28:0))/HZ
+  const dx=(routes[g.level].speed+28*g.motion.slide)/HZ
+  g.x+=dx
   const old=g.y
   g.vy+=1750/HZ
   g.y+=g.vy/HZ
@@ -96,10 +106,24 @@ export function step(g,keys){
       break
     }
   }
-  g.slide=!!(g.level && g.ground && (keys.down||g.slideTimer))
+  // Don't stand up into a hazard if the finger lifts halfway through.
+  const inside=sliding && g.traps.some(t=>t.hanging && Math.abs(t.x-g.x)<(t.kind==='vine'?55:44))
+  g.slide=!!(g.level && g.ground && (keys.down||g.slideTimer||inside))
   if(g.slideTimer)g.slideTimer--
   if(g.ground && !grounded){g.landed=g.ticks;g.events.push('land')}
   if(g.slide && !sliding)g.events.push('slide')
+  const m=g.motion
+  const previousStep=Math.floor(m.stride*2)
+  if(g.ground && !grounded)m.stride=previousStep/2
+  else if(g.ground && !g.slide)m.stride+=dx/112
+  if(g.ground && !g.slide && grounded && Math.floor(m.stride*2)>previousStep){
+    g.foot={tick:g.ticks,x:g.x+6,y:g.y}
+    g.events.push('foot')
+  }
+  m.air=Math.max(0,Math.min(1,m.air+(g.ground?-1/10:1/11)))
+  m.slide=Math.max(0,Math.min(1,m.slide+(g.slide?1/9:-1/13)))
+  m.pitch+=(Math.max(-1,Math.min(1,g.vy/620))-m.pitch)*.19
+  m.recoil+=((g.cooldown>23?1:0)-m.recoil)*.32
   const height=g.slide?24:56
   if(g.crystals.some(c=>!c.broken && Math.abs(c.x-g.x)<32 && g.y>c.y-170))g.end='Rozbij kryształ'
   if(g.y>565)g.end='Przepaść'

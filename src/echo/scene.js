@@ -2,7 +2,8 @@ import vine from './vine.webp'
 import {CLEARANCE} from './engine'
 import forest from './forest.webp'
 import spirit from './actions.webp'
-import run from './run.webp'
+import rig from './rig.webp'
+import {animateEcho} from './motion'
 import props from './props.webp'
 import canopy from './land0.webp'
 import cave from './land1.webp'
@@ -10,7 +11,7 @@ import fringe from './fringe.webp'
 import moss from './moss.webp'
 
 export async function assets(){
-  return Promise.all([forest,spirit,moss,vine,run,props,canopy,cave,fringe].map(async src=>{
+  return Promise.all([forest,spirit,moss,vine,rig,props,canopy,cave,fringe].map(async src=>{
     const img=new Image()
     img.src=src
     await img.decode()
@@ -18,7 +19,7 @@ export async function assets(){
   }))
 }
 
-export function paint(canvas,[woods,hero,ground,thorn,stride,atlas,autumn,cavern,plants],g,ending=0){
+export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,plants],g,ending=0){
   const c=canvas.getContext('2d')
   const scale=Math.min(2,devicePixelRatio)
   const w=Math.round(canvas.clientWidth*scale), h=Math.round(canvas.clientHeight*scale)
@@ -145,7 +146,7 @@ export function paint(canvas,[woods,hero,ground,thorn,stride,atlas,autumn,cavern
     c.save()
     c.translate(gem.x,gem.y-86)
     if(gem.broken){
-      const f=(g.ticks-gem.broken)/85
+      const f=Math.max(0,g.ticks-gem.broken)/85
       if(f<1){
         c.globalAlpha=1-f
         glow(0,0,230*(1-f),'#e2cbff')
@@ -179,7 +180,7 @@ export function paint(canvas,[woods,hero,ground,thorn,stride,atlas,autumn,cavern
   for(const n of g.notes){
     if(n.x<cam-15 || n.x>cam+width+15)continue
     if(n.taken){
-      const f=(g.ticks-n.taken)/45
+      const f=Math.max(0,g.ticks-n.taken)/45
       if(f<1)for(let i=0;i<7;i++)orb(n.x+Math.cos(i*4)*36*f,n.y+Math.sin(i*4)*36*f,3*(1-f),'#fff8bf')
     }else{
       const y=n.y+Math.sin(time*4+n.x)*3
@@ -205,10 +206,10 @@ export function paint(canvas,[woods,hero,ground,thorn,stride,atlas,autumn,cavern
   // Wisps, moss kicked up on landing, and the sliding wake.
   if(!ending)for(let i=0;i<13;i++){
     const f=(i/13+time*2)%1
-    const py=g.y-(g.slide?6:30)+Math.sin(i+time*7)*6-g.vy*.08*f
+    const py=g.y-20+12*g.motion.slide+Math.sin(i+time*7)*6-g.vy*.08*f
     orb(g.x-32-f*66,py,(1-f)*4,'#96fffcc4')
   }
-  if(g.landed && g.ticks-g.landed<35){
+  if(g.landed && g.ticks>=g.landed && g.ticks-g.landed<35){
     const t=(g.ticks-g.landed)/35
     for(let i=0;i<12;i++){
       orb(g.x-84*t+Math.cos(i*7)*55*t,g.y-(10+i*2)*4*t*(1-t),4*(1-t),i%2?'#fff59c':'#88fda2')
@@ -242,18 +243,35 @@ export function paint(canvas,[woods,hero,ground,thorn,stride,atlas,autumn,cavern
   c.translate(hitX,hitY)
   c.globalAlpha=Math.max(0,1-ending**2)
   glow(0,0,58,'#77f9fe6d')
-  if(death)c.rotate(-death*2.6)
-  else if(!g.ground)c.rotate(g.vy*.00023)
-  const contact=g.landed && g.ticks-g.landed<9
-  const sprint=!ending && !g.slide && g.ground && !contact && g.cooldown<16
-  const frame=death?(death<.46?6:7):ending?1:g.slide?4:g.cooldown>=16?5:contact?3:
-    sprint?Math.floor(g.x/12)%8:g.vy < -155?0:g.vy<146?1:2
-  const size=sprint?82:g.slide?87:84
-  const height=g.slide?48:contact&&!death?74:82
-  const bottom=sprint?[.89,.92,.92,.9,.88,.92,.92,.91][frame]:[.91,.81,.9,.91,.9,.9,.9,.88][frame]
-  c.drawImage(sprint?stride:hero,frame%4*200+3,Math.floor(frame/4)*200+3,194,194,
-    -size*(death?.5:.66),33-height*bottom,size,height)
+  if(ending){
+    if(death)c.rotate(-death*2.6)
+    const frame=death?(death<.46?6:7):1
+    c.drawImage(hero,frame%4*200+3,frame>=4?203:3,194,194,-42,-40,84,82)
+  }else{
+    // A somersault on the second impulse reads differently from takeoff.
+    const turn=(g.ticks-g.doubleAt?.tick)/46
+    if(turn>0 && turn<1)c.rotate(Math.PI*2*turn*turn*(3-2*turn))
+    c.translate(0,33)
+    animateEcho(c,body,g,time)
+  }
   c.restore()
+  if(g.foot){
+    const f=(g.ticks-g.foot.tick)/20
+    if(f>=0 && f<1)for(let i=0;i<4;i++){
+      orb(g.foot.x-i*6*f,g.foot.y-(7+i*2)*Math.sin(f*Math.PI),2*(1-f),'#ffdf95ca')
+    }
+  }
+  if(g.doubleAt){
+    const f=(g.ticks-g.doubleAt.tick)/38
+    if(f>=0 && f<1){
+      c.save()
+      c.globalAlpha=1-f
+      c.lineWidth=3
+      c.strokeStyle='#bdffff'
+      c.beginPath();c.ellipse(g.doubleAt.x,g.doubleAt.y,8+f*62,4+12*f,0,0,7);c.stroke()
+      c.restore()
+    }
+  }
   // Fast foreground parallax, below the playable plane.
   const shift=(g.x*1.35)%680
   for(let x=-shift;x<width;x+=680)c.drawImage(plants,cam+x,476,682,153)
