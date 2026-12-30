@@ -1,5 +1,5 @@
 import vine from './vine.webp'
-import {CLEARANCE} from './engine'
+import {prepareHazards,hazard,crystal} from './hazards'
 import forest from './forest.webp'
 import spirit from './actions.webp'
 import rig from './rig.webp'
@@ -24,6 +24,7 @@ export async function assets(){
     return src===terrain?prepareTerrain(img):img
   }))
   art[9]=prepareDepth(art[9],art[8])
+  art[11]=prepareHazards(art[11],art[5],art[3])
   return art
 }
 
@@ -45,7 +46,7 @@ function shadowMask(body,g,time){
   return silhouette
 }
 
-export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,plants,layers,night,foes],g,ending=0){
+export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants,layers,night,foes],g,ending=0){
   const c=canvas.getContext('2d',{alpha:false})
   const scale=renderScale(canvas)
   const w=Math.round(canvas.clientWidth*scale), h=Math.round(canvas.clientHeight*scale)
@@ -127,47 +128,9 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
     glow(0,0,195,g.level===3?'#a0e9ff91':'#fff2a87a')
     c.restore()
   }
-  function creature(i,x,y,w,h){
-    c.drawImage(foes,i%3*300+3,i<3?1:270,294,i<3?258:324,x-w/2,y-h/2,w,h)
-  }
   for(const t of g.traps){
-    if(Math.abs(t.x-cam-width/2)>width/2+80)continue
-    c.save()
-    c.translate(t.x,t.y)
-    if(t.skin==='lantern'){
-      c.strokeStyle='#4b3220';c.lineWidth=5
-      c.beginPath();c.moveTo(0,-490);c.lineTo(0,-156);c.stroke()
-      glow(0,-105,95,'#ffb23993')
-      creature(5,0,-115,112,137)
-      c.restore()
-      continue
-    }
-    if(t.kind==='vine'){
-      // Fix the lowest tip exactly at the collision plane.
-      c.drawImage(thorn,-51+Math.sin(time*2+t.x)*2,-CLEARANCE-420,102,420)
-      c.restore()
-      continue
-    }
-    shade((t.x-lightX)*.03,1,t.hanging?29:51,t.hanging?.48:.89)
-    if(t.kind==='bat'){
-      const flap=Math.sin(time*16)
-      if(t.skin==='hornet')creature(2,0,-70,77,57+9*Math.sin(time*38))
-      else prop(3,0,-66+flap*4,88,68+flap*11)
-      glow(0,-65,30,'#ff912443')
-    }else if(t.skin==='hedgehog'){
-      creature(0,0,-22-Math.abs(Math.sin(time*11))*4,66,50)
-    }else if(t.skin==='plant'){
-      creature(1,0,-t.size/2,63,t.size+8)
-    }else if(t.kind==='bramble'){
-      c.translate(0,-20)
-      c.rotate((t.x-t.origin)/22)
-      prop(1,0,0,56,52)
-    }else{
-      const size=t.size||49
-      glow(0,-size*.5,55,'#ff67005c')
-      prop(2,0,-size*.5,69,size+8)
-    }
-    c.restore()
+    if(Math.abs(t.x-cam-width/2)>width/2+96)continue
+    hazard(c,foes,t,time,lightX,g.tiles[t.tile].y,glow,orb)
   }
   c.save()
   for(const gem of g.crystals){
@@ -196,12 +159,7 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
       glow(0,563,117,'#f77affaf')
       c.restore()
       glow(0,0,137+10*Math.sin(time*5),'#d712f7ad')
-      const variant=g.crystals.indexOf(gem)
-      if(variant%2===0)prop(0,0,1,118,181)
-      else creature(variant===1?4:3,0,Math.sin(time*4)*6,136,172)
-      c.globalCompositeOperation='screen'
-      glow(0,0,30+16*Math.sin(time*5),'#ffedff')
-      for(let j=0;j<9;j++)orb(Math.cos(j+time)*49,78-(time*46+j*35)%172,2,'#fdccff')
+      crystal(c,foes,g.crystals.indexOf(gem),time,Math.tanh((lightX-gem.x)/240),glow)
     }
     c.restore()
   }
