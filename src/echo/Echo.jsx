@@ -15,6 +15,11 @@ export default function Echo({uid,leave}){
   const key='echo:lab:2:'+uid
   const sound=useRef(null)
   const fps=useRef(null)
+  const [quality,setQuality]=useState(()=>read('echoDisplay').quality==='smooth'?'smooth':'sharp')
+  function display(value){
+    setQuality(value)
+    try{localStorage.setItem('echoDisplay',JSON.stringify({quality:value}))}catch{/* Session only */}
+  }
   const [muted,mute]=useState(false)
   function listen(){
     if(!sound.current)sound.current=soundscape()
@@ -131,7 +136,7 @@ export default function Echo({uid,leave}){
       window.removeEventListener('resize',resize)
       document.removeEventListener('visibilitychange',blur)
     }
-  },[mode,art,level,muted])
+  },[mode,art,level,muted,quality])
   const control=action=>({
     onPointerDown:e=>{
       e.preventDefault()
@@ -176,7 +181,7 @@ export default function Echo({uid,leave}){
       <aside><button aria-label="Pełny ekran" onClick={()=>document.fullscreenElement?document.exitFullscreen():root.current.requestFullscreen?.().catch(()=>{})}><Maximize/></button>
       <button aria-label="Zamknij" onClick={leave}><X/></button></aside>
     </div>:<>
-      <canvas ref={canvas}/>
+      <canvas ref={canvas} data-quality={quality}/>
       {mode==='run' && <div className="echoTouch">
         <button aria-label={level?'Wślizg':'Krótki lub długi skok'} {...control(level?'down':'hold')}><span>{level?'↓  Wślizg':'↑  Skok'}</span></button>
         <button aria-label="Skok" {...control('hold')}><span>↑  Skok</span></button>
@@ -194,6 +199,10 @@ export default function Echo({uid,leave}){
         <h2>{mode==='pause'?'Pauza':won?level===routes.length-1?'Las znów śpiewa!':'Brama otwarta!':g.end}</h2>
         {mode==='pause' && fps.current!=null && <small>Przed pauzą · {fps.current} FPS</small>}
         <p>{won?g.collected*10+' pkt · '+seconds(data.last.ticks)+' łącznie · prób '+data.last.tries:route.help}</p>
+        {mode==='pause' && <div role="group" aria-label="Priorytet obrazu" className="echoQuality">
+          <button aria-pressed={quality==='sharp'} onClick={()=>display('sharp')}>Ostrość</button>
+          <button aria-pressed={quality==='smooth'} onClick={()=>display('smooth')}>Płynność</button>
+        </div>}
         <footer>
           <button onClick={()=>{if(mode==='pause')save({...data,ticks:data.ticks+g.ticks});set('menu')}}><ChevronLeft/>Trasy</button>
           {mode==='pause'?<button className="echoGo" onClick={()=>{if(!muted)listen();set('run')}}>Wznów</button>:<>

@@ -12,7 +12,7 @@ import terrain from './terrain.webp'
 import scenery from './scenery.webp'
 import valley from './valley.webp'
 import creatures from './creatures.webp'
-import {landscape,drawTile,prepareTerrain,darken,renderScale} from './world'
+import {panorama,landscape,drawTile,prepareTerrain,darken,renderScale,lightSource,water} from './world'
 
 export async function assets(){
   return Promise.all([forest,spirit,terrain,vine,rig,props,canopy,cave,fringe,scenery,valley,creatures].map(async src=>{
@@ -25,29 +25,38 @@ export async function assets(){
   }))
 }
 
+let silhouette
+function shadowMask(body,g,time){
+  if(!silhouette){
+    silhouette=document.createElement('canvas')
+    silhouette.width=120;silhouette.height=96
+  }
+  const p=silhouette.getContext('2d')
+  p.clearRect(0,0,120,96)
+  p.save()
+  p.translate(72,88)
+  animateEcho(p,body,g,time)
+  p.globalCompositeOperation='source-in'
+  p.fillStyle='#06102b'
+  p.fillRect(-72,-88,120,96)
+  p.restore()
+  return silhouette
+}
+
 export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,plants,layers,night,foes],g,ending=0){
-  const c=canvas.getContext('2d',{alpha:false,desynchronized:true})
-  const scale=renderScale(canvas,g.ticks)
+  const c=canvas.getContext('2d',{alpha:false})
+  const scale=renderScale(canvas)
   const w=Math.round(canvas.clientWidth*scale), h=Math.round(canvas.clientHeight*scale)
   if(!w||!h)return
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  c.imageSmoothingEnabled=true
   const bg=[woods,night,autumn,cavern][g.level]
   const time=g.ticks/120+ending*.45
   const death=g.end==='win'?0:ending
   const shake=death?Math.sin(death*93)*Math.max(0,1-death*5)*7:0
   const zoom=1-.065*g.level/2-.025*Math.sin(Math.min(1,time/3)*Math.PI/2)
   const unit=h*zoom/540, width=w/unit, cam=g.x-width*.25
-  const bw=Math.max(w,h*bg.width/bg.height)
-  const offset=(g.x*.23*h/540)%(bw*2)
-  c.setTransform(1,0,0,1,0,0)
-  c.drawImage(bg,-offset,0,bw,h)
-  c.save()
-  c.translate(2*bw-offset,0)
-  c.scale(-1,1)
-  c.drawImage(bg,-1,0,bw+2,h)
-  c.restore()
-  if(offset>bw)c.drawImage(bg,bw*2-offset-1,0,bw+1,h)
-
+  const sky=panorama(c,bg,g.x)
   c.setTransform(unit,0,0,unit,(-cam+shake)*unit,h*.6*(1-zoom))
   function orb(x,y,r,color){
     c.fillStyle=color
@@ -97,9 +106,18 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
     c.beginPath();c.moveTo(x-11,y+wing);c.quadraticCurveTo(x-4,y-4,x,y)
     c.quadraticCurveTo(x+4,y-4,x+11,y+wing);c.stroke()
   }
+  water(c,cam,width,time,g.level,sky)
+  const lightX=cam+lightSource(width,time,g.level)
   for(const t of g.tiles){
     if(t.x>cam+width || t.x+t.w<cam)continue
     drawTile(c,ground,t,time)
+    // The light pool follows the direction of the shafts above.
+    c.save()
+    c.beginPath();c.rect(t.x,t.y-7,t.w,15);c.clip()
+    c.translate(lightX-t.y*.53,t.y)
+    c.scale(1,.052)
+    glow(0,0,195,g.level===3?'#a0e9ff91':'#fff2a87a')
+    c.restore()
   }
   function creature(i,x,y,w,h){
     c.drawImage(foes,i%3*300+3,i<3?1:270,294,i<3?258:324,x-w/2,y-h/2,w,h)
@@ -122,7 +140,7 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
       c.restore()
       continue
     }
-    shade(0,0,45)
+    shade((t.x-lightX)*.03,1,t.hanging?29:51,t.hanging?.48:.89)
     if(t.kind==='bat'){
       const flap=Math.sin(time*16)
       if(t.skin==='hornet')creature(2,0,-70,77,57+9*Math.sin(time*38))
@@ -165,7 +183,10 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
         }
       }
     }else{
-      shade(0,86,76)
+      shade((gem.x-lightX)*.034,86,100,.9)
+      c.save();c.scale(1,.15)
+      glow(0,563,117,'#f77affaf')
+      c.restore()
       glow(0,0,137+10*Math.sin(time*5),'#d712f7ad')
       const variant=g.crystals.indexOf(gem)
       if(variant%2===0)prop(0,0,1,118,181)
@@ -228,7 +249,21 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
   }
 
   const floor=g.tiles.find(t=>t.x<=g.x && t.x+t.w>=g.x)
-  if(floor)shade(g.x,floor.y+2,46,.88-Math.min(.67,(floor.y-g.y)/380))
+  if(floor && g.y<=floor.y){
+    const lift=floor.y-g.y
+    const cast=(g.x-lightX)/900
+    shade(g.x+cast*lift,floor.y+2,44+lift*.08,.92-Math.min(.7,lift/270))
+    if(!ending && lift<125){
+      const shadow=shadowMask(body,g,time)
+      c.save()
+      c.beginPath();c.rect(floor.x,floor.y-2,floor.w,20);c.clip()
+      c.translate(g.x+cast*lift,floor.y)
+      c.transform(1,0,-cast,-.25,0,0)
+      c.globalAlpha=.58*(1-lift/125)
+      c.drawImage(shadow,-72,-88,120,96)
+      c.restore()
+    }
+  }
   const fall=g.end==='Przepaść'
   const baseY=fall?g.y-75*Math.min(1,death*4):g.y
   const hitX=g.x-58*death
@@ -278,6 +313,10 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
       c.beginPath();c.ellipse(g.doubleAt.x,g.doubleAt.y,8+f*62,4+12*f,0,0,7);c.stroke()
       c.restore()
     }
+  }
+  if(!ending){
+    // Rim lighting on the side facing the source.
+    glow(g.x+12,g.y-(g.slide?18:51),26,g.level===3?'#a1ebff45':'#fff7c43d')
   }
   // Fast foreground parallax, below the playable plane.
   const shift=(g.x*1.35)%680
