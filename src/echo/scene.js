@@ -12,7 +12,7 @@ import terrain from './terrain.webp'
 import scenery from './scenery.webp'
 import valley from './valley.webp'
 import creatures from './creatures.webp'
-import {prepareDepth,foreground,panorama,landscape,drawTile,prepareTerrain,darken,renderScale,lightSource,water} from './world'
+import {cameraFrame,prepareDepth,foreground,panorama,landscape,drawTile,prepareTerrain,darken,renderScale,lightSource,water} from './world'
 
 export async function assets(){
   const art=await Promise.all([forest,spirit,terrain,vine,rig,props,canopy,cave,fringe,scenery,valley,creatures].map(async src=>{
@@ -57,13 +57,10 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
   const time=g.ticks/120+ending*.45
   const death=g.end==='win'?0:ending
   const shake=death?Math.sin(death*93)*Math.max(0,1-death*5)*7:0
-  const zoom=1-.065*g.level/2-.025*Math.sin(Math.min(1,time/3)*Math.PI/2)
-  const unit=h*zoom/540, width=w/unit, cam=g.x-width*.25
-  // Ease upward on high jumps, without following the running bob.
-  const lift=Math.max(0,Math.min(1,(310-g.y)/210))
-  const rise=lift*lift*(3-2*lift)*24
+  const frame=cameraFrame(g.level,g.y,time)
+  const unit=h/frame.height, width=w/unit, cam=g.x-width*.25
   panorama(c,bg,g.x,g.level)
-  c.setTransform(unit,0,0,unit,(-cam+shake)*unit,h*.6*(1-zoom)+rise*unit)
+  c.setTransform(unit,0,0,unit,(-cam+shake)*unit,-frame.top*unit)
   function orb(x,y,r,color){
     c.fillStyle=color
     c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
@@ -87,7 +84,7 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
     const row=index<3?0:1
     c.drawImage(atlas,index%3*300+2,row?288:0,296,row?293:280,x-w/2,y-h/2,w,h)
   }
-  landscape(c,layers,g,cam,width,time,rise)
+  landscape(c,layers,g,cam,width,time,frame.rise)
   for(let i=0;i<38;i++){
     const x=cam+((i*1799+50000-g.x*.4)%width)
     orb(x,45+(i*113)%480+Math.sin(time+i)*13,1+i%3*.45,i%2?'#ffde8dba':'#83fffdb8')
@@ -287,8 +284,8 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
   }
   // Fast foreground parallax, below the playable plane.
   const shift=(g.x*1.35)%680
-  for(let x=-shift;x<width;x+=680)c.drawImage(plants,cam+x,497,682,103)
-  foreground(c,layers,g,cam,width,time,rise)
+  for(let x=-shift;x<width;x+=680)c.drawImage(plants,cam+x,frame.top+frame.height-33,682,90)
+  foreground(c,layers,g,cam,width,time,frame)
   c.setTransform(1,0,0,1,0,0)
 
 }

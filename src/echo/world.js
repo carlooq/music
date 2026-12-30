@@ -5,6 +5,17 @@ export function renderScale(canvas,dpr=window.devicePixelRatio || 1){
   if(canvas.dataset?.quality==='smooth')return 1
   return Math.max(1,Math.min(dpr,2,Math.sqrt(780000/area)))
 }
+// Keep the river in frame during a run. Only follow Echo when a high
+// jump approaches the top of the view, leaving room for the HUD.
+export function cameraFrame(level,y,time){
+  const zoom=.935-.022*level-.02*Math.sin(Math.min(1,time/3)*Math.PI/2)
+  const height=540/zoom
+  const top=453-height*.71
+  const lift=Math.max(0,top+180-y)
+  const rise=lift<100?lift*lift/200:lift-50
+  return {height,top:top-rise,rise}
+}
+
 function buffer(w,h){
   const layer=document.createElement('canvas')
   layer.width=w;layer.height=h
@@ -183,7 +194,7 @@ export function water(c,cam,width,time,level,tiles,ground){
   const w=c.canvas.width,h=c.canvas.height-shore
   if(h<=0)return
   let lake=reflections.get(c)
-  const rw=Math.ceil(w*.62),rh=Math.ceil(h*.8)
+  const rw=Math.ceil(w*.62),rh=Math.ceil(c.canvas.height*.24)
   if(!lake || lake.width!==rw || lake.height!==rh){
     lake=buffer(rw,rh)
     reflections.set(c,lake)
@@ -275,22 +286,22 @@ function riverMist(level){
 
 // Large, soft shapes travel faster than the player. Keep them outside
 // the jump corridor, including on the zoomed-out crystal route.
-export function foreground(c,depth,g,cam,width,time,rise){
+export function foreground(c,depth,g,cam,width,time,frame){
   const top=g.level===3?depth.geode:depth.crown
   const scroll=g.x*1.19
   const start=-(scroll%1570)
   for(let x=start-1570;x<width;x+=1570){
     if(x+630<0)continue
     c.save()
-    c.translate(cam+x,85+Math.sin(time*.72)*5+rise*.19)
+    c.translate(cam+x,frame.top+70+Math.sin(time*.72)*5)
     c.scale(1,-1)
     c.drawImage(top,0,0,630,top.height*630/top.width)
     c.restore()
   }
-  const bottom=540+g.level*9
+  const bottom=frame.top+frame.height
   const shift=g.x*1.43%1360
   for(let x=-shift-1360;x<width;x+=1360){
     if(x+1380<0)continue
-    c.drawImage(depth.leaves,cam+x,bottom-102+rise*.43,1380,204)
+    c.drawImage(depth.leaves,cam+x,bottom-47,1380,165)
   }
 }
