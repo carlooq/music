@@ -14,7 +14,7 @@ test('Stopa pozostaje w miejscu względem platformy podczas podparcia',()=>{
 
 test('Wysokość skoku rośnie z czasem nacisku, a pełny skok zachowuje zasięg',()=>{
   let last=0
-  for(let duration=0;duration<=21;duration++){
+  for(let duration=0;duration<=30;duration++){
     const g=create(0)
     let top=0
     for(let i=0;i<110;i++){
@@ -53,7 +53,7 @@ test('Wślizg obniża pozycję od razu, a skok natychmiast go przerywa',()=>{
 test('Puszczenie wślizgu pod pnączem nie podnosi Echo przed wyjazdem',()=>{
   const g=create(1)
   g.x=g.traps[0].x-60
-  for(let i=0;i<55;i++)step(g,{down:i<19})
+  for(let i=0;i<85;i++)step(g,{down:i<19})
   assert.ok(!g.slide && !g.end)
 })
 test('Można skoczyć zaraz po zejściu z krawędzi i tuż przed lądowaniem',()=>{
@@ -67,4 +67,45 @@ test('Można skoczyć zaraz po zejściu z krawędzi i tuż przed lądowaniem',()
   step(g,{press:true,hold:true})
   for(let i=0;i<9;i++)step(g,{hold:true})
   assert.ok(g.vy<0)
+})
+
+test('Przytrzymanie nie przedłuża wślizgu ani nie uruchamia następnego',()=>{
+  const g=create(1)
+  let count=0
+  for(let i=0;i<130;i++){
+    step(g,{down:true})
+    if(g.slide)count++
+  }
+  assert.equal(count,78)
+  assert.equal(g.slide,false)
+  step(g,{})
+  step(g,{duck:true})
+  assert.equal(g.slide,true)
+})
+test('Po skoku z wślizgu trzymany palec nie włącza go przy lądowaniu',()=>{
+  const g=create(1)
+  for(let i=0;i<120;i++)step(g,{down:true,press:i===5,hold:true})
+  assert.ok(g.ground && !g.slide && !g.end)
+})
+
+test('Tuż przed lądowaniem naciśnięcie wyzwala zwykły skok z ziemi',()=>{
+  const g=create(2)
+  Object.assign(g,{ground:false,y:388,vy:460})
+  const events=[]
+  for(let i=0;i<9;i++){
+    step(g,{press:i===0,hold:true})
+    events.push(...g.events)
+  }
+  assert.deepEqual(events,['land','jump'])
+  assert.ok(g.extra && g.vy<0)
+})
+test('Na ruchomym moście pozycja stóp podąża za nawierzchnią',()=>{
+  const g=create(0), bridge=g.tiles[1]
+  Object.assign(g,{support:1,x:bridge.x+10,y:bridge.y})
+  for(let i=0;i<150;i++){
+    step(g,{})
+    assert.equal(g.y,bridge.y)
+    assert.ok(g.ground)
+  }
+  assert.notEqual(bridge.y,bridge.base)
 })

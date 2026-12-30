@@ -1,11 +1,15 @@
-.echoGame{position:fixed;inset:0;z-index:2147483647;background:#04172e;color:#fff;isolation:isolate;user-select:none;-webkit-user-select:none;overscroll-behavior:none;font:600 clamp(13px,3.35vh,19px)/1.42 system-ui,sans-serif}
+@font-face{font-family:"Echo Alegreya";src:url("./alegreya-sans-latin-ext-700-normal.woff2") format("woff2");font-weight:700;font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:"Echo Alegreya";src:url("./alegreya-sans-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2190-21FF;}
+@font-face{font-family:"Echo Cinzel";src:url("./cinzel-latin-ext-700-normal.woff2") format("woff2");font-weight:700;font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:"Echo Cinzel";src:url("./cinzel-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2190-21FF;}
+.echoGame{position:fixed;inset:0;z-index:2147483647;background:#04172e;color:#fff;isolation:isolate;user-select:none;-webkit-user-select:none;overscroll-behavior:none;font:700 clamp(14px,3.75vh,21px)/1.42 "Echo Alegreya",sans-serif}
 .echoGame *{box-sizing:border-box}
 .echoGame canvas,.echoCover,.echoOverlay,.echoRotate{position:absolute;inset:0;width:100%;height:100%}
 .echoGame canvas{touch-action:none}
 .echoGame section{width:55%;max-height:100%;padding:3vh 0 3vh max(5vw,env(safe-area-inset-left));overflow:auto}
 .echoGame small{color:#77fbe8;letter-spacing:.18em;font-weight:800}
 .echoGame h1,.echoGame h2,.echoGame p,.echoGame nav,.echoGame footer{margin:0}
-.echoGame h2{color:#ffe8a6;font:700 clamp(21px,6vh,42px)/1.25 Georgia}
+.echoGame h2{color:#ffe8a6;font:700 clamp(21px,6vh,42px)/1.25 "Echo Cinzel",serif}
 .echoGame p{margin:2vh 0;color:#e3ecf8;max-width:45ch}
 .echoGame strong{color:#fff3cb}
 .echoGame button,.echoGame header span{font:inherit;color:white;border:1px solid #a1e4ff59;background:#092643e6;display:inline-flex;align-items:center;justify-content:center;gap:.45em;padding:.7em 1em;border-radius:1.6em;touch-action:manipulation;cursor:pointer}
@@ -36,21 +40,21 @@
 .echoGame .echoPad:active{background:#985eea}
 .echoCover{display:flex;align-items:center;background:linear-gradient(90deg,#010c20b5,#02122cbc 30%,transparent 55%),url('./title.webp') 61% center/cover}
 .echoCover section{position:relative;text-align:center;width:44%;padding:2vh 2vw 2vh max(3vw,env(safe-area-inset-left));scrollbar-width:thin}
-.echoCover h1{font:italic bold min(21vh,11vw)/.95 Georgia,serif;letter-spacing:-.05em;color:#ffefbd;background:linear-gradient(#fffdf1 22%,#ffe8a5 60%,#df9f49);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 1px #311b10) drop-shadow(0 0 18px #ffa52547);padding-right:.08em}
-.echoCover h2{color:#fff2cb;letter-spacing:.16em;text-transform:uppercase;font:normal min(3.35vh,1.93vw)/1.8 Georgia,serif}
+.echoCover h1{font:700 min(18vh,10vw)/1.07 "Echo Cinzel",serif;letter-spacing:-.05em;color:#ffefbd;background:linear-gradient(#fffdf1 22%,#ffe8a5 60%,#df9f49);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 1px #311b10) drop-shadow(0 0 18px #ffa52547);padding-right:.08em}
+.echoCover h2{color:#fff2cb;letter-spacing:.16em;text-transform:uppercase;font:700 min(3.35vh,1.93vw)/1.8 "Echo Cinzel",serif}
 .echoRule{display:flex;align-items:center;justify-content:center;gap:1em;color:#ffdb88;margin:1vh 0 2vh}
 .echoRule:before,.echoRule:after{content:'';height:1px;width:27%;background:linear-gradient(90deg,transparent,#edc477)}
 .echoRule:after{transform:rotate(180deg)}
 .echoCover small{font-size:.77em;text-transform:uppercase;color:#9be2e8;letter-spacing:.23em}
 .echoCover nav{justify-content:center;margin:2.6vh 0;gap:2.4vw}
 .echoCover button,.echoGame header button{border:1px solid #e6c9829c;color:#ffe8b1;background:linear-gradient(#123757db,#06162cec);box-shadow:inset 0 0 10px #50eeff12,0 3px 9px #0006;padding:0;width:clamp(36px,10vh,54px);aspect-ratio:1;border-radius:50%}
-.echoCover nav button{position:relative;font:600 1.15em Georgia;width:clamp(34px,9vh,48px)}
+.echoCover nav button{position:relative;font:600 1.15em "Echo Cinzel",serif;width:clamp(34px,9vh,48px)}
 .echoCover nav button+button:before{content:'';position:absolute;right:100%;width:2.4vw;height:1px;background:#d9bd7a99}
 .echoCover button[aria-pressed=true],.echoGame .echoGo{color:#381f10;background:linear-gradient(155deg,#fff4c8,#ffce78 70%,#df9548);border:1px solid #fff3bd;box-shadow:0 0 0 3px #553c24,0 0 0 4px #d5ab62,0 0 25px #ffc45d60}
-.echoCover h3{margin:1vh 0;color:#ffedc3;font:normal min(5.5vh,3vw)/1.2 Georgia;animation:echoReveal .35s ease-out}
-.echoCover p{margin:1vh auto 3vh;font-weight:500;max-width:34ch;min-height:2.8em;text-shadow:0 2px 6px black}
+.echoCover h3{margin:1vh 0;color:#ffedc3;font:700 min(5.5vh,3vw)/1.2 "Echo Cinzel",serif;animation:echoReveal .35s ease-out}
+.echoCover p{margin:1vh auto 3vh;font-weight:700;max-width:34ch;min-height:2.8em;text-shadow:0 2px 6px black}
 .echoCover footer{justify-content:center;gap:1.55vw;margin:2vh 0}
-.echoCover .echoGo{width:46%;height:clamp(39px,10.5vh,58px);aspect-ratio:auto;font:700 1.02em Georgia;text-transform:uppercase;letter-spacing:.12em}
+.echoCover .echoGo{width:46%;height:clamp(39px,10.5vh,58px);aspect-ratio:auto;font:700 1.02em "Echo Cinzel",serif;text-transform:uppercase;letter-spacing:.12em}
 .echoCover section>button{width:auto;padding:.45em 1em;aspect-ratio:auto;border-radius:2em}
 .echoStars{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .echoStars i{position:absolute;width:3px;height:3px;background:#ffefa3;box-shadow:0 0 7px 2px #ffbd52;border-radius:50%;animation:echoFloat 6s infinite ease-in-out}
@@ -64,3 +68,10 @@
 .echoOverlay{animation:echoReveal .26s ease-out;background:radial-gradient(#01091e55,#01091ead)}
 .echoOverlay section{background:linear-gradient(150deg,#12324aec,#041327f7);border-color:#e4c078ad;box-shadow:0 12px 64px #01061380,inset 0 0 0 4px #041327,inset 0 0 0 5px #efcc7850}
 @media(max-height:360px){.echoCover h1{font-size:17vh}.echoCover p{margin-bottom:2vh}.echoRule{margin:0 auto}.echoCover section{width:49%}}
+
+.echoGame canvas{box-shadow:0 0 0 1px #021023}
+.echoGame canvas+div.echoTouch{background:radial-gradient(ellipse at 50% 50%,transparent 53%,#01051b80 105%)}
+.echoGame header span{font-size:1em;font-weight:700}
+.echoCover nav button{font-family:"Echo Alegreya",sans-serif;font-size:1.24em}
+.echoCover .echoGo{font-size:.96em}
+.echoCover h2{letter-spacing:.11em}

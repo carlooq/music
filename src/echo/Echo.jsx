@@ -14,6 +14,7 @@ const blank=()=>({tries:0,ticks:0,top:[]})
 export default function Echo({uid,leave}){
   const key='echo:lab:2:'+uid
   const sound=useRef(null)
+  const fps=useRef(null)
   const [muted,mute]=useState(false)
   function listen(){
     if(!sound.current)sound.current=soundscape()
@@ -38,6 +39,7 @@ export default function Echo({uid,leave}){
   }
   function start(){
     if(!muted)listen()
+    fps.current=null
     game.current=create(level)
     keys.current={}
     save({...data,tries:data.tries+1})
@@ -90,9 +92,18 @@ export default function Echo({uid,leave}){
     document.addEventListener('visibilitychange',blur)
     let id,last=performance.now(),delta=0
     const run=game.current
-    let endedAt,previous=snapshot(run),hudTick=-2
+    let endedAt,previous=snapshot(run),hudTick=-2,windowStart,frames=0
     function frame(now){
-      delta+=Math.min(.1,(now-last)/1000)
+      if(windowStart===undefined)windowStart=now
+      else if(!run.end){
+        frames++
+        if(now-windowStart>=750){
+          fps.current=Math.round(frames*1000/(now-windowStart))
+          frames=0
+          windowStart=now
+        }
+      }
+      delta+=Math.max(0,Math.min(.1,(now-last)/1000))
       last=now
       while(delta>=1/HZ && !run.end){
         previous=snapshot(run)
@@ -181,6 +192,7 @@ export default function Echo({uid,leave}){
       </>:<div className="echoOverlay"><section>
         <small>0{level+1} · {route.title}</small>
         <h2>{mode==='pause'?'Pauza':won?level===routes.length-1?'Las znów śpiewa!':'Brama otwarta!':g.end}</h2>
+        {mode==='pause' && fps.current!=null && <small>Przed pauzą · {fps.current} FPS</small>}
         <p>{won?g.collected*10+' pkt · '+seconds(data.last.ticks)+' łącznie · prób '+data.last.tries:route.help}</p>
         <footer>
           <button onClick={()=>{if(mode==='pause')save({...data,ticks:data.ticks+g.ticks});set('menu')}}><ChevronLeft/>Trasy</button>

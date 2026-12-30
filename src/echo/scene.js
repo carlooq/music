@@ -8,31 +8,37 @@ import props from './props.webp'
 import canopy from './land0.webp'
 import cave from './land1.webp'
 import fringe from './fringe.webp'
-import moss from './moss.webp'
+import terrain from './terrain.webp'
+import scenery from './scenery.webp'
+import valley from './valley.webp'
+import creatures from './creatures.webp'
+import {landscape,drawTile,prepareTerrain,darken,renderScale} from './world'
 
 export async function assets(){
-  return Promise.all([forest,spirit,moss,vine,rig,props,canopy,cave,fringe].map(async src=>{
+  return Promise.all([forest,spirit,terrain,vine,rig,props,canopy,cave,fringe,scenery,valley,creatures].map(async src=>{
     const img=new Image()
     img.src=src
     await img.decode()
-    return img
+    const level=[forest,valley,canopy,cave].indexOf(src)
+    if(level>=0)return darken(img,level)
+    return src===terrain?prepareTerrain(img):img
   }))
 }
 
-export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,plants],g,ending=0){
-  const c=canvas.getContext('2d')
-  const scale=Math.min(2,devicePixelRatio)
+export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,plants,layers,night,foes],g,ending=0){
+  const c=canvas.getContext('2d',{alpha:false,desynchronized:true})
+  const scale=renderScale(canvas,g.ticks)
   const w=Math.round(canvas.clientWidth*scale), h=Math.round(canvas.clientHeight*scale)
   if(!w||!h)return
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-  const bg=[woods,woods,autumn,cavern][g.level]
+  const bg=[woods,night,autumn,cavern][g.level]
   const time=g.ticks/120+ending*.45
   const death=g.end==='win'?0:ending
   const shake=death?Math.sin(death*93)*Math.max(0,1-death*5)*7:0
   const zoom=1-.065*g.level/2-.025*Math.sin(Math.min(1,time/3)*Math.PI/2)
   const unit=h*zoom/540, width=w/unit, cam=g.x-width*.25
   const bw=Math.max(w,h*bg.width/bg.height)
-  const offset=(g.x*.14*h/540)%(bw*2)
+  const offset=(g.x*.23*h/540)%(bw*2)
   c.setTransform(1,0,0,1,0,0)
   c.drawImage(bg,-offset,0,bw,h)
   c.save()
@@ -41,8 +47,7 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
   c.drawImage(bg,-1,0,bw+2,h)
   c.restore()
   if(offset>bw)c.drawImage(bg,bw*2-offset-1,0,bw+1,h)
-  c.fillStyle=['#020f2c30','#19093472','#3715333a','#13032e44'][g.level]
-  c.fillRect(0,0,w,h)
+
   c.setTransform(unit,0,0,unit,(-cam+shake)*unit,h*.6*(1-zoom))
   function orb(x,y,r,color){
     c.fillStyle=color
@@ -67,28 +72,13 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
     const row=index<3?0:1
     c.drawImage(atlas,index%3*300+2,row?288:0,296,row?293:280,x-w/2,y-h/2,w,h)
   }
-  // Light through canopy, behind the platforms.
-  c.save()
-  c.globalCompositeOperation='screen'
-  for(let i=0;i<5;i++){
-    c.save()
-    c.translate(cam+width*(.32+.17*i)+Math.sin(time*.45+i)*32,0)
-    c.rotate(.45+.12*Math.sin(i+time*.22))
-    const beam=c.createLinearGradient(-68,0,68,0)
-    beam.addColorStop(0,'transparent')
-    beam.addColorStop(.5,g.level===3?'#a180ff22':'#ffeba01d')
-    beam.addColorStop(1,'transparent')
-    c.fillStyle=beam
-    c.fillRect(-68,-70,136,740)
-    c.restore()
-  }
-  c.restore()
-  for(let i=0;i<60;i++){
+  landscape(c,layers,g,cam,width,time)
+  for(let i=0;i<38;i++){
     const x=cam+((i*1799+50000-g.x*.4)%width)
     orb(x,45+(i*113)%480+Math.sin(time+i)*13,1+i%3*.45,i%2?'#ffde8dba':'#83fffdb8')
   }
   // Three depths of floating leaves, drifting independently of the camera.
-  for(let i=0;i<34;i++){
+  for(let i=0;i<22;i++){
     const depth=(i%3+1)*.32
     const x=cam+(50000+i*317-g.x*depth+Math.sin(time+i)*36)%(width+60)-30
     const y=(73*i+time*(24+i%11))%620-40
@@ -109,16 +99,24 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
   }
   for(const t of g.tiles){
     if(t.x>cam+width || t.x+t.w<cam)continue
-    c.save()
-    c.shadowColor='#030920af';c.shadowBlur=14;c.shadowOffsetY=12
-    c.drawImage(ground,t.x-6,t.y-91,t.w+12,230)
-    c.restore()
+    drawTile(c,ground,t,time)
+  }
+  function creature(i,x,y,w,h){
+    c.drawImage(foes,i%3*300+3,i<3?1:270,294,i<3?258:324,x-w/2,y-h/2,w,h)
   }
   for(const t of g.traps){
     if(Math.abs(t.x-cam-width/2)>width/2+80)continue
     c.save()
     c.translate(t.x,t.y)
-    if(t.hanging){
+    if(t.skin==='lantern'){
+      c.strokeStyle='#4b3220';c.lineWidth=5
+      c.beginPath();c.moveTo(0,-490);c.lineTo(0,-156);c.stroke()
+      glow(0,-105,95,'#ffb23993')
+      creature(5,0,-115,112,137)
+      c.restore()
+      continue
+    }
+    if(t.kind==='vine'){
       // Fix the lowest tip exactly at the collision plane.
       c.drawImage(thorn,-51+Math.sin(time*2+t.x)*2,-CLEARANCE-420,102,420)
       c.restore()
@@ -127,8 +125,13 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
     shade(0,0,45)
     if(t.kind==='bat'){
       const flap=Math.sin(time*16)
-      prop(3,0,-66+flap*4,88,68+flap*11)
+      if(t.skin==='hornet')creature(2,0,-70,77,57+9*Math.sin(time*38))
+      else prop(3,0,-66+flap*4,88,68+flap*11)
       glow(0,-65,30,'#ff912443')
+    }else if(t.skin==='hedgehog'){
+      creature(0,0,-22-Math.abs(Math.sin(time*11))*4,66,50)
+    }else if(t.skin==='plant'){
+      creature(1,0,-t.size/2,63,t.size+8)
     }else if(t.kind==='bramble'){
       c.translate(0,-20)
       c.rotate((t.x-t.origin)/22)
@@ -164,7 +167,9 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
     }else{
       shade(0,86,76)
       glow(0,0,137+10*Math.sin(time*5),'#d712f7ad')
-      prop(0,0,1,118,181)
+      const variant=g.crystals.indexOf(gem)
+      if(variant%2===0)prop(0,0,1,118,181)
+      else creature(variant===1?4:3,0,Math.sin(time*4)*6,136,172)
       c.globalCompositeOperation='screen'
       glow(0,0,30+16*Math.sin(time*5),'#ffedff')
       for(let j=0;j<9;j++)orb(Math.cos(j+time)*49,78-(time*46+j*35)%172,2,'#fdccff')
@@ -175,8 +180,7 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
     for(let i=0;i<13;i++)orb(shot.x-i*5,shot.y,11-i*.8,'#58fff9a8')
     orb(shot.x,shot.y,8,'white')
   }
-  c.textAlign='center';c.font='bold 43px Georgia, serif'
-  c.shadowColor='#ffad25';c.shadowBlur=9
+
   for(const n of g.notes){
     if(n.x<cam-15 || n.x>cam+width+15)continue
     if(n.taken){
@@ -185,18 +189,21 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
     }else{
       const y=n.y+Math.sin(time*4+n.x)*3
       glow(n.x,y,38,'#ffab00bd')
-      c.shadowColor='#4b2000';c.shadowBlur=5
+
       prop(4,n.x,y,57,51+Math.sin(time*7+n.x)*3)
     }
   }
   const exit=g.tiles.at(-1)
+  if(g.finish<cam+width+150){
   glow(g.finish,exit.y-85,125,'#3ffaff99')
   prop(5,g.finish,exit.y-83,152,192)
   for(let i=0;i<17;i++){
     const angle=time*2+i*2.4
     orb(g.finish+Math.cos(angle)*44,exit.y-77+Math.sin(angle)*83,2+i%3,'#fffbcf')
   }
+  }
   const lx=g.x+76,ly=Math.min(268,g.y-75)+Math.sin(time*5)*9
+  glow(lx,ly,31+5*Math.sin(time*9),'#ffd44ccf')
   for(const k of [-1,1]){
     c.fillStyle='#fffacfdf'
     c.beginPath();c.ellipse(lx+6*k,ly-6,4,9,k*(.8+.4*Math.sin(time*30)),0,7);c.fill()
@@ -276,7 +283,5 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
   const shift=(g.x*1.35)%680
   for(let x=-shift;x<width;x+=680)c.drawImage(plants,cam+x,476,682,153)
   c.setTransform(1,0,0,1,0,0)
-  const vignette=c.createRadialGradient(w/2,h/2,h*.33,w/2,h/2,Math.hypot(w,h)*.54)
-  vignette.addColorStop(0,'transparent');vignette.addColorStop(1,'#01051ba3')
-  c.fillStyle=vignette;c.fillRect(0,0,w,h)
+
 }
