@@ -1,0 +1,157 @@
+import React,{useEffect,useRef,useState} from 'react'
+import {ArrowUp,ArrowDown,Pause,X,Maximize,Trophy,ChevronLeft} from 'lucide-react'
+import {create,step,HZ,routes} from './engine'
+import {assets,paint} from './scene'
+import './echo.css'
+
+function read(key){
+  try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}
+}
+const seconds=t=>(t/HZ).toFixed(2).replace('.',',')+' s'
+const blank=()=>({tries:0,ticks:0,top:[]})
+export default function Echo({uid,leave}){
+  const key='echo:lab:1:'+uid
+  const root=useRef(),canvas=useRef(),game=useRef(create(0)),keys=useRef({})
+  const [book,setBook]=useState(()=>read(key))
+  const [level,select]=useState(0),[mode,set]=useState('menu')
+  const [art,loaded]=useState(),[error,fail]=useState(false),[lostSave,warn]=useState(false)
+  const [,refresh]=useState(0)
+  const g=game.current, route=routes[level], data=book[level]||blank()
+  function save(next){
+    const changed={...book,[level]:next}
+    setBook(changed)
+    try{localStorage.setItem(key,JSON.stringify(changed))}catch{warn(true)}
+  }
+  function start(){
+    game.current=create(level)
+    keys.current={}
+    save({...data,tries:data.tries+1})
+    set('run')
+  }
+  function pause(){keys.current={};set('pause')}
+  function stop(run){
+    const ticks=data.ticks+run.ticks
+    if(run.end==='win'){
+      const score={points:run.collected*10,ticks,tries:data.tries}
+      const top=[...data.top,score].sort((a,b)=>b.points-a.points||a.tries-b.tries||a.ticks-b.ticks).slice(0,10)
+      save({...blank(),top,last:score})
+    }else save({...data,ticks})
+    set('end')
+  }
+  useEffect(()=>{
+    assets().then(loaded).catch(()=>fail(true))
+    const prev=document.body.style.overflow
+    document.body.style.overflow='hidden'
+    return ()=>{document.body.style.overflow=prev}
+  },[])
+  useEffect(()=>{
+    const input=keys.current
+    function button(action,on){
+      if(action==='hold' && on && !input.hold)input.press=true
+      input[action]=on
+    }
+    function keyboard(e){
+      if(e.code==='Escape' && e.type==='keydown'){
+        if(mode==='run')pause()
+        else if(mode==='menu')leave()
+        return
+      }
+      const action={Space:'hold',ArrowUp:'hold',KeyW:'hold',KeyS:'down',ArrowDown:'down'}[e.code]
+      if(!action || mode!=='run')return
+      e.preventDefault();e.stopPropagation()
+      if(!e.repeat)button(action,e.type==='keydown')
+    }
+    function blur(){if(mode==='run')pause()}
+    function resize(){
+      if(innerHeight>innerWidth)blur()
+      if(canvas.current && art)paint(canvas.current,art,game.current)
+    }
+    window.addEventListener('keydown',keyboard,true)
+    window.addEventListener('keyup',keyboard,true)
+    window.addEventListener('blur',blur)
+    window.addEventListener('resize',resize)
+    document.addEventListener('visibilitychange',blur)
+    let id,last=performance.now(),delta=0
+    const run=game.current
+    function frame(now){
+      delta+=Math.min(.1,(now-last)/1000)
+      last=now
+      while(delta>=1/HZ && !run.end){
+        step(run,input)
+        input.press=false
+        delta-=1/HZ
+      }
+      paint(canvas.current,art,run)
+      refresh(Math.floor(run.ticks/6))
+      if(run.end)stop(run)
+      else id=requestAnimationFrame(frame)
+    }
+    if(mode==='run')id=requestAnimationFrame(frame)
+    else if(canvas.current && art)paint(canvas.current,art,run)
+    return ()=>{
+      cancelAnimationFrame(id)
+      window.removeEventListener('keydown',keyboard,true)
+      window.removeEventListener('keyup',keyboard,true)
+      window.removeEventListener('blur',blur)
+      window.removeEventListener('resize',resize)
+      document.removeEventListener('visibilitychange',blur)
+    }
+  },[mode,art,level])
+  const control=action=>({
+    onPointerDown:e=>{
+      e.preventDefault()
+      e.currentTarget.setPointerCapture(e.pointerId)
+      if(action==='hold')keys.current.press=true
+      keys.current[action]=true
+    },
+    onLostPointerCapture:()=>{keys.current[action]=false},
+    onPointerCancel:()=>{keys.current[action]=false}
+  })
+  const menu=mode==='menu'||mode==='top',won=g.end==='win'
+  return <div className="echoGame" ref={root} role="dialog" aria-modal="true" aria-label="Echo - Zaginiona Melodia" onContextMenu={e=>e.preventDefault()}>
+    {menu ? <div className="echoCover">
+      <section>
+        <small>ROZDZIAŁ I · SZEPCZĄCY LAS</small>
+        <h1>Echo</h1><h2>Zaginiona Melodia</h2>
+        <nav>{routes.map((r,i)=><button key={i} aria-pressed={i===level} onClick={()=>select(i)}>0{i+1} {r.title}</button>)}</nav>
+        {mode==='top'?<>
+          <h3>Top 10 na tym urządzeniu</h3>
+          {!data.top.length && <p>Ukończ trasę, by zapisać pierwszy wynik.</p>}
+          {data.top.map((s,i)=><p key={i}>{i+1}. {s.points} pkt · {seconds(s.ticks)} · prób {s.tries}</p>)}
+          <button onClick={()=>set('menu')}>Wróć</button>
+        </>:<>
+          <p>{route.story}</p>
+          <strong>{route.help}</strong>
+          <footer><button className="echoGo" disabled={!art} onClick={start}>{error?'Błąd grafiki':art?'Biegnij →':'Ładowanie…'}</button>
+          <button onClick={()=>set('top')}><Trophy size={17}/> Wyniki</button></footer>
+        </>}
+        {lostSave && <p>Przeglądarka zablokowała zapis wyników.</p>}
+      </section>
+      <aside><button aria-label="Pełny ekran" onClick={()=>document.fullscreenElement?document.exitFullscreen():root.current.requestFullscreen?.().catch(()=>{})}><Maximize/></button>
+      <button aria-label="Zamknij" onClick={leave}><X/></button></aside>
+    </div>:<>
+      <canvas ref={canvas}/>
+      <header><span>♪ {g.collected} / {g.notes.length}</span>
+        <progress value={g.x-100} max={g.finish-100}/>
+        <span>{seconds(g.ticks)} · Próba {data.tries||data.last?.tries}</span>
+        {mode==='run' && <button aria-label="Pauza" onClick={pause}><Pause/></button>}
+      </header>
+      {mode==='run'?<>
+        {level>0 && <button className="echoPad low" {...control('down')}><ArrowDown/>Wślizg</button>}
+        <button className="echoPad" {...control('hold')}><ArrowUp/>Skok</button>
+      </>:<div className="echoOverlay"><section>
+        <small>0{level+1} · {route.title}</small>
+        <h2>{mode==='pause'?'Pauza':won?level===2?'Las znów śpiewa!':'Brama otwarta!':g.end}</h2>
+        <p>{won?g.collected*10+' pkt · '+seconds(data.last.ticks)+' łącznie · prób '+data.last.tries:route.help}</p>
+        <footer>
+          <button onClick={()=>{if(mode==='pause')save({...data,ticks:data.ticks+g.ticks});set('menu')}}><ChevronLeft/>Trasy</button>
+          {mode==='pause'?<button className="echoGo" onClick={()=>set('run')}>Wznów</button>:<>
+            <button className="echoGo" onClick={start}>Jeszcze raz</button>
+            {won && level<2 && <button onClick={()=>{select(level+1);set('menu')}}>Dalej →</button>}
+          </>}
+        </footer>
+      </section></div>}
+    </>}
+    <div className="echoRotate"><h2>Obróć telefon poziomo</h2><button onClick={leave}>Wróć do panelu</button></div>
+  </div>
+}
