@@ -12,7 +12,7 @@ import terrain from './terrain.webp'
 import scenery from './scenery.webp'
 import valley from './valley.webp'
 import creatures from './creatures.webp'
-import {waterShadow,prepareDepth,foreground,panorama,landscape,drawTile,prepareTerrain,darken,renderScale,lightSource,water} from './world'
+import {prepareDepth,foreground,panorama,landscape,drawTile,prepareTerrain,darken,renderScale,lightSource,water} from './world'
 
 export async function assets(){
   const art=await Promise.all([forest,spirit,terrain,vine,rig,props,canopy,cave,fringe,scenery,valley,creatures].map(async src=>{
@@ -40,7 +40,7 @@ function shadowMask(body,g,time){
   p.translate(72,88)
   animateEcho(p,body,g,time)
   p.globalCompositeOperation='source-in'
-  p.fillStyle='#06102b'
+  p.fillStyle='#312444'
   p.fillRect(-72,-88,120,96)
   p.restore()
   return silhouette
@@ -62,7 +62,7 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
   // Ease upward on high jumps, without following the running bob.
   const lift=Math.max(0,Math.min(1,(310-g.y)/210))
   const rise=lift*lift*(3-2*lift)*24
-  const sky=panorama(c,bg,g.x,g.level)
+  panorama(c,bg,g.x,g.level)
   c.setTransform(unit,0,0,unit,(-cam+shake)*unit,h*.6*(1-zoom)+rise*unit)
   function orb(x,y,r,color){
     c.fillStyle=color
@@ -80,7 +80,7 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
     c.translate(x,y)
     c.scale(1,.21)
     c.globalAlpha=alpha
-    glow(0,0,r,'#010317')
+    glow(0,0,r,'#352444')
     c.restore()
   }
   function prop(index,x,y,w,h){
@@ -112,11 +112,8 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
     c.beginPath();c.moveTo(x-11,y+wing);c.quadraticCurveTo(x-4,y-4,x,y)
     c.quadraticCurveTo(x+4,y-4,x+11,y+wing);c.stroke()
   }
-  water(c,cam,width,time,g.level,sky)
+  water(c,cam,width,time,g.level,g.tiles,ground)
   const lightX=cam+lightSource(width,time,g.level)
-  for(const t of g.tiles){
-    if(t.x<cam+width+200 && t.x+t.w>cam-200)waterShadow(c,t,lightX)
-  }
   for(const t of g.tiles){
     if(t.x>cam+width || t.x+t.w<cam)continue
     drawTile(c,ground,t,time)
@@ -154,7 +151,7 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
         }
       }
     }else{
-      shade((gem.x-lightX)*.034,86,100,.9)
+      shade((gem.x-lightX)*.034,86,74,.56)
       c.save();c.scale(1,.15)
       glow(0,563,117,'#f77affaf')
       c.restore()
@@ -216,21 +213,20 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
 
   if(!ending){
     const y=g.y-(g.slide?16:33)
-    glow(g.x-3,y,64,'#041336b5')
     glow(g.x-13,y,44,'#4de9ff4f')
   }
   const floor=g.tiles.find(t=>t.x<=g.x && t.x+t.w>=g.x)
   if(floor && g.y<=floor.y){
     const lift=floor.y-g.y
     const cast=(g.x-lightX)/900
-    shade(g.x+cast*lift,floor.y+2,44+lift*.08,.92-Math.min(.7,lift/270))
+    shade(g.x+cast*lift,floor.y+2,33+lift*.08,.65-Math.min(.59,lift/240))
     if(!ending && lift<125){
       const shadow=shadowMask(body,g,time)
       c.save()
       c.beginPath();c.rect(floor.x,floor.y-2,floor.w,20);c.clip()
       c.translate(g.x+cast*lift,floor.y)
       c.transform(1,0,-cast,-.25,0,0)
-      c.globalAlpha=.58*(1-lift/125)
+      c.globalAlpha=.36*(1-lift/125)
       c.drawImage(shadow,-72,-88,120,96)
       c.restore()
     }

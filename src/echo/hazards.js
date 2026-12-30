@@ -80,7 +80,7 @@ function pose(p,[body,a,b],skin,time,phase){
 }
 
 // Composite the articulated silhouette in a small shared scratch buffer.
-// The two edge passes follow the actual animated contour, including wings.
+// Project its silhouette onto the ground only.
 let scratch,edge
 function model(c,parts,skin,time,phase,dir,w,h,y,angle,grounded,floorOffset=0){
   scratch??=surface(224,224)
@@ -99,36 +99,33 @@ function model(c,parts,skin,time,phase,dir,w,h,y,angle,grounded,floorOffset=0){
   const light=p.createLinearGradient(112+dir*56,48,112-dir*58,180)
   light.addColorStop(0,'#fff2b439')
   light.addColorStop(.42,'#fff2b400')
-  light.addColorStop(.82,'#16082e88')
-  light.addColorStop(1,'#060820d5')
+  light.addColorStop(.82,'#34184646')
+  light.addColorStop(1,'#37254f81')
   p.fillStyle=light;p.fillRect(0,0,224,224)
   p.globalCompositeOperation='source-over'
+  if(!grounded && skin!=='hornet' && skin!=='bat'){
+    const size=224*w/148
+    c.drawImage(p.canvas,-size/2,y-size/2,size,size)
+    return
+  }
   q.globalCompositeOperation='copy'
   q.drawImage(p.canvas,0,0)
   q.globalCompositeOperation='source-in'
-  q.fillStyle='#060720'
+  q.fillStyle='#352846'
   q.fillRect(0,0,224,224)
   const size=224*w/148
   c.save()
   if(grounded){
     c.transform(1,0,dir*.68,-.24,0,0)
-    c.globalAlpha=.68
+    c.globalAlpha=.36
     c.drawImage(q.canvas,-size/2,y-size/2,size,size)
   }else if(skin==='hornet'||skin==='bat'){
     c.translate(-dir*34,floorOffset+1)
     c.scale(.83,-.15)
-    c.globalAlpha=.48
+    c.globalAlpha=.26
     c.drawImage(q.canvas,-size/2,-size/2,size,size)
   }
   c.restore()
-  q.globalCompositeOperation='destination-out'
-  q.drawImage(p.canvas,-dir*4,4)
-  q.globalCompositeOperation='source-in'
-  q.fillStyle=skin==='golem'||skin==='gem'||skin==='stone'?'#ffcdff':'#fff1ae'
-  q.fillRect(0,0,224,224)
-  p.globalAlpha=.57
-  p.drawImage(q.canvas,0,0)
-  p.globalAlpha=1
   c.drawImage(p.canvas,-size/2,y-size/2,size,size)
 }
 
@@ -184,7 +181,7 @@ export function hazard(c,art,t,time,lightX,floor,glow,orb){
   c.save()
   c.translate(t.x,t.y)
   const ground=floor-t.y
-  pool(c,glow,ground+1,t.hanging?46:50,t.hanging?8:11,t.hanging?'#0604159c':'#04011aff')
+  pool(c,glow,ground+1,t.hanging?46:50,t.hanging?8:11,t.hanging?'#29264555':'#362242aa')
   if(skin==='vine'||skin==='lantern'){
     const swing=Math.sin(phase+time*2)*4
     if(skin==='vine'){
@@ -209,7 +206,6 @@ export function hazard(c,art,t,time,lightX,floor,glow,orb){
     pool(c,glow,ground,73,9,skin==='vine'?'#ff193ec2':'#ffb62fe8')
   }else if(t.kind==='bat'){
     const y=-69+Math.sin(time*7+phase)*3
-    glow(0,y,57,'#06031ef5')
     model(c,art[skin],skin,time,phase,dir,skin==='bat'?110:94,74,y,.08*pulse,false,ground)
     const bat=skin==='bat'
     for(const x of bat?[0,11]:[-25]){
@@ -221,7 +217,6 @@ export function hazard(c,art,t,time,lightX,floor,glow,orb){
     const roll=skin==='bramble'?(t.x-t.origin)/22:0
     const lift=skin==='hedgehog'?Math.abs(Math.sin(time*19+phase))*3:0
     const color=skin==='plant'?'#ff334c9f':'#ff8a159e'
-    glow(0,-h*.5,58,'#06031edb')
     pool(c,glow,1,55,7,color)
     const height=h+16
     const center=-h*.5-lift-3

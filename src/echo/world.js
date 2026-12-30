@@ -11,30 +11,32 @@ function buffer(w,h){
   return layer
 }
 
-// Bake contact edges and deep shadows once, never blur the entire tile per frame.
+// Shade only painted pixels. A floating platform cannot cast onto empty air.
 export function prepareTerrain(img){
   return [[16,23,530,118,24],[20,150,510,122,17],[9,281,532,99,21],[14,389,519,125,24]].map(([x,y,w,h,top])=>{
     const layer=buffer((w+44)*2,(h+52)*2)
     const p=layer.getContext('2d')
     const ratio=img.width/550
     p.imageSmoothingQuality='high'
-    p.shadowColor='#00061dde';p.shadowBlur=24;p.shadowOffsetY=24
     p.drawImage(img,x*ratio,y*ratio,w*ratio,h*ratio,44,24,w*2,h*2)
     // Occlusion under the lip, with the original transparent contour.
     const edge=p.createLinearGradient(0,24+2*top,0,24+2*h)
     edge.addColorStop(0,'#00042000')
-    edge.addColorStop(.3,'#050a2442')
-    edge.addColorStop(1,'#020720be')
+    edge.addColorStop(.3,'#30214826')
+    edge.addColorStop(1,'#1d1b4b73')
     p.globalCompositeOperation='source-atop'
     p.fillStyle=edge
     p.fillRect(0,0,layer.width,layer.height)
     return {layer,w,h,top}
   })
 }
-export function drawTile(c,tiles,t,time){
+function drawSurface(c,tiles,t){
   const {layer,w,h,top}=tiles[t.surface]
   const sx=(t.w+10)/w,sy=Math.min(1.7,Math.max(1,sx))
   c.drawImage(layer,t.x-5-22*sx,t.y-(top+12)*sy,(w+44)*sx,(h+52)*sy)
+}
+export function drawTile(c,tiles,t,time){
+  drawSurface(c,tiles,t)
   if(t.lift){
     for(let i=0;i<8;i++){
       const f=(time*.54+i*.38)%1
@@ -147,8 +149,7 @@ export function darken(image,level){
   return layer
 }
 
-// Scale the panorama once per viewport. Both the lake and the sky sample
-// this same texture, without reading the active framebuffer back each frame.
+// Scale the panorama once per viewport.
 const panoramas=new WeakMap()
 export function panorama(c,bg,x,level){
   const {width:w,height:h}=c.canvas
@@ -170,45 +171,84 @@ export function panorama(c,bg,x,level){
   c.drawImage(layer.image,0,0)
   c.setTransform(1,0,0,1,0,0)
   if(offset>bw)c.drawImage(layer.image,bw*2-offset,0)
-  return {image:layer.image,offset}
 }
 
-export function water(c,cam,width,time,level,{image,offset}){
-  const line=453
+// Clip to a narrow strip of the composed landscape. Reflect the near bank
+// around a lower waterline to account for the distance from the far shore.
+const reflections=new WeakMap()
+export function water(c,cam,width,time,level,tiles,ground){
   const transform=c.getTransform()
-  const surface=transform.f+line*transform.d
-  const bw=image.width/transform.d
-  const start=-offset/transform.d
+  const scale=transform.d
+  const shore=Math.round(transform.f+453*scale)
+  const w=c.canvas.width,h=c.canvas.height-shore
+  if(h<=0)return
+  let lake=reflections.get(c)
+  const rw=Math.ceil(w*.62),rh=Math.ceil(h*.8)
+  if(!lake || lake.width!==rw || lake.height!==rh){
+    lake=buffer(rw,rh)
+    reflections.set(c,lake)
+  }
+  const p=lake.getContext('2d',{alpha:false})
+  p.save()
+  p.setTransform(1,0,0,-1,0,rh)
+  const band=Math.min(shore,h*1.35)
+  p.drawImage(c.canvas,0,shore-band,w,band,0,0,rw,rh)
+
+  // Reflect the lower faces, leaving space between raised bridges and water.
+  const sy=rh*scale/h
+  const sx=rw/width
+  const near=478,compression=.47
+  p.setTransform(sx,0,0,-sy*compression,-cam*sx,sy*(near-453+near*compression))
+  p.globalAlpha=.55
+  for(const t of tiles){
+    if(t.x>cam+width || t.x+t.w<cam)continue
+    drawSurface(p,ground,t)
+  }
+  p.restore()
+
+  // Write integer device rows exactly once. Continuous displacement keeps
+  // detail near the bank still and gives foreground ripples a wider reach.
   c.save()
-  c.translate(cam,line)
+  c.setTransform(1,0,0,1,0,0)
+  c.beginPath();c.rect(0,shore,w,h);c.clip()
+  const stride=Math.max(1,Math.round(scale*1.7))
+  for(let y=0;y<h;y+=stride){
+    const rows=Math.min(stride,h-y)
+    const d=y/h
+    const v=y/scale
+    const drift=Math.sin(v*.41-time*2.1)+.46*Math.sin(v*.94+time*2.7)
+    const dx=d*scale*3.1*drift
+    const dy=d*(1-d)*scale*6*Math.sin(v*.57+time*2)
+    const pad=Math.ceil(Math.abs(dx))
+    c.drawImage(lake,0,(y+dy)*rh/h,rw,rows*rh/h,dx-pad,shore+y,w+2*pad,rows)
+  }
+  const tint=c.createLinearGradient(0,shore,0,shore+h)
+  tint.addColorStop(0,mist[level]+'12')
+  tint.addColorStop(.42,shade[level]+'57')
+  tint.addColorStop(1,shade[level]+'bf')
+  c.fillStyle=tint;c.fillRect(0,shore,w,h)
+  c.restore()
+
+  c.save()
+  c.translate(cam,453)
   c.scale(1,-1)
-  c.fillStyle=['#062539','#241733','#372341','#121038'][level]
-  c.fillRect(-6,-150,width+12,150)
-  for(let i=0;i<24;i++){
-    const dx=Math.sin(i*1.6+time*3)*(.5+i*.21)
-    c.globalAlpha=.72-i*.026
-    const y=surface-(i+1)*6*transform.d
-    const draw=x=>c.drawImage(image,0,y,image.width,6*transform.d,x,-(i+1)*5,bw+.5,5.6)
-    if(start+bw+dx>0)draw(start+dx)
-    if(start+2*bw+dx<width)draw(start+2*bw+dx)
-    c.save()
-    c.scale(-1,1)
-    draw(-start-2*bw-dx)
-    c.restore()
-  }
-  c.fillStyle='rgb('+colors[level]+')'
-  const sx=lightSource(width,time,level)-232
-  for(let i=0;i<45;i++){
-    const dy=(i*31.4+time*7)%105
-    const x=sx+Math.sin(i*91+time*.4)*(27+dy)
-    c.globalAlpha=(1-dy/105)*(.22+.17*Math.sin(i+time*3))
-    c.fillRect(x,-dy,8+14*(1+Math.cos(i+time)),.85)
-  }
-  // Blend the horizon with a low, illuminated bank of mist.
-  c.globalAlpha=1
+  c.globalAlpha=.43
   const mistOffset=(cam*.43+time*11)%1400
   for(let x=-mistOffset-1400;x<width+10;x+=1400){
-    if(x+1400>-10)c.drawImage(riverMist(level),x,-56,1400,130)
+    if(x+1400>-10)c.drawImage(riverMist(level),x,-32,1400,74)
+  }
+  // The beam and its broken highlights meet at the same point on the lake.
+  const source=lightSource(width,time,level)-453*.53
+  c.fillStyle='rgb('+colors[level]+')'
+  for(let i=0;i<64;i++){
+    const depth=5+(i*29.31)%88
+    const phase=i*2.39+time*1.6
+    const x=source+Math.sin(i*18.31)*(42+depth*1.45)+5*Math.sin(phase)
+    const glint=(.5+.5*Math.cos(phase*1.43))**3
+    c.globalAlpha=glint*.65
+    c.beginPath()
+    c.ellipse(x,-depth+Math.sin(phase),2+glint*9,.8,0,0,Math.PI*2)
+    c.fill()
   }
   c.restore()
 }
@@ -233,25 +273,6 @@ function riverMist(level){
   return bank
 }
 
-let shadow
-export function waterShadow(c,t,lightX){
-  const gap=Math.max(0,453-t.y)
-  const center=t.x+t.w*.5
-  if(!shadow){
-    shadow=buffer(96,96)
-    const p=shadow.getContext('2d')
-    const umbra=p.createRadialGradient(48,48,12,48,48,48)
-    umbra.addColorStop(0,'#02081df5')
-    umbra.addColorStop(1,'#02081d00')
-    p.fillStyle=umbra
-    p.fillRect(0,0,96,96)
-  }
-  c.save()
-  c.globalAlpha=Math.max(.2,1-gap/205)
-  c.drawImage(shadow,center+(center-lightX)*gap*.0006-t.w*.63,434,t.w*1.26,106)
-  c.restore()
-}
-
 // Large, soft shapes travel faster than the player. Keep them outside
 // the jump corridor, including on the zoomed-out crystal route.
 export function foreground(c,depth,g,cam,width,time,rise){
@@ -270,6 +291,6 @@ export function foreground(c,depth,g,cam,width,time,rise){
   const shift=g.x*1.43%1360
   for(let x=-shift-1360;x<width;x+=1360){
     if(x+1380<0)continue
-    c.drawImage(depth.leaves,cam+x,bottom-114+rise*.43,1380,204)
+    c.drawImage(depth.leaves,cam+x,bottom-102+rise*.43,1380,204)
   }
 }
