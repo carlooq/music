@@ -1,3 +1,4 @@
+import {pierLine} from './artDirection.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cameraFrame,renderScale} from './world.js'
@@ -31,14 +32,16 @@ test('Echo - stała linia wody w biegu i miejsce nad głową w podwójnym skoku'
 test('Echo - tekstury platform trzymają się podłoża na wszystkich trasach',async()=>{
   const {create,step}=await import('./engine.js')
   const {surfaceBounds}=await import('./world.js')
-  const tiles=Array.from({length:5},(_,i)=>({w:i===4?544:441,h:120,top:i===4?318:24}))
+  const tiles=Array.from({length:5},(_,i)=>({pier:i===1||i===2,w:i===4?544:441,h:120,top:i===4?318:24}))
   for(let i=0;i<4;i++){
     const g=create(i)
     for(let j=0;j<90;j++)step(g,{})
-    for(const t of g.tiles){
+    for(const platform of g.tiles)for(const offset of [-platform.lift,0,platform.lift]){
+      const t={...platform,y:platform.base+offset}
       const shape=surfaceBounds(tiles,t)
       const tile=tiles[t.x===0&&t.surface===0?4:t.surface]
-      const contact=shape.y+(tile.top+12)*shape.h/(tile.h+52)
+      const contact=shape.y+shape.h*(tile.pier?tile.top/tile.h:(tile.top+12)/(tile.h+52))
+      if(tile.pier)assert.ok(Math.abs(shape.y+shape.h-pierLine)<.001)
       assert.ok(Math.abs(contact-t.y)<.001)
       assert.ok(shape.x<t.x && shape.x+shape.w>t.x+t.w)
     }

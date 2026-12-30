@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {soundscape} from './sound'
-import {BookOpen,Play,Zap,Volume2,VolumeX,Pause,X,Maximize,Trophy,ChevronLeft} from 'lucide-react'
+import {BookOpen,Play,Zap,Music2,Volume2,VolumeX,Pause,X,Maximize,Trophy,ChevronLeft} from 'lucide-react'
 import {create,step,HZ,routes} from './engine'
 import {snapshot,interpolate} from './motion'
 import {assets,paint,releaseWorld,useCompatibility} from './scene'
@@ -195,14 +195,16 @@ export default function Echo({uid,leave}){
         <button aria-label={level?'Wślizg':'Krótki lub długi skok'} {...control(level?'down':'hold')}><span>{level?'↓  Wślizg':'↑  Skok'}</span></button>
         <button aria-label="Skok" {...control('hold')}><span>↑  Skok</span></button>
       </div>}
-      <header><span>♪ {g.collected} / {g.notes.length}</span>
-        <progress value={g.x-100} max={g.finish-100}/>
+      <header><span><Music2 size={17} fill="currentColor"/>{g.collected} / {g.notes.length}</span>
+        <div className="echoTrack" role="progressbar" aria-label="Postęp trasy" aria-valuenow={Math.min(100,Math.round(100*(g.x-100)/(g.finish-100)))}>
+          <i style={{width:Math.min(100,100*(g.x-100)/(g.finish-100))+'%'}}/>
+        </div>
         <span>{seconds(g.ticks)} · Próba {data.tries||data.last?.tries}</span>
         {mode==='run' && !g.end && <button aria-label={muted?'Włącz dźwięk':'Wycisz'} onClick={toggle}>{muted?<VolumeX/>:<Volume2/>}</button>}
         {mode==='run' && !g.end && <button aria-label="Pauza" onClick={pause}><Pause/></button>}
       </header>
       {mode==='run'?<>
-        {!g.end && <button aria-label="Strzał" style={{'--charge':(1-g.cooldown/36)*360+'deg'}} className="echoPad" {...control('fire')}><Zap fill="currentColor"/><span>Strzał</span></button>}
+        {!g.end && <button aria-label="Strzał" style={{'--charge':(1-g.cooldown/36)*360+'deg'}} className="echoPad" {...control('fire')}><Zap fill="currentColor"/></button>}
       </>:<div className="echoOverlay"><section>
         <small>0{level+1} · {route.title}</small>
         <h2>{mode==='pause'?'Pauza':won?level===routes.length-1?'Las znów śpiewa!':'Brama otwarta!':g.end}</h2>

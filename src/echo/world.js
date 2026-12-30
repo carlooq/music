@@ -1,3 +1,4 @@
+import {palettes,rgb,pierLine,shoreline,compression} from './artDirection.js'
 // Keep the playfield stable across frames. Never upscale a sub-CSS-pixel
 // canvas, even when a slow device misses its frame budget.
 export function renderScale(canvas,dpr=window.devicePixelRatio || 1){
@@ -23,8 +24,10 @@ function buffer(w,h){
 }
 
 // Shade only painted pixels. A floating platform cannot cast onto empty air.
-export function prepareTerrain(img){
-  const tiles=[[105,18,441,109,34],[4,143,542,121,12],[5,279,540,127,39],[4,419,542,125,23],[2,4,544,121,48]].map(([x,y,w,h,top],index)=>{
+export function prepareTerrain(img,bridges){
+  const tiles=[[105,18,441,109,34],null,null,[4,419,542,125,23],[2,4,544,121,48]].map((entry,index)=>{
+    if(!entry)return null // bridge atlas below
+    const [x,y,w,h,top]=entry
     const layer=buffer((w+44)*2,(h+52)*2)
     const p=layer.getContext('2d')
     const ratio=img.width/550
@@ -42,10 +45,6 @@ export function prepareTerrain(img){
       p.translate(44,0);p.scale(-1,1)
       p.drawImage(img,458*ratio,y*ratio,88*ratio,h*ratio,-176,24,176,h*2)
       p.restore()
-    }
-    if(index===2){
-      // Shorten the end posts to keep the deck readable at the jump edge.
-      p.clearRect(0,0,layer.width,83)
     }
     // Occlusion under the lip, with the original transparent contour.
     const edge=p.createLinearGradient(0,24+2*top,0,24+2*h)
@@ -68,11 +67,33 @@ export function prepareTerrain(img){
     }
     return {layer,w,h,top}
   })
+  // Reserve a little stone and timber below the water for a feathered edge.
+  for(const [index,y,deck,base] of [[1,40,52,264],[2,384,398,593]]){
+    const w=660,h=base-y,top=deck-y
+    const layer=buffer(1320,2*h)
+    const p=layer.getContext('2d')
+    const ratio=bridges.width/w
+    p.drawImage(bridges,0,y*ratio,bridges.width,h*ratio,0,0,1320,h*2)
+    const edge=p.createLinearGradient(0,0,0,2*h)
+    edge.addColorStop(.23,'#24133f00')
+    edge.addColorStop(.97,'#2b1c48a8')
+    p.globalCompositeOperation='source-atop'
+    p.fillStyle=edge;p.fillRect(0,0,1320,2*h)
+    p.globalCompositeOperation='destination-in'
+    const fade=p.createLinearGradient(0,2*h-24,0,2*h)
+    fade.addColorStop(0,'white');fade.addColorStop(1,'#ffffff00')
+    p.fillStyle=fade;p.fillRect(0,0,1320,2*h)
+    tiles[index]={layer,w,h,top,pier:true}
+  }
   return tiles
 }
 export function surfaceBounds(tiles,t){
   const rooted=t.surface===0 && t.x===0
-  const {layer,w,h,top}=tiles[rooted?4:t.surface]
+  const {layer,w,h,top,pier}=tiles[rooted?4:t.surface]
+  if(pier){
+    const scale=(pierLine-t.y)/(h-top)
+    return {layer,x:t.x-4,y:t.y-scale*top,w:t.w+8,h:scale*h}
+  }
   const sx=(t.w+10)/(rooted?441:w),sy=Math.min(1.7,Math.max(1,sx))
   return {layer,x:t.x-5-(rooted?125:22)*sx,y:t.y-(top+12)*sy,w:(w+44)*sx,h:(h+52)*sy}
 }
@@ -96,12 +117,12 @@ export function liftGlow(c,t,time){
 const scenes=[
   [[1,670,232,248],[0,-110,620,559],[0,1130,400,518]],
   [[0,570,410,535],[2,-115,500,532],[2,1240,590,543]],
-  [[1,10,330,318],[1,720,205,252],[0,1180,492,530]],
+  [],
   [[3,620,245,268],[3,-125,470,411],[3,1160,510,490]]
 ]
 const parallax=[.31,.53,.66]
-const mist=['#579dc2','#b884a3','#f1ac80','#817bca']
-const shade=['#062d47','#321738','#572039','#161340']
+const mist=palettes.map(p=>p.mist)
+const shade=palettes.map(p=>p.shade)
 
 // Bake the aerial perspective into each silhouette, preserving opaque trunks.
 // A reduced intermediate resolution softens only out-of-focus scenery.
@@ -127,7 +148,7 @@ export function prepareDepth(atlas,plants){
   return {sprites,leaves,crown,geode}
 }
 
-const colors=['255,225,147','255,157,92','255,212,139','152,171,255']
+const colors=palettes.map(p=>rgb(p.key).join(','))
 const beams=[]
 // Rasterize a fan of partially occluded shafts in mist. Each route has
 // a different light source. Opacity falls off with distance and angle.
@@ -154,7 +175,7 @@ function beam(level){
 }
 
 export function lightSource(width,time,level){
-  return width*[.78,.52,.85,.67][level]+Math.sin(time*.49)*31
+  return width*palettes[level].sun+Math.sin(time*.49)*31
 }
 
 export function eachScenery(depth,g,width,time,rise,place){
@@ -210,7 +231,7 @@ export function panorama(c,bg,x,level){
     const image=buffer(bw,h)
     const p=image.getContext('2d',{alpha:false})
     p.imageSmoothingQuality='high'
-    const distant=matte(bg,0,0,bg.width,bg.height,Math.min(bw,840),mist[level],.21)
+    const distant=matte(bg,0,0,bg.width,bg.height,Math.min(bw,1152),mist[level],.11)
     p.drawImage(distant,0,0,bw,h)
     layer={bg,image}
     panoramas.set(c,layer)
@@ -248,9 +269,9 @@ export function water(c,cam,width,time,level,tiles,ground){
   // Reflect the lower faces, leaving space between raised bridges and water.
   const sy=rh*scale/h
   const sx=rw/width
-  const near=478,compression=.47
-  p.setTransform(sx,0,0,-sy*compression,-cam*sx,sy*(near-453+near*compression))
-  p.globalAlpha=.55
+  const near=pierLine
+  p.setTransform(sx,0,0,-sy*compression,-cam*sx,sy*(near-shoreline+near*compression))
+  p.globalAlpha=.50
   for(const t of tiles){
     if(t.x>cam+width || t.x+t.w<cam)continue
     drawSurface(p,ground,t)
@@ -330,7 +351,7 @@ export function foreground(c,depth,g,cam,width,time,frame){
   const top=g.level===3?depth.geode:depth.crown
   const scroll=g.x*1.19
   const start=-(scroll%1570)
-  for(let x=start-1570;x<width;x+=1570){
+  if(g.level!==2)for(let x=start-1570;x<width;x+=1570){
     if(x+630<0)continue
     c.save()
     c.translate(cam+x,frame.top+70+Math.sin(time*.72)*5)

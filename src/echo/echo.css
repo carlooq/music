@@ -18,10 +18,7 @@
 .echoGame footer,.echoGame nav,.echoGame aside,.echoGame header{display:flex;align-items:center;gap:1vw;margin-top:3vh}
 .echoGame aside,.echoGame header{position:absolute;top:3vh;right:max(3vw,env(safe-area-inset-right));margin:0}
 .echoGame header{left:max(3vw,env(safe-area-inset-left));font-variant-numeric:tabular-nums}
-.echoGame header span:first-child{color:#ffdc76}
-.echoGame progress{flex:1;height:8px;accent-color:#54ffdc}
 .echoGame aside button,.echoGame header button{padding:.65em}
-.echoGame .echoPad{position:absolute;bottom:max(4vh,env(safe-area-inset-bottom));right:max(4vw,env(safe-area-inset-right));width:clamp(70px,19vh,124px);aspect-ratio:1;border-radius:50%;border:2px solid #c3fff4bd;background:#06294899;box-shadow:inset 0 0 22px #48f8ea5c;flex-direction:column;gap:0;touch-action:none;-webkit-touch-callout:none}
 .echoOverlay,.echoRotate{display:grid;place-items:center;background:#011123aa}
 .echoOverlay section{background:#071d36f5;border:1px solid #71dbd273;border-radius:24px;padding:5vh 4vw;width:auto;text-align:center}
 .echoOverlay footer{justify-content:center}
@@ -29,15 +26,8 @@
 @media(orientation:portrait){.echoRotate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px}}
 .echoTouch{position:absolute;inset:0;display:flex}
 .echoGame .echoTouch button{width:50%;height:100%;border:0;border-radius:0;background:transparent;touch-action:none;align-items:flex-end;padding:0 0 max(6vh,env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
-.echoTouch span{pointer-events:none;color:#edffff;text-shadow:0 1px 5px #00102c;font-size:1.2em;animation:echoHint 3s forwards}
-@keyframes echoHint{0%,55%{opacity:1}100%{opacity:0}}
-.echoTouch button:active{box-shadow:inset 0 -12vh 9vh -10vh #87ffff5e}
-.echoTouch button:active span{animation:none}
 .echoGame header{pointer-events:none}
 .echoGame header button{pointer-events:auto}
-.echoGame progress{min-width:0}
-.echoGame .echoPad{background:#482489c9;border-color:#debfff;box-shadow:inset 0 0 18px #bf85ff}
-.echoGame .echoPad:active{background:#985eea}
 .echoCover{display:flex;align-items:center;background:linear-gradient(90deg,#010c20b5,#02122cbc 30%,transparent 55%),url('./title.webp') 61% center/cover}
 .echoCover section{position:relative;text-align:center;width:44%;padding:2vh 2vw 2vh max(3vw,env(safe-area-inset-left));scrollbar-width:thin}
 .echoCover h1{font:400 min(21vh,11vw)/1.1 "Echo Swash",serif;letter-spacing:-.012em;color:#ffefbd;background:linear-gradient(#fffdf1 22%,#ffe8a5 60%,#df9f49);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 1px #311b10) drop-shadow(0 0 18px #ffa52547);padding-right:.08em}
@@ -61,39 +51,46 @@
 .echoStars i:nth-child(odd){animation-duration:8s;background:white;box-shadow:0 0 8px 2px #75ebff}
 @keyframes echoFloat{from{opacity:0;transform:translate(0,40px)}45%{opacity:1}to{opacity:0;transform:translate(24px,-65px)}}
 @keyframes echoReveal{from{opacity:0;transform:translateY(7px)}}
-.echoGame header span{background:#041529ad;border-color:#ffe8b353;font-size:.92em}
-.echoGame progress{appearance:none;height:5px;border:none;background:#031225a8;border-radius:9px;overflow:hidden}
-.echoGame progress::-webkit-progress-bar{background:transparent}
-.echoGame progress::-webkit-progress-value{background:linear-gradient(90deg,#c88342,#ffeaa3)}
 .echoOverlay{animation:echoReveal .26s ease-out;background:radial-gradient(#01091e55,#01091ead)}
 .echoOverlay section{background:linear-gradient(150deg,#12324aec,#041327f7);border-color:#e4c078ad;box-shadow:0 12px 64px #01061380,inset 0 0 0 4px #041327,inset 0 0 0 5px #efcc7850}
 @media(max-height:360px){.echoCover h1{font-size:17vh}.echoCover p{margin-bottom:2vh}.echoRule{margin:0 auto}.echoCover section{width:49%}}
 
 .echoGame canvas{box-shadow:0 0 0 1px #021023}
 .echoGame canvas+div.echoTouch{background:radial-gradient(ellipse at 50% 50%,transparent 53%,#01051b80 105%)}
-.echoGame header span{font-size:1em;font-weight:700}
 .echoCover nav button{font-family:"Echo Nunito",sans-serif;font-size:1.24em}
 .echoCover .echoGo{font-size:.96em}
 .echoCover h2{letter-spacing:.11em}
 
 .echoCover p{font-size:.92em;line-height:1.35;margin:.9vh auto 2.5vh}
-.echoGame header span{font-size:.88em;font-variant-numeric:tabular-nums}
 .echoOverlay h2{margin:.25em 0;color:#ffedc1}
 .echoGame .echoGo{letter-spacing:.045em}
 @media(max-height:360px){.echoCover h1{font-size:16vh}.echoCover p{font-size:.87em;margin:.6vh auto 1.5vh}}
 .echoQuality{display:flex;justify-content:center;gap:.45em}
 .echoQuality button{font-size:.94em;padding:.5em 1em;min-height:38px}
-.echoGame .echoPad{
-  border:1px solid #fff4bf;
-  background:radial-gradient(circle at 34% 20%,#c6fff7 0%,#399dbe 16%,#303785 47%,#190e48 74%);
-  color:#fff9db;
-  box-shadow:inset 0 0 0 4px #15173e,inset 0 -7px 10px #6446b1,0 2px 6px #08052c88,0 0 19px #55eeff66;
-  font-size:clamp(11px,3vh,17px);
-  text-shadow:0 1px 3px #16073d
+
+/* The touch targets stay large even when their visible marks are small. */
+.echoGame header{isolation:isolate;top:max(1.6vh,env(safe-area-inset-top));gap:1.6vw}
+.echoGame header::before{content:'';position:absolute;inset:-12vh -10vw -6vh;z-index:-1;background:linear-gradient(#130e26e6,#130e2600)}
+.echoGame header span,.echoGame header button{
+  background:none;border:0;box-shadow:none;padding:0;color:#ffefc6;
+  filter:drop-shadow(0 1px 3px #1e0a20);font-size:clamp(12px,3.35vh,19px);
+  font-variant-numeric:tabular-nums;white-space:nowrap
 }
-.echoPad::before{content:"";position:absolute;inset:-4px;pointer-events:none;border-radius:50%;background:conic-gradient(#ffedb3 var(--charge),#282445bb 0);mask:radial-gradient(circle,transparent 64%,#000 66%)}
-.echoGame .echoPad svg{width:7vh;height:7vh;filter:drop-shadow(0 0 6px #9effff)}
-.echoGame .echoPad:active{transform:scale(.94);background:radial-gradient(#91ffff,#502286)}
-.echoGame header span{background:linear-gradient(180deg,#0e344dd9,#071532e6);border-color:#f5cd8280;padding:.48em .94em}
-.echoGame header span:first-child{color:#fff2b7}
-.echoGame progress{box-shadow:0 0 0 1px #eac99488}
+.echoGame header button{width:42px}
+.echoGame header button:last-child{margin-left:-1.6vw}
+.echoGame header button svg{width:19px}
+.echoTrack{position:relative;flex:1;max-width:29vw;height:2px;background:#ffe4a653;margin-right:auto;box-shadow:0 1px 4px #301b2c}
+.echoTrack i{display:block;height:100%;position:relative;background:#ffdd85}
+.echoTrack i::after{content:'';position:absolute;right:-3px;top:-2px;width:6px;height:6px;background:#fff2b3;box-shadow:0 0 7px #ffae46;transform:rotate(45deg)}
+.echoTouch span{pointer-events:none;color:#fff4d7;font-size:clamp(11px,3.4vh,16px);text-shadow:0 1px 5px #1a1016;animation:echoHint 2s both}
+@keyframes echoHint{0%,44%{opacity:.9}100%{opacity:0}}
+.echoGame .echoPad{
+  position:absolute;bottom:max(2vh,env(safe-area-inset-bottom));right:max(2vw,env(safe-area-inset-right));
+  width:clamp(70px,19vh,124px);aspect-ratio:1;border:0;padding:0;touch-action:none;
+  background:none;box-shadow:none;color:#ffefba;-webkit-touch-callout:none
+}
+.echoPad::before,.echoPad::after{content:'';position:absolute;inset:17%;border-radius:50%;pointer-events:none}
+.echoPad::before{background:radial-gradient(circle at 50% 25%,#725456ae,#19132dd6);box-shadow:0 3px 12px #100f2355}
+.echoPad::after{background:conic-gradient(#ffe49f var(--charge),#fff1c63d 0);mask:radial-gradient(circle,transparent 65%,#000 67%)}
+.echoGame .echoPad svg{position:relative;width:32%;height:auto;filter:drop-shadow(0 0 4px #ffac59)}
+.echoGame .echoPad:active{transform:scale(.92)}

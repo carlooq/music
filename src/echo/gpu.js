@@ -1,3 +1,4 @@
+import {palettes,rgb,compression,pierLine} from './artDirection'
 import {Renderer,Container,Sprite,Texture,RenderTexture,Geometry,Mesh,Shader} from 'pixi.js'
 import {eachScenery,surfaceBounds,lightSource} from './world'
 import fragment from './river.frag?raw'
@@ -9,8 +10,9 @@ void main(){
   uv=aVertexPosition;
   gl_Position=vec4(uv.x*2.-1.,1.-uv.y*2.,0.,1.);
 }`
-const colors=[[.3,.65,.82],[.64,.36,.52],[.96,.56,.32],[.41,.4,.77]]
-const lights=[[1,.84,.42],[1,.47,.23],[1,.75,.49],[.43,.67,1]]
+const unitColor=hex=>rgb(hex).map(v=>v/255)
+const colors=palettes.map(p=>unitColor(p.mist))
+const lights=palettes.map(p=>unitColor(p.key))
 
 // Two cached sprite batches feed one full-screen lighting and reflection pass.
 // React owns the canvas and the game owns the clock, so no Pixi ticker is needed.
@@ -21,7 +23,7 @@ export function createWorld(view){
   const forest=RenderTexture.create({width:1,height:1})
   const terrain=RenderTexture.create({width:1,height:1})
   const shader=Shader.from(vertex,fragment,{
-    forest,terrain,falls:[-999,0],pixel:[1,1],hero:[0,0],extent:[1,1],sun:0,time:0,
+    forest,terrain,compression,pierLine,falls:[-999,0],pixel:[1,1],hero:[0,0],extent:[1,1],sun:0,time:0,
     topY:0,key:lights[0],tint:colors[0],cave:0
   })
   const geometry=new Geometry().addAttribute('aVertexPosition',new Float32Array([0,0,1,0,1,1,0,1]),2)

@@ -1,4 +1,6 @@
-import {meadow,atmosphere,ropes} from './living'
+import bridges from './bridges.webp'
+import {grade,pierRipples} from './artDirection'
+import {meadow,atmosphere} from './living'
 import {createWorld} from './gpu'
 import vine from './vine.webp'
 import {prepareHazards,hazard,crystal} from './hazards'
@@ -17,14 +19,16 @@ import creatures from './creatures.webp'
 import {liftGlow,cameraFrame,prepareDepth,foreground,panorama,landscape,drawTile,prepareTerrain,darken,renderScale,lightSource,water} from './world'
 
 export async function assets(){
-  const art=await Promise.all([forest,spirit,terrain,vine,rig,props,canopy,cave,fringe,scenery,valley,creatures].map(async src=>{
+  const art=await Promise.all([forest,spirit,terrain,vine,rig,props,canopy,cave,fringe,scenery,valley,creatures,bridges].map(async src=>{
     const img=new Image()
     img.src=src
     await img.decode()
     const level=[forest,valley,canopy,cave].indexOf(src)
     if(level>=0)return darken(img,level)
-    return src===terrain?prepareTerrain(img):img
+    return img
   }))
+  art[2]=prepareTerrain(art[2],art.pop())
+  art[4]=[0,1,2,3].map(i=>grade(art[4],i))
   art[9]=prepareDepth(art[9],art[8])
   art[11]=prepareHazards(art[11],art[5],art[3])
   return art
@@ -73,7 +77,8 @@ function drawWorld(view,...args){
   }
 }
 
-export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants,layers,night,foes],g,ending=0,view=null){
+export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plants,layers,night,foes],g,ending=0,view=null){
+  const body=bodies[g.level]
   const c=canvas.getContext('2d')
   const scale=renderScale(canvas)
   const w=Math.round(canvas.clientWidth*scale), h=Math.round(canvas.clientHeight*scale)
@@ -148,7 +153,7 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
     if(t.x>cam+width || t.x+t.w<cam)continue
     if(!gpu)drawTile(c,ground,t)
     liftGlow(c,t,time)
-    if(t.surface===2)ropes(c,t,g,time)
+    if(t.surface===2 || t.surface===1)pierRipples(c,t,time,g.level)
     else meadow(c,t,g,time,cam,width)
     // The light pool follows the direction of the shafts above.
     c.save()
@@ -306,7 +311,7 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
   c.save()
   c.translate(hitX,hitY)
   c.globalAlpha=Math.max(0,1-ending**2)
-  glow(0,0,58,'#77f9fe6d')
+  glow(0,0,54,g.level===2?'#ffcf6a42':'#77f9fe40')
   if(ending){
     if(death)c.rotate(-death*2.6)
     const frame=death?(death<.46?6:7):1
@@ -342,7 +347,7 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
   }
   // Fast foreground parallax, below the playable plane.
   const shift=(g.x*1.35)%680
-  for(let x=-shift;x<width;x+=680)c.drawImage(plants,cam+x,frame.top+frame.height-33,682,90)
+  if(g.level!==2)for(let x=-shift;x<width;x+=680)c.drawImage(plants,cam+x,frame.top+frame.height-33,682,90)
   foreground(c,layers,g,cam,width,time,frame)
   c.setTransform(1,0,0,1,0,0)
 

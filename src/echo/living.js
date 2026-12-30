@@ -5,7 +5,7 @@ export function meadow(c,t,g,time,cam,width){
   const breeze=g.level===2?6:2
   c.save()
   c.translate(t.x,t.y)
-  const step=mineral?55:29
+  const step=mineral?55:57
   for(let i=0;i<t.w/step;i++){
     const x=12+i*step+7*Math.sin(t.x+i*23)
     if(x>t.w-9 || x+t.x<cam-22 || x+t.x>cam+width+22)continue
@@ -22,7 +22,7 @@ export function meadow(c,t,g,time,cam,width){
     for(let j=-1;j<=1;j++){
       const bend=wind+j*6+pressure*12
       const h=(height+4-j*j*3)*(1-pressure*.84)
-      c.fillStyle=['#486922','#91af33','#cde85e'][j+1]
+      c.fillStyle=(g.level===2?['#a75322','#df9135','#fbd369']:['#486922','#91af33','#cde85e'])[j+1]
       c.beginPath();c.moveTo(x-2,1);c.quadraticCurveTo(x,-h*.83,x+bend,-h)
       c.quadraticCurveTo(x+3,-h*.5,x+2,1);c.fill()
     }
@@ -83,21 +83,6 @@ export function atmosphere(c,g,cam,width,time){
         c.globalAlpha=1
       }
     }
-  }
-  c.restore()
-}
-
-// A shallow sag in the ropes carries the runner's weight across the span.
-export function ropes(c,t,g,time){
-  const u=Math.max(0,Math.min(1,(g.x-t.x)/t.w))
-  const pull=Math.sin(Math.PI*u)*Math.max(0,1-Math.abs(t.y-g.y)/36)
-  const sway=2*Math.sin(time*3+t.x)+pull*11
-  c.save()
-  c.translate(t.x,t.y)
-  for(const [color,w] of [['#301729',6],['#bc8145',3],['#fad374',1]]){
-    c.strokeStyle=color;c.lineWidth=w
-    c.beginPath();c.moveTo(20,21)
-    c.quadraticCurveTo(t.w*(.5+.12*(u-.5)),146+sway,t.w-20,21);c.stroke()
   }
   c.restore()
 }

@@ -12,6 +12,8 @@ uniform float topY;
 uniform vec3 tint;
 uniform vec3 key;
 uniform float cave;
+uniform float pierLine;
+uniform float compression;
 
 float heightAt(vec2 p){
   return dot(texture2D(terrain,p).rgb,vec3(.23,.66,.11));
@@ -32,9 +34,9 @@ void main(){
     vec2 sampleAt=vec2(uv.x,(453.-depth*1.28-topY)/extent.y);
     sampleAt+=vec2(5.2*wave,3.8*wave+1.5*sin(phase*3.))*d/extent;
     vec3 reflection=texture2D(forest,sampleAt).rgb;
-    float mirrorY=478.-(depth-25.)*1.8;
+    float mirrorY=pierLine-(p.y-pierLine)/compression;
     vec4 stone=texture2D(terrain,vec2(sampleAt.x,(mirrorY-topY+wave*d*7.)/extent.y));
-    reflection=mix(reflection,stone.rgb+reflection*(1.-stone.a),.62);
+    reflection=mix(reflection,stone.rgb+reflection*(1.-stone.a),.57*smoothstep(pierLine-3.,pierLine+2.,p.y));
     vec3 lake=mix(reflection,tint*.40,.29+.40*d);
     bg=mix(mix(bg,tint,veil*.36),lake,smoothstep(0.,14.,depth));
     float beam=(p.x-sun+235.)/(55.+depth*.98);
