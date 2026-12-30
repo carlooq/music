@@ -1,0 +1,59 @@
+import woods from './woods.mp3'
+
+// Keep the audio graph scoped to this lab. Start it inside the play gesture.
+export function soundscape(){
+  let ctx, bus, noise, stream
+  function start(){
+    const Context=window.AudioContext||window.webkitAudioContext
+    if(!Context)return
+    if(!ctx){
+      ctx=new Context()
+      bus=ctx.createGain()
+      bus.connect(ctx.destination)
+      noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
+      const pcm=noise.getChannelData(0)
+      for(let i=0;i<pcm.length;i++)pcm[i]=Math.random()*2-1
+      stream=new Audio(woods)
+      stream.loop=true
+      const background=ctx.createGain()
+      background.gain.value=.5
+      ctx.createMediaElementSource(stream).connect(background).connect(bus)
+    }
+    ctx.resume().catch(()=>{})
+    stream.play().catch(()=>{})
+  }
+  function fx(event){
+    if(!ctx)return
+    function pulse(from,to,duration,volume,delay=0,rough=false){
+      const t=ctx.currentTime+delay, gain=ctx.createGain()
+      const voice=rough?ctx.createBufferSource():ctx.createOscillator()
+      let tone=voice
+      if(rough){
+        voice.buffer=noise
+        tone=ctx.createBiquadFilter()
+        tone.type='bandpass'
+        voice.connect(tone)
+      }
+      tone.frequency.setValueAtTime(from,t)
+      tone.frequency.exponentialRampToValueAtTime(to,t+duration)
+      gain.gain.setValueAtTime(0,t)
+      gain.gain.linearRampToValueAtTime(volume,t+.009)
+      gain.gain.exponentialRampToValueAtTime(.0001,t+duration)
+      tone.connect(gain).connect(bus)
+      voice.start(t);voice.stop(t+duration)
+    }
+    switch(event){
+      case 'jump': pulse(330,910,.27,.12); break
+      case 'double': pulse(550,1540,.28,.13); break
+      case 'slide': pulse(2500,320,.52,.36,0,true); break
+      case 'land': pulse(165,60,.13,.12);pulse(1100,300,.16,.17,0,true); break
+      case 'note': pulse(1120,1120,.36,.13);pulse(2240,2240,.26,.04); break
+      case 'fire': pulse(1050,130,.22,.16);break
+      case 'break': pulse(4800,550,.4,.32,0,true);pulse(1850,820,.38,.1);break
+      case 'miss': pulse(335,69,.47,.23);break
+      case 'win': pulse(520,1040,.68,.18);pulse(780,1560,.74,.1,.1);break
+    }
+  }
+  return {start,fx,pause:()=>{stream?.pause();ctx?.suspend().catch(()=>{})},
+    close:()=>{stream?.pause();ctx?.close().catch(()=>{})}}
+}

@@ -12,7 +12,7 @@ routes.forEach(({title},i)=>{
       const jump=g.ground && (edge.x+edge.w-g.x<(gap>240?42:65) ||
         (trap && !trap.hanging && trap.x>g.x && trap.x-g.x<106))
       const second=g.extra && g.vy>15 && edge.x-g.x>115
-      step(g,{press:jump||second,hold:true,down:trap?.hanging && trap.x-g.x<100})
+      step(g,{fire:g.crystals.some(c=>!c.broken && c.x-g.x<360),press:jump||second,hold:true,down:trap?.hanging && trap.x-g.x<100})
     }
     assert.equal(g.end,'win','x='+g.x+' '+g.end)
     assert.ok(g.collected>0)
@@ -38,4 +38,25 @@ test('Krótki skok, pełny skok i dodatkowe wybicie',()=>{
   assert.ok(height(0,true,false)>height(0,false,false))
   assert.equal(height(1,true,true),height(1,true,false))
   assert.ok(height(2,true,true)>250)
+})
+
+test('Wślizg z jednego dotknięcia chroni pod całą przeszkodą',()=>{
+  const g=create(1)
+  for(let i=0;i<250 && !g.end;i++)step(g,{duck:i===150})
+  assert.ok(g.x>g.traps[0].x+54)
+  assert.equal(g.end,null)
+  assert.equal(g.slide,false)
+})
+test('Wślizg działa w pierwszej klatce lądowania',()=>{
+  const g=create(1)
+  Object.assign(g,{x:540,y:399,vy:130,ground:false})
+  step(g,{down:true})
+  assert.ok(g.ground && g.slide && !g.end)
+})
+test('Pocisk rozbija kryształ i znika',()=>{
+  const g=create(3)
+  for(let i=0;i<280;i++)step(g,{fire:i===95})
+  assert.ok(g.crystals[0].broken && !g.crystals[1].broken)
+  assert.equal(g.shots.length,0)
+  assert.equal(g.end,null)
 })

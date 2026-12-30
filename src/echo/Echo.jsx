@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {ArrowUp,ArrowDown,Pause,X,Maximize,Trophy,ChevronLeft} from 'lucide-react'
+import {soundscape} from './sound'
+import {Zap,Volume2,VolumeX,Pause,X,Maximize,Trophy,ChevronLeft} from 'lucide-react'
 import {create,step,HZ,routes} from './engine'
 import {assets,paint} from './scene'
 import './echo.css'
@@ -10,7 +11,19 @@ function read(key){
 const seconds=t=>(t/HZ).toFixed(2).replace('.',',')+' s'
 const blank=()=>({tries:0,ticks:0,top:[]})
 export default function Echo({uid,leave}){
-  const key='echo:lab:1:'+uid
+  const key='echo:lab:2:'+uid
+  const sound=useRef(null)
+  const [muted,mute]=useState(false)
+  function listen(){
+    if(!sound.current)sound.current=soundscape()
+    sound.current.start()
+    sound.current.fx('jump')
+  }
+  function toggle(){
+    if(muted)listen()
+    else sound.current?.pause()
+    mute(!muted)
+  }
   const root=useRef(),canvas=useRef(),game=useRef(create(0)),keys=useRef({})
   const [book,setBook]=useState(()=>read(key))
   const [level,select]=useState(0),[mode,set]=useState('menu')
@@ -23,12 +36,13 @@ export default function Echo({uid,leave}){
     try{localStorage.setItem(key,JSON.stringify(changed))}catch{warn(true)}
   }
   function start(){
+    if(!muted)listen()
     game.current=create(level)
     keys.current={}
     save({...data,tries:data.tries+1})
     set('run')
   }
-  function pause(){keys.current={};set('pause')}
+  function pause(){sound.current?.pause();keys.current={};set('pause')}
   function stop(run){
     const ticks=data.ticks+run.ticks
     if(run.end==='win'){
@@ -42,11 +56,13 @@ export default function Echo({uid,leave}){
     assets().then(loaded).catch(()=>fail(true))
     const prev=document.body.style.overflow
     document.body.style.overflow='hidden'
-    return ()=>{document.body.style.overflow=prev}
+    return ()=>{sound.current?.close();sound.current=null;document.body.style.overflow=prev}
   },[])
   useEffect(()=>{
+    if(mode==='menu')sound.current?.pause()
     const input=keys.current
     function button(action,on){
+      if(action==='down' && on)input.duck=true
       if(action==='hold' && on && !input.hold)input.press=true
       input[action]=on
     }
@@ -56,7 +72,7 @@ export default function Echo({uid,leave}){
         else if(mode==='menu')leave()
         return
       }
-      const action={Space:'hold',ArrowUp:'hold',KeyW:'hold',KeyS:'down',ArrowDown:'down'}[e.code]
+      const action={KeyF:'fire',Space:'hold',ArrowUp:'hold',KeyW:'hold',KeyS:'down',ArrowDown:'down'}[e.code]
       if(!action || mode!=='run')return
       e.preventDefault();e.stopPropagation()
       if(!e.repeat)button(action,e.type==='keydown')
@@ -78,7 +94,8 @@ export default function Echo({uid,leave}){
       last=now
       while(delta>=1/HZ && !run.end){
         step(run,input)
-        input.press=false
+        if(!muted)for(const event of run.events)sound.current?.fx(event)
+        input.press=input.duck=input.fire=false
         delta-=1/HZ
       }
       paint(canvas.current,art,run)
@@ -96,15 +113,16 @@ export default function Echo({uid,leave}){
       window.removeEventListener('resize',resize)
       document.removeEventListener('visibilitychange',blur)
     }
-  },[mode,art,level])
+  },[mode,art,level,muted])
   const control=action=>({
     onPointerDown:e=>{
       e.preventDefault()
       e.currentTarget.setPointerCapture(e.pointerId)
+      if(action==='down')keys.current.duck=true
       if(action==='hold')keys.current.press=true
       keys.current[action]=true
     },
-    onLostPointerCapture:()=>{keys.current[action]=false},
+    onLostPointerCapture:()=>{if(action!=='fire')keys.current[action]=false},
     onPointerCancel:()=>{keys.current[action]=false}
   })
   const menu=mode==='menu'||mode==='top',won=g.end==='win'
@@ -131,23 +149,27 @@ export default function Echo({uid,leave}){
       <button aria-label="Zamknij" onClick={leave}><X/></button></aside>
     </div>:<>
       <canvas ref={canvas}/>
+      {mode==='run' && <div className="echoTouch">
+        <button aria-label={level?'Wślizg':'Krótki lub długi skok'} {...control(level?'down':'hold')}><span>{level?'↓  Wślizg':'↑  Skok'}</span></button>
+        <button aria-label="Skok" {...control('hold')}><span>↑  Skok</span></button>
+      </div>}
       <header><span>♪ {g.collected} / {g.notes.length}</span>
         <progress value={g.x-100} max={g.finish-100}/>
         <span>{seconds(g.ticks)} · Próba {data.tries||data.last?.tries}</span>
+        {mode==='run' && <button aria-label={muted?'Włącz dźwięk':'Wycisz'} onClick={toggle}>{muted?<VolumeX/>:<Volume2/>}</button>}
         {mode==='run' && <button aria-label="Pauza" onClick={pause}><Pause/></button>}
       </header>
       {mode==='run'?<>
-        {level>0 && <button className="echoPad low" {...control('down')}><ArrowDown/>Wślizg</button>}
-        <button className="echoPad" {...control('hold')}><ArrowUp/>Skok</button>
+        {route.crystals && <button aria-label="Strzał" className="echoPad" {...control('fire')}><Zap/>Strzał</button>}
       </>:<div className="echoOverlay"><section>
         <small>0{level+1} · {route.title}</small>
-        <h2>{mode==='pause'?'Pauza':won?level===2?'Las znów śpiewa!':'Brama otwarta!':g.end}</h2>
+        <h2>{mode==='pause'?'Pauza':won?level===routes.length-1?'Las znów śpiewa!':'Brama otwarta!':g.end}</h2>
         <p>{won?g.collected*10+' pkt · '+seconds(data.last.ticks)+' łącznie · prób '+data.last.tries:route.help}</p>
         <footer>
           <button onClick={()=>{if(mode==='pause')save({...data,ticks:data.ticks+g.ticks});set('menu')}}><ChevronLeft/>Trasy</button>
-          {mode==='pause'?<button className="echoGo" onClick={()=>set('run')}>Wznów</button>:<>
+          {mode==='pause'?<button className="echoGo" onClick={()=>{if(!muted)listen();set('run')}}>Wznów</button>:<>
             <button className="echoGo" onClick={start}>Jeszcze raz</button>
-            {won && level<2 && <button onClick={()=>{select(level+1);set('menu')}}>Dalej →</button>}
+            {won && level<routes.length-1 && <button onClick={()=>{select(level+1);set('menu')}}>Dalej →</button>}
           </>}
         </footer>
       </section></div>}

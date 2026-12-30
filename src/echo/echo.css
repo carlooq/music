@@ -22,9 +22,22 @@
 .echoGame progress{flex:1;height:8px;accent-color:#54ffdc}
 .echoGame aside button,.echoGame header button{padding:.65em}
 .echoGame .echoPad{position:absolute;bottom:max(4vh,env(safe-area-inset-bottom));right:max(4vw,env(safe-area-inset-right));width:clamp(70px,19vh,124px);aspect-ratio:1;border-radius:50%;border:2px solid #c3fff4bd;background:#06294899;box-shadow:inset 0 0 22px #48f8ea5c;flex-direction:column;gap:0;touch-action:none;-webkit-touch-callout:none}
-.echoGame .low{right:auto;left:max(4vw,env(safe-area-inset-left))}
 .echoOverlay,.echoRotate{display:grid;place-items:center;background:#011123aa}
 .echoOverlay section{background:#071d36f5;border:1px solid #71dbd273;border-radius:24px;padding:5vh 4vw;width:auto;text-align:center}
 .echoOverlay footer{justify-content:center}
 .echoRotate{display:none;background:#04172e}
 @media(orientation:portrait){.echoRotate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px}}
+.echoTouch{position:absolute;inset:0;display:flex}
+.echoGame .echoTouch button{width:50%;height:100%;border:0;border-radius:0;background:transparent;touch-action:none;align-items:flex-end;padding:0 0 max(6vh,env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+.echoTouch span{pointer-events:none;color:#edffff;text-shadow:0 1px 5px #00102c;font-size:1.2em;animation:echoHint 3s forwards}
+@keyframes echoHint{0%,55%{opacity:1}100%{opacity:0}}
+.echoTouch button:active{box-shadow:inset 0 -12vh 9vh -10vh #87ffff5e}
+.echoTouch button:active span{animation:none}
+.echoGame header{pointer-events:none}
+.echoGame header button{pointer-events:auto}
+.echoGame progress{min-width:0}
+.echoGame .echoPad{background:#482489c9;border-color:#debfff;box-shadow:inset 0 0 18px #bf85ff}
+.echoGame .echoPad:active{background:#985eea}
+.echoGame nav{display:grid;grid-template-columns:repeat(2,1fr);max-width:31em}
+.echoGame nav button{justify-content:flex-start}
+@media(max-height:440px){.echoGame h1{font-size:13vh}.echoGame nav,.echoGame footer{margin-top:2vh}.echoGame nav button{padding:.52em}}

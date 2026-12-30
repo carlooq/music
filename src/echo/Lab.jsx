@@ -7,7 +7,7 @@ export default function EchoLab({user}){
   return <>
     <button className="w-full rounded-2xl p-4 text-left" style={{background:'linear-gradient(115deg,#103944,#142047)',border:'1px solid #42d4cc',color:'#b2fff4'}} onClick={()=>setOpen(true)}>
       <b>Echo - Zaginiona Melodia</b> · ADMIN BETA<br/>
-      <span className="text-sm">Szepczący Las · 3 trasy · Zagraj →</span>
+      <span className="text-sm">Szepczący Las · 4 trasy · Zagraj →</span>
     </button>
     {open && createPortal(<Suspense fallback={<p>Ładowanie lasu…</p>}>
       <Echo uid={user?.uid||'admin'} leave={()=>setOpen(false)}/>
