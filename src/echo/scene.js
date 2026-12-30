@@ -1,3 +1,4 @@
+import {routes} from './engine'
 import {nearLeaves,splitNote,flyingNote,collectDust,weather,wildlife,reflectedShot,bridgePose,wake,soundWave,colourReturn} from './effects.js'
 import bridges from './bridges.webp'
 import {grade,pierRipples,falloff} from './artDirection'
@@ -179,6 +180,11 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
     glow(0,0,195,g.level===3?'#a0e9ff91':'#fff2a87a')
     c.restore()
   }
+  if(g.marker && Math.abs(g.marker-cam-width/2)<width/2+90){
+    const base=stage.tiles[routes[g.level].checkpoint].y
+    glow(g.marker,base-68,100,g.checkpoint?'#a0ffddbc':'#ffe98796')
+    prop(5,g.marker,base-57,96,124)
+  }
   atmosphere(c,g,cam,width,time)
   for(const t of g.traps){
     if(Math.abs(t.x-cam-width/2)>width/2+96)continue
@@ -252,7 +258,7 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
   if(!ending)for(let i=0;i<13;i++){
     const f=(i/13+time*2)%1
     const py=g.y-20+12*g.motion.slide+Math.sin(i+time*7)*6-g.vy*.08*f
-    orb(g.x-32-f*66,py,(1-f)*4,'#96fffcc4')
+    orb(g.x-32-f*66,py,(1-f)*(g.trail?5:4),g.trail||'#96fffcc4')
   }
   if(!ending){
     const y=g.y-(g.slide?16:33)

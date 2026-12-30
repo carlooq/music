@@ -5,7 +5,7 @@ import {create,routes,step} from './engine.js'
 routes.forEach(({title},i)=>{
   test(title+' - przejście bez modyfikowania fizyki',()=>{
     const g=create(i)
-    for(let n=0;n<6000 && !g.end;n++){
+    for(let n=0;n<18000 && !g.end;n++){
       const edge=g.tiles.find(t=>t.x+t.w>=g.x)
       const trap=g.traps.find(t=>t.x>g.x-65)
       const gap=g.tiles[g.tiles.indexOf(edge)+1]?.x-(edge.x+edge.w)
@@ -15,7 +15,7 @@ routes.forEach(({title},i)=>{
       step(g,{fire:g.crystals.some(c=>!c.broken && c.x-g.x<360),press:jump||second,hold:true,down:trap?.hanging && trap.x-g.x<100})
     }
     assert.equal(g.end,'win','x='+g.x+' '+g.end)
-    assert.ok(g.collected>0)
+    assert.ok(g.collected>=Math.ceil(g.notes.length*.7))
   })
   test(title+' - brak sterowania kończy próbę',()=>{
     const g=create(i)

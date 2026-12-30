@@ -145,7 +145,7 @@ export function prepareDepth(atlas,plants){
   const leaves=matte(plants,0,0,plants.width,plants.height,340,'#02091c',.66)
   const crown=matte(atlas,4,3,542,288,238,'#01091c',.77)
   const geode=matte(atlas,556,560,530,360,240,'#0c0729',.73)
-  return {sprites,leaves,crown,geode}
+  return {sprites,leaves,crown,geode,oak:matte(atlas,4,3,542,542,542,'#0e4044',.16)}
 }
 
 const colors=palettes.map(p=>rgb(p.key).join(','))
@@ -190,6 +190,10 @@ export function eachScenery(depth,g,width,time,rise,place){
       place(depth.sprites[level][i],x,bottom-size+drift-rise*(1-speed),size,sprite)
     }
   })
+  if(g.marker){
+    const x=g.marker-g.x+width*.25-308
+    if(x<width&&x+616>0)place(depth.oak,x,-145,616,0)
+  }
 }
 export function landscape(c,depth,g,cam,width,time,rise){
   const level=g.level

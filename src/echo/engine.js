@@ -4,7 +4,10 @@ export const HZ = 120
 export const SLIDE_TICKS = 78
 // Each tile has a surface and optionally a vertical travel amplitude.
 const terrain=[
-  [[0],[1,17],[0],[2,22],[1],[0]],
+  [[0],[1],[0],[2],[1],[0],[2],[0],
+   [1],[2,12],[0],[1],[0],[2],[0],[1],
+   [0],[2],[1],[0],[1,16],[2],[0],[1],
+   [2],[0],[1],[2,18],[0],[1],[0],[2],[1],[0]],
   [[2],[0],[1,26],[0],[2],[1]],
   [[1],[2,22],[0],[1],[2,32],[0],[1,24],[2]],
   [[3],[1],[3],[2],[3],[1]]
@@ -14,7 +17,19 @@ export const routes = [
     story: 'Las zamilkł. Echo odkrywa pierwsze nuty między korzeniami. Zbierz je i dotrzyj do świetlnej bramy.',
     help: 'Im dłużej trzymasz, tym wyżej skaczesz.',
     // width, surface height, gap after platform, obstacles in local coordinates
-    path: [[940,400,85],[530,358,105],[690,410,80,330],[410,334,120],[540,395,110],[790,370,0,290]] },
+    chapters:[[0,'Gniazdo wśród korzeni'],[8,'Mosty nad strumieniem'],[16,'Dąb pamięci'],[24,'Ścieżka powrotna']],
+    checkpoint:16,
+    path: [
+      [1040,400,70],[770,378,84],[920,394,75,430],[710,366,93],
+      [600,345,82],[940,395,85,391],[680,366,106],[740,390,90,338],
+      [810,367,110],[560,344,87],[770,390,102,355],[520,355,94],
+      [1060,380,95,320,709],[700,343,94],[540,325,113],[720,380,90,322],
+      [1230,400,80],[640,364,118],[520,335,106],[840,376,115,365],
+      [610,351,90],[740,385,110,320],[950,342,112,294,652],[710,395,124],
+      [720,363,125],[820,337,104,365],[610,373,110],[540,355,115],
+      [960,398,115,280,620],[520,349,112],[770,322,118,335],
+      [600,374,130],[550,341,112],[1150,395,0,344,730]
+    ] },
   { title: 'Cierniowy tunel', speed: 295,
     story: 'Ciernie zagłuszają melodię. Prześlizgnij się pod wiszącymi pnączami i przeskocz te na ziemi.',
     help: 'Dotknij lewej strony przed pnączem. Po prawej skaczesz.',
@@ -29,7 +44,7 @@ export const routes = [
     crystals: [720, 2040, 3440, 4680],
     path: [[1080,400,110],[510,329,125,-270],[565,377,115],[560,405,115,215],[585,332,120],[1180,380,0,-295]] }
 ]
-export function create(level) {
+export function create(level,checkpoint=null) {
   const tiles=[], notes=[], traps=[]
   let x=0, floorCount=0, overheadCount=0
   for(const [w,y,gap,...obstacles] of routes[level].path){
@@ -55,9 +70,25 @@ export function create(level) {
     x+=gap
   }
   const crystals=(routes[level].crystals||[]).map(x=>({x,y:tiles.find(t=>x>=t.x && x<t.x+t.w).y}))
-  return {motion:{stride:0,air:0,slide:0,pitch:0,recoil:0},jumpTick:null,
+  const run={motion:{stride:0,air:0,slide:0,pitch:0,recoil:0},jumpTick:null,
     support:0,crystals,contacts:[],shots:[],cooldown:0,slideTimer:0,events:[],level,tiles,notes,traps,finish:x-115,x:100,y:400,vy:0,ticks:0,ground:true,
     grace:0,buffer:0,extra:level>=2,slide:false,collected:0,end:null}
+  const index=routes[level].checkpoint
+  if(index!=null){
+    const t=tiles[index]
+    run.marker=t.x+320
+    if(checkpoint){
+      run.x=run.marker
+      run.support=index
+      run.y=t.y
+      run.checkpoint=checkpoint
+      for(const [i,n] of notes.entries())if(n.x<run.marker && checkpoint.includes(i)){
+        n.taken=-120
+        run.collected++
+      }
+    }
+  }
+  return run
 }
 // Vines, hanging lamps and rolling thorns remain traversal obstacles.
 function shootable(t){
@@ -233,6 +264,10 @@ export function step(g,keys){
       g.collected++
       g.events.push('note')
     }
+  }
+  if(!g.end && !g.checkpoint && g.marker && g.x>=g.marker && g.ground){
+    g.checkpoint=g.notes.flatMap((n,i)=>n.taken?[i]:[])
+    g.events.push('checkpoint')
   }
   if(!g.end && g.x>=g.finish)g.end='win'
   if(g.end)g.events.push(g.end==='win'?'win':'miss')

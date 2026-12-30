@@ -192,7 +192,8 @@ export function wake(c,g,glow){
   c.globalAlpha=speed*.62
   const x=g.x-22,y=g.y-18+g.motion.slide*9
   const trail=c.createLinearGradient(x,y,x-108,y)
-  trail.addColorStop(0,'#ccffff');trail.addColorStop(1,'#58eaff00')
+  const tint=g.trail||'#ccffff'
+  trail.addColorStop(0,tint);trail.addColorStop(1,tint+'00')
   c.fillStyle=trail
   const lift=g.vy*.11
   c.beginPath();c.moveTo(x,y-5)

@@ -58,12 +58,12 @@ test('Puszczenie wślizgu pod pnączem nie podnosi Echo przed wyjazdem',()=>{
 })
 test('Można skoczyć zaraz po zejściu z krawędzi i tuż przed lądowaniem',()=>{
   const g=create(0)
-  g.x=950
+  g.x=g.tiles[0].w+10
   for(let i=0;i<6;i++)step(g,{})
   assert.equal(g.ground,false)
   step(g,{press:true,hold:true})
   assert.ok(g.vy<0)
-  while(g.vy<0 || g.y<357)step(g,{hold:true})
+  while(g.vy<0 || g.y<g.tiles[1].y-2)step(g,{hold:true})
   step(g,{press:true,hold:true})
   for(let i=0;i<9;i++)step(g,{hold:true})
   assert.ok(g.vy<0)
@@ -100,8 +100,8 @@ test('Tuż przed lądowaniem naciśnięcie wyzwala zwykły skok z ziemi',()=>{
   assert.ok(g.extra && g.vy<0)
 })
 test('Na ruchomym moście pozycja stóp podąża za nawierzchnią',()=>{
-  const g=create(0), bridge=g.tiles[1]
-  Object.assign(g,{support:1,x:bridge.x+10,y:bridge.y})
+  const g=create(0), bridge=g.tiles.find(t=>t.lift)
+  Object.assign(g,{support:g.tiles.indexOf(bridge),x:bridge.x+10,y:bridge.y})
   for(let i=0;i<150;i++){
     step(g,{})
     assert.equal(g.y,bridge.y)

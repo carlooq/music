@@ -1,6 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {soundscape} from './sound'
-import {BookOpen,Play,Zap,Music2,Volume2,VolumeX,Pause,X,Maximize,Trophy,ChevronLeft} from 'lucide-react'
+import {Journey} from './Journey'
+import {recordKey,victory,trails,tales} from './adventure'
+import {Zap,Music2,Volume2,VolumeX,Pause,X,Maximize,ChevronLeft} from 'lucide-react'
 import {create,step,HZ,routes} from './engine'
 import {snapshot,interpolate} from './motion'
 import {assets,paint,releaseWorld,useCompatibility} from './scene'
@@ -34,32 +36,33 @@ export default function Echo({uid,leave}){
   const world=useRef(null)
   const root=useRef(),canvas=useRef(),game=useRef(create(0)),keys=useRef({})
   const [book,setBook]=useState(()=>read(key))
-  const [level,select]=useState(0),[mode,set]=useState('menu')
+  const [level,select]=useState(()=>routes[book.active]?book.active:0),[mode,set]=useState('menu')
   const [art,loaded]=useState(),[error,fail]=useState(false),[lostSave,warn]=useState(false)
   const [,refresh]=useState(0)
-  const g=game.current, route=routes[level], data=book[level]||blank()
+  const g=game.current, route=routes[level], data=book[recordKey(level)]||blank()
   function save(next){
-    const changed={...book,[level]:next}
+    persist({...book,active:level,[recordKey(level)]:next})
+  }
+  function persist(changed){
     setBook(changed)
     try{localStorage.setItem(key,JSON.stringify(changed))}catch{warn(true)}
   }
   function start(){
     if(!muted)listen()
     fps.current=null
-    game.current=create(level)
+    game.current=create(level,data.checkpoint)
+    game.current.trail=trails[book.trail]
+    game.current.priorTicks=data.ticks
     game.current.retry=mode==='end' && !won
     keys.current={}
-    save({...data,tries:data.tries+1})
+    save({...data,intro:true,tries:data.tries+1})
     set('run')
   }
   function pause(){sound.current?.pause();keys.current={};set('pause')}
   function stop(run){
-    const ticks=data.ticks+run.ticks
-    if(run.end==='win'){
-      const score={points:run.collected*10,ticks,tries:data.tries}
-      const top=[...data.top,score].sort((a,b)=>b.points-a.points||a.tries-b.tries||a.ticks-b.ticks).slice(0,10)
-      save({...blank(),top,last:score})
-    }else save({...data,ticks})
+    const ticks=run.priorTicks+run.ticks
+    if(run.end==='win')save(victory({...data,ticks:run.priorTicks},run))
+    else save({...data,ticks,checkpoint:run.checkpoint})
     set('end')
   }
   useEffect(()=>{
@@ -73,7 +76,7 @@ export default function Echo({uid,leave}){
     return ()=>{sound.current?.close();sound.current=null;document.body.style.overflow=prev}
   },[])
   useEffect(()=>{
-    if(mode==='menu')sound.current?.pause()
+    if(mode!=='run')sound.current?.pause()
     const input=keys.current
     function button(action,on){
       if(action==='down' && on)input.duck=true
@@ -136,6 +139,7 @@ export default function Echo({uid,leave}){
       while(delta>=1/HZ && !run.end){
         previous=snapshot(run)
         step(run,input)
+        if(run.events.includes('checkpoint'))save({...data,checkpoint:run.checkpoint,ticks:run.priorTicks+run.ticks})
         if(run.events.includes('break'))impactAt=now
         if(!muted)for(const event of run.events)sound.current?.fx(event,run.tiles[run.support].surface)
         input.press=input.duck=input.fire=false
@@ -179,37 +183,16 @@ export default function Echo({uid,leave}){
     onLostPointerCapture:()=>{if(action!=='fire')keys.current[action]=false},
     onPointerCancel:()=>{keys.current[action]=false}
   })
-  const menu=['menu','top','story'].includes(mode),won=g.end==='win'
+  const menu=['menu','map','epilogue'].includes(mode),won=g.end==='win'
   return <div className="echoGame" ref={root} role="dialog" aria-modal="true" aria-label="Echo - Zaginiona Melodia" onContextMenu={e=>e.preventDefault()}>
     <canvas ref={world} hidden={menu} data-world="" aria-hidden="true"/>
     {menu ? <div className="echoCover">
       <div className="echoStars" aria-hidden="true">{Array.from({length:26},(_,i)=>
         <i key={i} style={{left:(i*17%99)+'%',bottom:(i*37%91)+'%',animationDelay:-i*.71+'s'}}/>)}</div>
-      <section>
-        {mode==='menu'?<>
-          <h1>Echo</h1><h2>Zaginiona Melodia</h2>
-          <div className="echoRule">✦</div>
-          <small>I · Szepczący Las</small>
-          <nav aria-label="Wybór trasy">{routes.map((r,i)=><button key={i} aria-label={'0'+(i+1)+' '+r.title} aria-pressed={i===level} onClick={()=>select(i)}>{i+1}</button>)}</nav>
-          <h3 key={level}>{route.title}</h3>
-          <p>{route.help}</p>
-          <footer>
-            <button title="Opowieść" aria-label="Opowieść" onClick={()=>set('story')}><BookOpen/></button>
-            <button className="echoGo" disabled={!art} onClick={start}><Play size={16} fill="currentColor"/>{error?'Błąd grafiki':art?'Zagraj':'Ładowanie…'}</button>
-            <button title="Wyniki" aria-label="Wyniki" onClick={()=>set('top')}><Trophy/></button>
-          </footer>
-        </>:<>
-          <small>0{level+1} · Szepczący Las</small>
-          <h3>{route.title}</h3>
-          {mode==='story'?<p>{route.story}</p>:<>
-            <strong>Top 10 na tym urządzeniu</strong>
-            {!data.top.length && <p>Ukończ trasę, by zapisać pierwszy wynik.</p>}
-            {data.top.map((s,i)=><p key={i}>{i+1}. {s.points} pkt · {seconds(s.ticks)} · prób {s.tries}</p>)}
-          </>}
-          <button onClick={()=>set('menu')}><ChevronLeft/>Wróć</button>
-        </>}
-        {lostSave && <p>Przeglądarka zablokowała zapis wyników.</p>}
-      </section>
+      <Journey book={book} level={level} select={select} start={start} ready={!!art} error={error}
+        initial={mode==='map'?0:mode==='epilogue'?'epilogue':'home'}
+        equip={trail=>persist({...book,trail})}/>
+      {lostSave && <strong role="alert">Zapis lokalny niedostępny</strong>}
       <aside><button aria-label="Pełny ekran" onClick={()=>document.fullscreenElement?document.exitFullscreen():root.current.requestFullscreen?.().catch(()=>{})}><Maximize/></button>
       <button aria-label="Zamknij" onClick={leave}><X/></button></aside>
     </div>:<>
@@ -226,6 +209,11 @@ export default function Echo({uid,leave}){
         {mode==='run' && !g.end && <button aria-label={muted?'Włącz dźwięk':'Wycisz'} onClick={toggle}>{muted?<VolumeX/>:<Volume2/>}</button>}
         {mode==='run' && !g.end && <button aria-label="Pauza" onClick={pause}><Pause/></button>}
       </header>
+      {mode==='run' && route.chapters?.map(([index,title])=>{
+        const offset=g.x-g.tiles[index].x
+        if(offset<0||offset>930)return null
+        return <div key={index} className="jCaption">{title}{index===16&&g.checkpoint&&<small> · Punkt powrotu</small>}</div>
+      })}
       {mode==='run'?<>
         {!g.end && <button aria-label="Strzał" style={{'--charge':(1-g.cooldown/36)*360+'deg'}} className="echoPad" {...control('fire')}><Zap fill="currentColor"/></button>}
       </>:<div className="echoOverlay"><section>
@@ -233,15 +221,17 @@ export default function Echo({uid,leave}){
         <h2>{mode==='pause'?'Pauza':won?level===routes.length-1?'Las znów śpiewa!':'Brama otwarta!':g.end}</h2>
         {mode==='pause' && fps.current!=null && <small>{world.current?.dataset.backend==='webgl'?'WebGL':'Canvas 2D'} · {fps.current} FPS</small>}
         <p>{won?g.collected*10+' pkt · '+seconds(data.last.ticks)+' łącznie · prób '+data.last.tries:route.help}</p>
+        {won&&<strong>✦ {tales[level].relic} · {data.unlocked.filter(Boolean).length}/3</strong>}
+        {!won&&g.checkpoint&&<strong>Punkt powrotu · Dąb Pamięci</strong>}
         {mode==='pause' && <div role="group" aria-label="Priorytet obrazu" className="echoQuality">
           <button aria-pressed={quality==='sharp'} onClick={()=>display('sharp')}>Ostrość</button>
           <button aria-pressed={quality==='smooth'} onClick={()=>display('smooth')}>Płynność</button>
         </div>}
         <footer>
-          <button onClick={()=>{if(mode==='pause')save({...data,ticks:data.ticks+g.ticks});set('menu')}}><ChevronLeft/>Trasy</button>
+          <button onClick={()=>{if(mode==='pause')save({...data,checkpoint:g.checkpoint,ticks:g.priorTicks+g.ticks});set('map')}}><ChevronLeft/>Trasy</button>
           {mode==='pause'?<button className="echoGo" onClick={()=>{if(!muted)listen();set('run')}}>Wznów</button>:<>
-            <button className="echoGo" onClick={start}>Jeszcze raz</button>
-            {won && level<routes.length-1 && <button onClick={()=>{select(level+1);set('menu')}}>Dalej →</button>}
+            <button className="echoGo" onClick={start}>{!won&&g.checkpoint?'Od dębu':'Jeszcze raz'}</button>
+            {won && <button onClick={()=>set('epilogue')}>Finał →</button>}
           </>}
         </footer>
       </section></div>}
