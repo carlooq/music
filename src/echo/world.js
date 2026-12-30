@@ -230,7 +230,7 @@ export function gradePanorama(image,level){
 
 // Scale the panorama once per viewport.
 const panoramas=new WeakMap()
-export function panorama(c,bg,x,level){
+export function panorama(c,bg,x,level,restored=1){
   const {width:w,height:h}=c.canvas
   const bw=Math.ceil(Math.max(w,h*bg.width/bg.height))
   let layer=panoramas.get(c)
@@ -250,6 +250,13 @@ export function panorama(c,bg,x,level){
   c.drawImage(layer.image,0,0)
   c.setTransform(1,0,0,1,0,0)
   if(offset>bw)c.drawImage(layer.image,bw*2-offset,0)
+  if(restored<1){
+    c.save()
+    c.globalCompositeOperation='saturation'
+    c.globalAlpha=1-restored
+    c.fillStyle='#808080';c.fillRect(0,0,w,h)
+    c.restore()
+  }
 }
 
 // Clip to a narrow strip of the composed landscape. Reflect the near bank

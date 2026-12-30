@@ -1,3 +1,4 @@
+import {nearLeaves,splitNote,flyingNote,collectDust,weather,wildlife,reflectedShot,bridgePose,wake,soundWave,colourReturn} from './effects.js'
 import bridges from './bridges.webp'
 import {grade,pierRipples,falloff} from './artDirection'
 import {contactEffects,lightBolt,meadow,atmosphere} from './living'
@@ -31,25 +32,37 @@ export async function assets(){
   art[4]=[0,1,2,3].map(i=>grade(art[4],i))
   art[9]=prepareDepth(art[9],art[8])
   art[11]=prepareHazards(art[11],art[5],art[3])
+  art.push(splitNote(art[5]))
   return art
 }
 
-let silhouette
-function shadowMask(body,g,time){
-  if(!silhouette){
-    silhouette=document.createElement('canvas')
-    silhouette.width=120;silhouette.height=96
+// Draw the pose once at double resolution. Tint only the painted fur,
+// then reuse the same pixels for the moving shadow and short motion trail.
+let pose,mask
+function litPose(body,g,time,lightX){
+  if(!pose){
+    pose=document.createElement('canvas')
+    pose.width=288;pose.height=208
+    mask=document.createElement('canvas')
+    mask.width=144;mask.height=104
   }
-  const p=silhouette.getContext('2d')
-  p.clearRect(0,0,120,96)
+  const p=pose.getContext('2d')
   p.save()
-  p.translate(72,88)
+  p.clearRect(0,0,288,208)
+  p.setTransform(2,0,0,2,176,184)
   animateEcho(p,body,g,time)
-  p.globalCompositeOperation='source-in'
-  p.fillStyle='#312444'
-  p.fillRect(-72,-88,120,96)
+  const shaft=Math.max(0,1-Math.abs(lightX-g.y*.52-g.x)/270)
+  const cover=.5+.5*Math.sin(g.x*.011+time*.63+g.y*.007)
+  const exposure=Math.min(1,shaft+.78*cover)
+  p.globalCompositeOperation='source-atop'
+  const tint=p.createLinearGradient(14,-68,-6,-2)
+  tint.addColorStop(0,g.level===3?'#8fe7ff':'#fff1c0')
+  tint.addColorStop(1,'#9686ae')
+  p.fillStyle=exposure>.6?tint:'#312955'
+  p.globalAlpha=exposure>.6?(exposure-.6)*.57:(.6-exposure)*.54
+  p.fillRect(-88,-92,144,104)
   p.restore()
-  return silhouette
+  return pose
 }
 
 const worlds=new WeakMap()
@@ -77,8 +90,11 @@ function drawWorld(view,...args){
   }
 }
 
-export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plants,layers,night,foes],g,ending=0,view=null){
+export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plants,layers,night,foes,wings],g,ending=0,view=null){
   const body=bodies[g.level]
+  const rhythm=g.beat||0
+  const restored=colourReturn(g)
+  const stage={...g,tiles:g.tiles.map(t=>bridgePose(t,g)),restored}
   const c=canvas.getContext('2d')
   const scale=renderScale(canvas)
   const w=Math.round(canvas.clientWidth*scale), h=Math.round(canvas.clientHeight*scale)
@@ -88,16 +104,18 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
   const bg=[woods,night,autumn,cavern][g.level]
   const time=g.ticks/120+ending*.45
   const death=g.end==='win'?0:ending
-  const shake=death?Math.sin(death*93)*Math.max(0,1-death*5)*7:0
+  const impact=g.crystals.find(t=>t.broken && g.ticks-t.broken<26)
+  const elapsed=impact?Math.max(0,g.ticks-impact.broken):26
+  const shake=death?Math.sin(death*93)*Math.max(0,1-death*5)*7:Math.sin(elapsed*.88)*(1-elapsed/26)**2*4
   const frame=cameraFrame(g.level,g.y,time)
   const unit=h/frame.height, width=w/unit, cam=g.x-width*.25
-  const gpu=drawWorld(view,bg,layers,ground,g,cam-shake,width,time,frame,w,h)
+  const gpu=drawWorld(view,bg,layers,ground,stage,cam-shake,width,time,frame,w,h)
   if(view){
     const backend=gpu?'webgl':'canvas'
     if(view.dataset.backend!==backend)view.dataset.backend=backend
   }
   if(gpu)c.clearRect(0,0,w,h)
-  else panorama(c,bg,g.x,g.level)
+  else panorama(c,bg,g.x,g.level,restored)
   c.setTransform(unit,0,0,unit,(-cam+shake)*unit,-frame.top*unit)
   function orb(x,y,r,color){
     c.fillStyle=color
@@ -126,7 +144,8 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
     c.drawImage(atlas,index%3*300+2,row?288:0,296,row?293:280,x-w/2,y-h/2,w,h)
   }
   if(!gpu)landscape(c,layers,g,cam,width,time,frame.rise)
-  for(let i=0;i<38;i++){
+  weather(c,g,cam,width,time,glow)
+  for(let i=0;i<(g.sparse?14:38);i++){
     const x=cam+((i*1799+50000-g.x*.4)%width)
     orb(x,45+(i*113)%480+Math.sin(time+i)*13,1+i%3*.45,i%2?'#ffde8dba':'#83fffdb8')
   }
@@ -142,20 +161,14 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
     c.beginPath();c.ellipse(0,0,9*depth,3*depth*Math.abs(Math.cos(i+time)),0,0,7);c.fill()
     c.restore()
   }
-  if(g.level!==3)for(let i=0;i<6;i++){
-    const x=cam+(i*45+time*55)%(width+260)-90
-    const y=114+Math.sin(i+time)*17+i*8
-    const wing=8*Math.sin(time*10+i)
-    c.strokeStyle='#03223eaa';c.lineWidth=2
-    c.beginPath();c.moveTo(x-11,y+wing);c.quadraticCurveTo(x-4,y-4,x,y)
-    c.quadraticCurveTo(x+4,y-4,x+11,y+wing);c.stroke()
-  }
-  if(!gpu)water(c,cam,width,time,g.level,g.tiles,ground)
+  if(!gpu)water(c,cam,width,time,g.level,stage.tiles,ground)
+  for(const shot of g.shots)reflectedShot(c,shot,time,glow)
   const lightX=cam+lightSource(width,time,g.level)
-  for(const t of g.tiles){
+  for(const t of stage.tiles){
     if(t.x>cam+width || t.x+t.w<cam)continue
     if(!gpu)drawTile(c,ground,t)
     liftGlow(c,t,time)
+    wildlife(c,t,g,time,glow)
     if(t.surface===2 || t.surface===1)pierRipples(c,t,time,g.level)
     else meadow(c,t,g,time,cam,width)
     // The light pool follows the direction of the shafts above.
@@ -205,16 +218,8 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
   for(const shot of g.shots)lightBolt(c,shot,g.tiles,glow)
 
   for(const n of g.notes){
-    if(n.x<cam-15 || n.x>cam+width+15)continue
-    if(n.taken){
-      const f=Math.max(0,g.ticks-n.taken)/45
-      if(f<1)for(let i=0;i<7;i++)orb(n.x+Math.cos(i*4)*36*f,n.y+Math.sin(i*4)*36*f,3*(1-f),'#fff8bf')
-    }else{
-      const y=n.y+Math.sin(time*4+n.x)*3
-      glow(n.x,y,39,'#ffda69a6')
-
-      prop(4,n.x,y,57,51+Math.sin(time*7+n.x)*3)
-    }
+    if(n.taken||n.x<cam-42||n.x>cam+width+42)continue
+    flyingNote(c,wings,n,time,rhythm,glow)
   }
   const exit=g.tiles.at(-1)
   if(g.finish<cam+width+150){
@@ -242,6 +247,7 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
   }
   c.restore()
   contactEffects(c,g)
+  if(!ending)wake(c,g,glow)
   // Wisps, moss kicked up on landing, and the sliding wake.
   if(!ending)for(let i=0;i<13;i++){
     const f=(i/13+time*2)%1
@@ -252,26 +258,32 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
     const y=g.y-(g.slide?16:33)
     glow(g.x-13,y,44,'#4de9ff4f')
   }
-  const floor=g.tiles.find(t=>t.x<=g.x && t.x+t.w>=g.x)
+  const sprite=!ending&&litPose(body,g,time,lightX)
+  const floor=stage.tiles.find(t=>t.x<=g.x && t.x+t.w>=g.x)
   if(floor && g.y<=floor.y){
-    const lift=floor.y-g.y
+    const lift=g.ground?0:floor.y-g.y
     const cast=(g.x-lightX)/900
     shade(g.x+cast*lift,floor.y+2,33+lift*.08,.65-Math.min(.59,lift/240))
     if(!ending && lift<125){
-      const shadow=shadowMask(body,g,time)
+
       c.save()
       c.beginPath();c.rect(floor.x,floor.y-2,floor.w,20);c.clip()
       c.translate(g.x+cast*lift,floor.y)
       c.transform(1,0,-cast,-.25,0,0)
+      const m=mask.getContext('2d')
+      m.globalCompositeOperation='copy'
+      m.drawImage(sprite,0,0,144,104)
+      m.globalCompositeOperation='source-in'
+      m.fillStyle='#302042';m.fillRect(0,0,144,104)
       c.globalAlpha=.36*(1-lift/125)
-      c.drawImage(shadow,-72,-88,120,96)
+      c.drawImage(mask,-88,-92)
       c.restore()
     }
   }
   const fall=g.end==='Przepaść'
   const baseY=fall?g.y-75*Math.min(1,death*4):g.y
   const hitX=g.x-58*death
-  const hitY=baseY-33-83*Math.sin(death*Math.PI)+26*death
+  const hitY=baseY+(g.ground?stage.tiles[g.support].y-g.y:0)-33-83*Math.sin(death*Math.PI)+26*death
   if(ending){
     const cx=death?hitX:g.x,cy=death?hitY:g.y-64
     glow(cx,cy,134*Math.sin(ending*Math.PI),'#adffffd0')
@@ -298,20 +310,16 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
     const turn=(g.ticks-g.doubleAt?.tick)/46
     if(turn>0 && turn<1)c.rotate(Math.PI*2*turn*turn*(3-2*turn))
     c.translate(0,33)
-    animateEcho(c,body,g,time)
+    if(g.retry&&g.ticks<43)c.translate(Math.sin(time*52)*3*(1-g.ticks/43),0)
+    if(!g.sparse && (g.slide || Math.abs(g.vy)>480)){
+      c.globalAlpha=.115
+      c.drawImage(sprite,-95,-92-g.vy*.015,144,104)
+      c.globalAlpha=1
+    }
+    c.drawImage(sprite,-88,-92,144,104)
   }
   c.restore()
-  if(g.doubleAt){
-    const f=(g.ticks-g.doubleAt.tick)/38
-    if(f>=0 && f<1){
-      c.save()
-      c.globalAlpha=1-f
-      c.lineWidth=3
-      c.strokeStyle='#bdffff'
-      c.beginPath();c.ellipse(g.doubleAt.x,g.doubleAt.y,8+f*62,4+12*f,0,0,7);c.stroke()
-      c.restore()
-    }
-  }
+  if(g.doubleAt)soundWave(c,g)
   if(!ending){
     // Rim lighting on the side facing the source.
     glow(g.x+12,g.y-(g.slide?18:51),26,g.level===3?'#a1ebff45':'#fff7c43d')
@@ -320,6 +328,8 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
   const shift=(g.x*1.35)%680
   if(g.level!==2)for(let x=-shift;x<width;x+=680)c.drawImage(plants,cam+x,frame.top+frame.height-33,682,90)
   foreground(c,layers,g,cam,width,time,frame)
+  nearLeaves(c,g,cam,width,time,frame)
+  collectDust(c,g,cam,width,frame,glow,orb)
   c.setTransform(1,0,0,1,0,0)
 
 }

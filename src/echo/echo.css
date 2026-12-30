@@ -94,3 +94,7 @@
 .echoPad::after{background:conic-gradient(#ffe49f var(--charge),#fff1c63d 0);mask:radial-gradient(circle,transparent 65%,#000 67%)}
 .echoGame .echoPad svg{position:relative;width:32%;height:auto;filter:drop-shadow(0 0 4px #ffac59)}
 .echoGame .echoPad:active{transform:scale(.92)}
+@keyframes echoReveal{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+  .echoGame .echoOverlay,.echoGame .echoTouch{animation:echoReveal .24s ease-out}
+}

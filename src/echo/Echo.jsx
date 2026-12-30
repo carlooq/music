@@ -14,7 +14,7 @@ const blank=()=>({tries:0,ticks:0,top:[]})
 export default function Echo({uid,leave}){
   const key='echo:lab:2:'+uid
   const sound=useRef(null)
-  const fps=useRef(null)
+  const fps=useRef(null),counter=useRef(null)
   const [quality,setQuality]=useState(()=>read('echoDisplay').quality==='smooth'?'smooth':'sharp')
   function display(value){
     setQuality(value)
@@ -47,6 +47,7 @@ export default function Echo({uid,leave}){
     if(!muted)listen()
     fps.current=null
     game.current=create(level)
+    game.current.retry=mode==='end' && !won
     keys.current={}
     save({...data,tries:data.tries+1})
     set('run')
@@ -92,6 +93,7 @@ export default function Echo({uid,leave}){
     }
     function blur(){if(mode==='run' && !game.current.end)pause()}
     function resize(){
+      locateCounter()
       if(innerHeight>innerWidth)blur()
       if(canvas.current && art)paint(canvas.current,art,game.current,0,world.current)
     }
@@ -102,6 +104,19 @@ export default function Echo({uid,leave}){
     document.addEventListener('visibilitychange',blur)
     let id,last=performance.now(),delta=0
     const run=game.current
+    // Freeze just the presentation on a crystal hit, keeping the input
+    // buffer, clock and physics running at their normal cadence.
+    let impactAt=-Infinity
+    function locateCounter(){
+      if(!counter.current||!canvas.current)return
+      const box=counter.current.getBoundingClientRect()
+      const screen=canvas.current.getBoundingClientRect()
+      if(screen.width&&screen.height)run.counter={
+        x:(box.left+box.width/2-screen.left)/screen.width,
+        y:(box.top+box.height/2-screen.top)/screen.height
+      }
+    }
+    locateCounter()
     let endedAt,previous=snapshot(run),hudTick=-2,windowStart,frames=0,slow=0
     function frame(now){
       if(windowStart===undefined)windowStart=now
@@ -110,7 +125,8 @@ export default function Echo({uid,leave}){
         if(now-windowStart>=750){
           fps.current=Math.round(frames*1000/(now-windowStart))
           slow=fps.current<35?slow+1:0
-          if(fps.current<20||slow>=2)useCompatibility(world.current)
+          run.sparse=slow>=2||quality==='smooth'
+          if(slow>=4 && fps.current<22)useCompatibility(world.current)
           frames=0
           windowStart=now
         }
@@ -120,14 +136,21 @@ export default function Echo({uid,leave}){
       while(delta>=1/HZ && !run.end){
         previous=snapshot(run)
         step(run,input)
+        if(run.events.includes('break'))impactAt=now
         if(!muted)for(const event of run.events)sound.current?.fx(event,run.tiles[run.support].surface)
         input.press=input.duck=input.fire=false
         delta-=1/HZ
       }
+      if(!run.end && now>impactAt && now-impactAt<44){
+        id=requestAnimationFrame(frame)
+        return
+      }
+      run.beat=muted?0:sound.current?.energy()||0
       if(run.end)endedAt??=now
       const elapsed=endedAt==null?0:(now-endedAt)/(run.end==='win'?680:880)
       const view=run.end?run:interpolate(previous,run,delta*HZ)
-      paint(canvas.current,art,view,Math.min(elapsed,1),world.current)
+      const progress=Math.min(elapsed,1)
+      paint(canvas.current,art,view,run.end&&run.end!=='win'?progress**1.55:progress,world.current)
       const nextTick=run.end?-1:Math.floor(run.ticks/6)
       if(nextTick!==hudTick){hudTick=nextTick;refresh(hudTick)}
       if(elapsed>=1)stop(run)
@@ -195,7 +218,7 @@ export default function Echo({uid,leave}){
         <button aria-label={level?'Wślizg':'Krótki lub długi skok'} {...control(level?'down':'hold')}><span>{level?'↓  Wślizg':'↑  Skok'}</span></button>
         <button aria-label="Skok" {...control('hold')}><span>↑  Skok</span></button>
       </div>}
-      <header><span><Music2 size={17} fill="currentColor"/>{g.collected} / {g.notes.length}</span>
+      <header><span><Music2 ref={counter} size={17} fill="currentColor"/>{g.collected} / {g.notes.length}</span>
         <div className="echoTrack" role="progressbar" aria-label="Postęp trasy" aria-valuenow={Math.min(100,Math.round(100*(g.x-100)/(g.finish-100)))}>
           <i style={{width:Math.min(100,100*(g.x-100)/(g.finish-100))+'%'}}/>
         </div>

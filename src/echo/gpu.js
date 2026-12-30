@@ -23,7 +23,7 @@ export function createWorld(view){
   const forest=RenderTexture.create({width:1,height:1})
   const terrain=RenderTexture.create({width:1,height:1})
   const shader=Shader.from(vertex,fragment,{
-    forest,terrain,compression,pierLine,falls:[-999,0],pixel:[1,1],hero:[0,0],extent:[1,1],sun:0,time:0,
+    forest,terrain,compression,pierLine,restored:1,falls:[-999,0],pixel:[1,1],hero:[0,0],extent:[1,1],sun:0,time:0,
     topY:0,key:lights[0],tint:colors[0],cave:0
   })
   const geometry=new Geometry().addAttribute('aVertexPosition',new Float32Array([0,0,1,0,1,1,0,1]),2)
@@ -76,7 +76,7 @@ export function createWorld(view){
     }
     draw(sky,forest)
     draw(land,terrain)
-    u.time=time;u.sun=lightSource(width,time,g.level);u.topY=frame.top
+    u.restored=g.restored;u.time=time;u.sun=lightSource(width,time,g.level);u.topY=frame.top
     u.extent[0]=width;u.extent[1]=frame.height
     u.pixel[0]=1/w;u.pixel[1]=1/h
     u.hero[0]=g.x-cam;u.hero[1]=g.y-(g.slide?12:38)

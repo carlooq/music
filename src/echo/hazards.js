@@ -236,7 +236,7 @@ export function hazard(c,art,t,time,lightX,floor,glow,orb,ticks,level,shots){
   }
   pool(c,glow,ground+1,t.hanging?46:50,t.hanging?8:11,t.hanging?'#29264555':'#362242aa')
   if(skin==='vine'||skin==='lantern'){
-    const swing=Math.sin(phase+time*2)*4
+    const swing=Math.sin(phase+time*2)*(skin==='lantern'?10:4)
     if(skin==='vine'){
       const vine=art.vine[0]
       c.drawImage(vine,-53+swing,-CLEARANCE-420,106,420)
@@ -251,7 +251,7 @@ export function hazard(c,art,t,time,lightX,floor,glow,orb,ticks,level,shots){
       c.beginPath();c.moveTo(0,-510);c.lineTo(swing,-172);c.stroke()
       c.strokeStyle='#dca450';c.lineWidth=1.6
       c.beginPath();c.moveTo(2,-510);c.lineTo(swing+2,-172);c.stroke()
-      c.translate(swing,0)
+      c.translate(swing,-172);c.rotate(-swing/338);c.translate(0,172)
       glow(0,-104,119,'#ff8b1ccc')
       model(c,art.lantern,skin,time,phase,dir,117,132,-CLEARANCE-66,0,false,0,0,level,flash)
       glow(-7,-108,38+pulse*5,'#ffffb9d1')

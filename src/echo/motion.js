@@ -53,7 +53,8 @@ function limb(c,x,y,tx,ty,length,bend,width,fur){
 // The face uses the head atlas coordinates, so the eyelids, brow and
 // muzzle stay attached as the neck turns, even during a slide.
 function expression(c,g,time){
-  const focus=g.slide || g.cooldown>15
+  const focus=g.slide || g.cooldown>15 ||
+    g.traps.some(t=>!t.hit && t.x>g.x && t.x-g.x<170 && Math.abs(t.y-g.y)<105)
   const blink=(time+.9)%2.63<.12 || (g.landed && g.ticks-g.landed<10)
   const surprise=!g.ground && g.vy>80
   const happy=g.notes.some(n=>n.taken && g.ticks-n.taken<44)
@@ -111,6 +112,7 @@ export function animateEcho(c,rig,g,time){
   const bounce=-Math.cos(2*(angle-.63))
   const since=(g.ticks-g.landed)/20
   const squash=g.landed && since>0 && since<1?Math.sin(since*Math.PI)*(1-since)*8:0
+  const shake=g.retry&&g.ticks<43?Math.sin(time*52)*(1-g.ticks/43):0
   const flight=m.pitch
   const hipX=-4+slide*2
   const hipY=mix(-18-3*bounce*run+squash,-8+skid*.58,slide)
@@ -151,18 +153,19 @@ export function animateEcho(c,rig,g,time){
     c.beginPath();c.arc(px,py,4.7,0,tau);c.fill()
   }
   // Trailing parts pivot at their own attachment points, with offset phases.
-  piece(2,hipX,hipY-2,45,38,.21+.18*Math.sin(time*14)+.46*flight+.12*slide,.94)
+  const flick=.18*Math.sin(time*14)+.085*Math.sin(angle*2-.9)*run
+  piece(2,hipX,hipY-2,45+5*slide,38-4*slide,.21+flick+.46*flight+.12*slide+.31*shake,.94)
   leg(false)
   arm(false)
   piece(3,hipX+8*Math.sin(lean),hipY-8*Math.cos(lean),26,30,lean)
   leg(true)
   piece(4,neckX,neckY,51,30,.09+.11*Math.sin(time*18+.7)+flight*.34,.97)
   arm(true)
-  const earTilt=.22+.45*flight+.115*Math.sin(time*17)+.058*bounce*run-.15*slide
+  const earTilt=.22+.45*flight+.115*Math.sin(time*17)+.058*bounce*run-.24*slide+.36*shake-.11*m.recoil
   piece(1,headX-5,headY-4,38,28,earTilt+.25,.94)
   c.save()
   c.translate(headX,headY)
-  c.rotate(.05*run*Math.sin(angle*2-.8)+.12*flight-.17*slide)
+  c.rotate(.05*run*Math.sin(angle*2-.8)+.12*flight-.17*slide+.18*shake)
   c.scale(.21,.21)
   c.translate(-100,-100)
   c.drawImage(rig,0,0,200,200,0,0,200,200)

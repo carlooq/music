@@ -2,7 +2,8 @@ import woods from './woods.mp3'
 
 // Keep the audio graph scoped to this lab. Start it inside the play gesture.
 export function soundscape(){
-  let ctx, bus, noise, stream
+  let ctx, bus, noise, stream, analyser, bins
+  let envelope=0
   function start(){
     const Context=window.AudioContext||window.webkitAudioContext
     if(!Context)return
@@ -17,7 +18,11 @@ export function soundscape(){
       stream.loop=true
       const background=ctx.createGain()
       background.gain.value=.5
-      ctx.createMediaElementSource(stream).connect(background).connect(bus)
+      analyser=ctx.createAnalyser()
+      analyser.fftSize=512
+      analyser.smoothingTimeConstant=.48
+      bins=new Uint8Array(analyser.frequencyBinCount)
+      ctx.createMediaElementSource(stream).connect(analyser).connect(background).connect(bus)
     }
     ctx.resume().catch(()=>{})
     stream.play().catch(()=>{})
@@ -60,6 +65,16 @@ export function soundscape(){
       case 'win': pulse(520,1040,.68,.18);pulse(780,1560,.74,.1,.1);break
     }
   }
-  return {start,fx,pause:()=>{stream?.pause();ctx?.suspend().catch(()=>{})},
+  // Measure only the existing background track, never the effects bus.
+  function energy(){
+    if(!analyser || stream.paused)return 0
+    analyser.getByteFrequencyData(bins)
+    let sum=0
+    for(let i=1;i<10;i++)sum+=bins[i]
+    const current=sum/(9*255)
+    envelope+=(current-envelope)*.11
+    return Math.min(1,current*.62+Math.max(0,current-envelope)*3.2)
+  }
+  return {start,fx,energy,pause:()=>{stream?.pause();ctx?.suspend().catch(()=>{})},
     close:()=>{stream?.pause();ctx?.close().catch(()=>{})}}
 }

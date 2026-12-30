@@ -12,7 +12,7 @@ export function meadow(c,t,g,time,cam,width){
     const distance=g.x-t.x-x
     const pressure=Math.max(0,1-Math.abs(distance-7)/40)*Math.max(0,1-Math.abs(t.y-g.y)/24)
     const wind=Math.sin(time*2.7+x*.032)*breeze
-    const height=7+6*Math.cos(i*13.9+t.x)
+    const height=7+6*Math.cos(i*13.9+t.x)+3*(g.beat||0)
     if(mineral){
       c.globalAlpha=.55+.4*Math.sin(time*3+i)
       c.fillStyle='#beffff'
@@ -63,7 +63,7 @@ export function atmosphere(c,g,cam,width,time){
     c.strokeStyle='#c2deff55'
     c.lineWidth=1
     c.beginPath()
-    for(let i=0;i<85;i++){
+    for(let i=0;i<(g.sparse?38:85);i++){
       const x=cam+(20000+i*317-g.x*.72-time*96)%(width+40)
       const y=(i*167+time*(416+31*(i%6)))%670-55
       c.moveTo(x,y);c.lineTo(x-3,y+11+i%8)

@@ -6,6 +6,7 @@ uniform vec2 pixel;
 uniform vec2 falls;
 uniform vec2 hero;
 uniform vec2 extent;
+uniform float restored;
 uniform float time;
 uniform float sun;
 uniform float topY;
@@ -57,6 +58,7 @@ void main(){
     float fall=(1.-smoothstep(w*.48,w,abs(stream)))*smoothstep(0.,35.,flow.y);
     bg+=vec3(.39,.8,1.)*(fall*(.11+.18*streak)*(1.-smoothstep(-42.,0.,depth))+.31*foam);
   }
+  bg=mix(vec3(dot(bg,vec3(.2126,.7152,.0722))),bg,restored);
   vec4 tile=texture2D(terrain,uv);
   if(tile.a>.005){
     // Screen-space relief from painted highlights. Work in premultiplied alpha.
