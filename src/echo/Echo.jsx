@@ -3,7 +3,7 @@ import {soundscape} from './sound'
 import {BookOpen,Play,Zap,Volume2,VolumeX,Pause,X,Maximize,Trophy,ChevronLeft} from 'lucide-react'
 import {create,step,HZ,routes} from './engine'
 import {snapshot,interpolate} from './motion'
-import {assets,paint} from './scene'
+import {assets,paint,releaseWorld,useCompatibility} from './scene'
 import './echo.css'
 
 function read(key){
@@ -31,6 +31,7 @@ export default function Echo({uid,leave}){
     else sound.current?.pause()
     mute(!muted)
   }
+  const world=useRef(null)
   const root=useRef(),canvas=useRef(),game=useRef(create(0)),keys=useRef({})
   const [book,setBook]=useState(()=>read(key))
   const [level,select]=useState(0),[mode,set]=useState('menu')
@@ -61,6 +62,10 @@ export default function Echo({uid,leave}){
     set('end')
   }
   useEffect(()=>{
+    const view=world.current
+    return ()=>{if(view)releaseWorld(view)}
+  },[])
+  useEffect(()=>{
     assets().then(loaded).catch(()=>fail(true))
     const prev=document.body.style.overflow
     document.body.style.overflow='hidden'
@@ -88,7 +93,7 @@ export default function Echo({uid,leave}){
     function blur(){if(mode==='run' && !game.current.end)pause()}
     function resize(){
       if(innerHeight>innerWidth)blur()
-      if(canvas.current && art)paint(canvas.current,art,game.current)
+      if(canvas.current && art)paint(canvas.current,art,game.current,0,world.current)
     }
     window.addEventListener('keydown',keyboard,true)
     window.addEventListener('keyup',keyboard,true)
@@ -97,13 +102,15 @@ export default function Echo({uid,leave}){
     document.addEventListener('visibilitychange',blur)
     let id,last=performance.now(),delta=0
     const run=game.current
-    let endedAt,previous=snapshot(run),hudTick=-2,windowStart,frames=0
+    let endedAt,previous=snapshot(run),hudTick=-2,windowStart,frames=0,slow=0
     function frame(now){
       if(windowStart===undefined)windowStart=now
       else if(!run.end){
         frames++
         if(now-windowStart>=750){
           fps.current=Math.round(frames*1000/(now-windowStart))
+          slow=fps.current<35?slow+1:0
+          if(fps.current<20||slow>=2)useCompatibility(world.current)
           frames=0
           windowStart=now
         }
@@ -120,14 +127,14 @@ export default function Echo({uid,leave}){
       if(run.end)endedAt??=now
       const elapsed=endedAt==null?0:(now-endedAt)/(run.end==='win'?680:880)
       const view=run.end?run:interpolate(previous,run,delta*HZ)
-      paint(canvas.current,art,view,Math.min(elapsed,1))
+      paint(canvas.current,art,view,Math.min(elapsed,1),world.current)
       const nextTick=run.end?-1:Math.floor(run.ticks/6)
       if(nextTick!==hudTick){hudTick=nextTick;refresh(hudTick)}
       if(elapsed>=1)stop(run)
       else id=requestAnimationFrame(frame)
     }
     if(mode==='run')id=requestAnimationFrame(frame)
-    else if(canvas.current && art)paint(canvas.current,art,run,run.end?1:0)
+    else if(canvas.current && art)paint(canvas.current,art,run,run.end?1:0,world.current)
     return ()=>{
       cancelAnimationFrame(id)
       window.removeEventListener('keydown',keyboard,true)
@@ -151,6 +158,7 @@ export default function Echo({uid,leave}){
   })
   const menu=['menu','top','story'].includes(mode),won=g.end==='win'
   return <div className="echoGame" ref={root} role="dialog" aria-modal="true" aria-label="Echo - Zaginiona Melodia" onContextMenu={e=>e.preventDefault()}>
+    <canvas ref={world} hidden={menu} data-world="" aria-hidden="true"/>
     {menu ? <div className="echoCover">
       <div className="echoStars" aria-hidden="true">{Array.from({length:26},(_,i)=>
         <i key={i} style={{left:(i*17%99)+'%',bottom:(i*37%91)+'%',animationDelay:-i*.71+'s'}}/>)}</div>
@@ -194,11 +202,11 @@ export default function Echo({uid,leave}){
         {mode==='run' && !g.end && <button aria-label="Pauza" onClick={pause}><Pause/></button>}
       </header>
       {mode==='run'?<>
-        {!g.end && <button aria-label="Strzał" className="echoPad" {...control('fire')}><Zap/>Strzał</button>}
+        {!g.end && <button aria-label="Strzał" style={{'--charge':(1-g.cooldown/36)*360+'deg'}} className="echoPad" {...control('fire')}><Zap fill="currentColor"/><span>Strzał</span></button>}
       </>:<div className="echoOverlay"><section>
         <small>0{level+1} · {route.title}</small>
         <h2>{mode==='pause'?'Pauza':won?level===routes.length-1?'Las znów śpiewa!':'Brama otwarta!':g.end}</h2>
-        {mode==='pause' && fps.current!=null && <small>Przed pauzą · {fps.current} FPS</small>}
+        {mode==='pause' && fps.current!=null && <small>{world.current?.dataset.backend==='webgl'?'WebGL':'Canvas 2D'} · {fps.current} FPS</small>}
         <p>{won?g.collected*10+' pkt · '+seconds(data.last.ticks)+' łącznie · prób '+data.last.tries:route.help}</p>
         {mode==='pause' && <div role="group" aria-label="Priorytet obrazu" className="echoQuality">
           <button aria-pressed={quality==='sharp'} onClick={()=>display('sharp')}>Ostrość</button>

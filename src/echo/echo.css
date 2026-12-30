@@ -83,3 +83,17 @@
 @media(max-height:360px){.echoCover h1{font-size:16vh}.echoCover p{font-size:.87em;margin:.6vh auto 1.5vh}}
 .echoQuality{display:flex;justify-content:center;gap:.45em}
 .echoQuality button{font-size:.94em;padding:.5em 1em;min-height:38px}
+.echoGame .echoPad{
+  border:1px solid #fff4bf;
+  background:radial-gradient(circle at 34% 20%,#c6fff7 0%,#399dbe 16%,#303785 47%,#190e48 74%);
+  color:#fff9db;
+  box-shadow:inset 0 0 0 4px #15173e,inset 0 -7px 10px #6446b1,0 2px 6px #08052c88,0 0 19px #55eeff66;
+  font-size:clamp(11px,3vh,17px);
+  text-shadow:0 1px 3px #16073d
+}
+.echoPad::before{content:"";position:absolute;inset:-4px;pointer-events:none;border-radius:50%;background:conic-gradient(#ffedb3 var(--charge),#282445bb 0);mask:radial-gradient(circle,transparent 64%,#000 66%)}
+.echoGame .echoPad svg{width:7vh;height:7vh;filter:drop-shadow(0 0 6px #9effff)}
+.echoGame .echoPad:active{transform:scale(.94);background:radial-gradient(#91ffff,#502286)}
+.echoGame header span{background:linear-gradient(180deg,#0e344dd9,#071532e6);border-color:#f5cd8280;padding:.48em .94em}
+.echoGame header span:first-child{color:#fff2b7}
+.echoGame progress{box-shadow:0 0 0 1px #eac99488}

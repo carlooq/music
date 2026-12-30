@@ -1,3 +1,5 @@
+import {meadow,atmosphere,ropes} from './living'
+import {createWorld} from './gpu'
 import vine from './vine.webp'
 import {prepareHazards,hazard,crystal} from './hazards'
 import forest from './forest.webp'
@@ -12,7 +14,7 @@ import terrain from './terrain.webp'
 import scenery from './scenery.webp'
 import valley from './valley.webp'
 import creatures from './creatures.webp'
-import {cameraFrame,prepareDepth,foreground,panorama,landscape,drawTile,prepareTerrain,darken,renderScale,lightSource,water} from './world'
+import {liftGlow,cameraFrame,prepareDepth,foreground,panorama,landscape,drawTile,prepareTerrain,darken,renderScale,lightSource,water} from './world'
 
 export async function assets(){
   const art=await Promise.all([forest,spirit,terrain,vine,rig,props,canopy,cave,fringe,scenery,valley,creatures].map(async src=>{
@@ -46,8 +48,33 @@ function shadowMask(body,g,time){
   return silhouette
 }
 
-export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants,layers,night,foes],g,ending=0){
-  const c=canvas.getContext('2d',{alpha:false})
+const worlds=new WeakMap()
+export function releaseWorld(view){
+  worlds.get(view)?.destroy()
+  worlds.delete(view)
+}
+export function useCompatibility(view){
+  if(view && worlds.get(view)){
+    releaseWorld(view)
+    worlds.set(view,null)
+    view.dataset.backend='canvas'
+  }
+}
+function drawWorld(view,...args){
+  if(!view)return false
+  try{
+    if(!worlds.has(view))worlds.set(view,createWorld(view))
+    return worlds.get(view)?.render(...args)??false
+  }catch(error){
+    console.warn('Echo - tryb zgodności Canvas 2D',error)
+    releaseWorld(view)
+    worlds.set(view,null)
+    return false
+  }
+}
+
+export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants,layers,night,foes],g,ending=0,view=null){
+  const c=canvas.getContext('2d')
   const scale=renderScale(canvas)
   const w=Math.round(canvas.clientWidth*scale), h=Math.round(canvas.clientHeight*scale)
   if(!w||!h)return
@@ -59,7 +86,13 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
   const shake=death?Math.sin(death*93)*Math.max(0,1-death*5)*7:0
   const frame=cameraFrame(g.level,g.y,time)
   const unit=h/frame.height, width=w/unit, cam=g.x-width*.25
-  panorama(c,bg,g.x,g.level)
+  const gpu=drawWorld(view,bg,layers,ground,g,cam-shake,width,time,frame,w,h)
+  if(view){
+    const backend=gpu?'webgl':'canvas'
+    if(view.dataset.backend!==backend)view.dataset.backend=backend
+  }
+  if(gpu)c.clearRect(0,0,w,h)
+  else panorama(c,bg,g.x,g.level)
   c.setTransform(unit,0,0,unit,(-cam+shake)*unit,-frame.top*unit)
   function orb(x,y,r,color){
     c.fillStyle=color
@@ -84,15 +117,15 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
     const row=index<3?0:1
     c.drawImage(atlas,index%3*300+2,row?288:0,296,row?293:280,x-w/2,y-h/2,w,h)
   }
-  landscape(c,layers,g,cam,width,time,frame.rise)
+  if(!gpu)landscape(c,layers,g,cam,width,time,frame.rise)
   for(let i=0;i<38;i++){
     const x=cam+((i*1799+50000-g.x*.4)%width)
     orb(x,45+(i*113)%480+Math.sin(time+i)*13,1+i%3*.45,i%2?'#ffde8dba':'#83fffdb8')
   }
   // Three depths of floating leaves, drifting independently of the camera.
-  for(let i=0;i<22;i++){
+  for(let i=0;i<(g.level===2?38:g.level===3?0:12);i++){
     const depth=(i%3+1)*.32
-    const x=cam+(50000+i*317-g.x*depth+Math.sin(time+i)*36)%(width+60)-30
+    const x=cam+(50000+i*317-g.x*depth+Math.sin(time+i)*36-(g.level===2?time*140:0))%(width+60)-30
     const y=(73*i+time*(24+i%11))%620-40
     c.save()
     c.translate(x,y)
@@ -109,11 +142,14 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
     c.beginPath();c.moveTo(x-11,y+wing);c.quadraticCurveTo(x-4,y-4,x,y)
     c.quadraticCurveTo(x+4,y-4,x+11,y+wing);c.stroke()
   }
-  water(c,cam,width,time,g.level,g.tiles,ground)
+  if(!gpu)water(c,cam,width,time,g.level,g.tiles,ground)
   const lightX=cam+lightSource(width,time,g.level)
   for(const t of g.tiles){
     if(t.x>cam+width || t.x+t.w<cam)continue
-    drawTile(c,ground,t,time)
+    if(!gpu)drawTile(c,ground,t)
+    liftGlow(c,t,time)
+    if(t.surface===2)ropes(c,t,g,time)
+    else meadow(c,t,g,time,cam,width)
     // The light pool follows the direction of the shafts above.
     c.save()
     c.beginPath();c.rect(t.x,t.y-7,t.w,15);c.clip()
@@ -122,6 +158,7 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
     glow(0,0,195,g.level===3?'#a0e9ff91':'#fff2a87a')
     c.restore()
   }
+  atmosphere(c,g,cam,width,time)
   for(const t of g.traps){
     if(Math.abs(t.x-cam-width/2)>width/2+96)continue
     hazard(c,foes,t,time,lightX,g.tiles[t.tile].y,glow,orb,g.ticks)
@@ -177,14 +214,41 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
   }
   const exit=g.tiles.at(-1)
   if(g.finish<cam+width+150){
-  glow(g.finish,exit.y-85,125,'#3ffaff99')
-  prop(5,g.finish,exit.y-83,152,192)
-  for(let i=0;i<17;i++){
-    const angle=time*2+i*2.4
-    orb(g.finish+Math.cos(angle)*44,exit.y-77+Math.sin(angle)*83,2+i%3,'#fffbcf')
-  }
+    const open=Math.min(1,Math.max(0,1-(g.finish-g.x)/390))
+    glow(g.finish,exit.y-85,100+open*70,'#3ffaff99')
+    prop(5,g.finish,exit.y-83,152,192)
+    if(open>0){
+      c.save()
+      c.translate(g.finish,exit.y-83)
+      c.globalAlpha=open
+      c.scale(.72,1)
+      glow(0,0,66,'#ccffff')
+      for(let i=0;i<4;i++){
+        const radius=60-((time*41+i*15)%60)
+        c.lineWidth=1.5
+        c.strokeStyle='#e3ffffb0'
+        c.beginPath();c.arc(0,0,radius,time*4+i*2,time*4+i*2+3.4);c.stroke()
+      }
+      c.restore()
+    }
+    for(let i=0;i<17;i++){
+      const angle=time*2+i*2.4
+      orb(g.finish+Math.cos(angle)*44,exit.y-77+Math.sin(angle)*83,2+i%3,'#fffbcf')
+    }
   }
   c.restore()
+  if(g.jumpTick!==null && g.jumpTick!==g.doubleAt?.tick){
+    const f=Math.max(0,(g.ticks-g.jumpTick)/43)
+    if(f<1){
+      const base=g.tiles[g.support]
+      for(let j=0;j<10;j++){
+        const x=g.x-f*(94+j*7)
+        const y=base.y-4*f*(1-f)*(11+(j*29)%40)
+        c.fillStyle=j%2?'#eff4aa':'#a7c636'
+        c.beginPath();c.ellipse(x,y,5*(1-f),2*(1-f),f*9+j,0,7);c.fill()
+      }
+    }
+  }
   // Wisps, moss kicked up on landing, and the sliding wake.
   if(!ending)for(let i=0;i<13;i++){
     const f=(i/13+time*2)%1

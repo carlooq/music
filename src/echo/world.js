@@ -24,12 +24,29 @@ function buffer(w,h){
 
 // Shade only painted pixels. A floating platform cannot cast onto empty air.
 export function prepareTerrain(img){
-  return [[16,23,530,118,24],[20,150,510,122,17],[9,281,532,99,21],[14,389,519,125,24]].map(([x,y,w,h,top])=>{
+  const tiles=[[105,18,441,109,34],[4,143,542,121,12],[5,279,540,127,39],[4,419,542,125,23],[2,4,544,121,48]].map(([x,y,w,h,top],index)=>{
     const layer=buffer((w+44)*2,(h+52)*2)
     const p=layer.getContext('2d')
     const ratio=img.width/550
     p.imageSmoothingQuality='high'
     p.drawImage(img,x*ratio,y*ratio,w*ratio,h*ratio,44,24,w*2,h*2)
+    if(index===0){
+      // A tapered branch tip at the entry side avoids a sawn-off edge.
+      p.save()
+      p.beginPath()
+      p.moveTo(0,0);p.lineTo(198,0);p.lineTo(198,119)
+      p.quadraticCurveTo(221,156,261,206)
+      p.lineTo(261,layer.height);p.lineTo(0,layer.height);p.closePath()
+      p.clip();p.clearRect(0,0,layer.width,layer.height);p.restore()
+      p.save()
+      p.translate(44,0);p.scale(-1,1)
+      p.drawImage(img,458*ratio,y*ratio,88*ratio,h*ratio,-176,24,176,h*2)
+      p.restore()
+    }
+    if(index===2){
+      // Shorten the end posts to keep the deck readable at the jump edge.
+      p.clearRect(0,0,layer.width,83)
+    }
     // Occlusion under the lip, with the original transparent contour.
     const edge=p.createLinearGradient(0,24+2*top,0,24+2*h)
     edge.addColorStop(0,'#00042000')
@@ -38,16 +55,35 @@ export function prepareTerrain(img){
     p.globalCompositeOperation='source-atop'
     p.fillStyle=edge
     p.fillRect(0,0,layer.width,layer.height)
+    if(index===4){
+      // Continue the trunk above the first ledge, curving out of the viewport.
+      const trunk=buffer(layer.width,layer.height+540)
+      const q=trunk.getContext('2d')
+      q.drawImage(layer,0,540)
+      for(let j=0;j<540;j+=2){
+        const x=44+Math.sin(j*.027)*8-j*.55
+        q.drawImage(layer,44,33+(52-Math.abs((j%104)-52))*.37,204,3,x,573-j,204,3)
+      }
+      return {layer:trunk,w,h:h+270,top:top+270}
+    }
     return {layer,w,h,top}
   })
+  return tiles
+}
+export function surfaceBounds(tiles,t){
+  const rooted=t.surface===0 && t.x===0
+  const {layer,w,h,top}=tiles[rooted?4:t.surface]
+  const sx=(t.w+10)/(rooted?441:w),sy=Math.min(1.7,Math.max(1,sx))
+  return {layer,x:t.x-5-(rooted?125:22)*sx,y:t.y-(top+12)*sy,w:(w+44)*sx,h:(h+52)*sy}
 }
 function drawSurface(c,tiles,t){
-  const {layer,w,h,top}=tiles[t.surface]
-  const sx=(t.w+10)/w,sy=Math.min(1.7,Math.max(1,sx))
-  c.drawImage(layer,t.x-5-22*sx,t.y-(top+12)*sy,(w+44)*sx,(h+52)*sy)
+  const {layer,x,y,w,h}=surfaceBounds(tiles,t)
+  c.drawImage(layer,x,y,w,h)
 }
-export function drawTile(c,tiles,t,time){
+export function drawTile(c,tiles,t){
   drawSurface(c,tiles,t)
+}
+export function liftGlow(c,t,time){
   if(t.lift){
     for(let i=0;i<8;i++){
       const f=(time*.54+i*.38)%1
@@ -121,9 +157,8 @@ export function lightSource(width,time,level){
   return width*[.78,.52,.85,.67][level]+Math.sin(time*.49)*31
 }
 
-export function landscape(c,depth,g,cam,width,time,rise){
+export function eachScenery(depth,g,width,time,rise,place){
   const level=g.level
-  c.save()
   const wrap=1960
   scenes[level].forEach(([sprite,base,size,bottom],i)=>{
     const speed=parallax[i]
@@ -131,9 +166,14 @@ export function landscape(c,depth,g,cam,width,time,rise){
     const start=base-Math.floor((base+size-scroll)/wrap)*wrap-scroll
     const drift=sprite===1||sprite===3?Math.sin(time*.95+base)*6:0
     for(let x=start;x<width;x+=wrap){
-      c.drawImage(depth.sprites[level][i],cam+x,bottom-size+drift-rise*(1-speed),size,size)
+      place(depth.sprites[level][i],x,bottom-size+drift-rise*(1-speed),size,sprite)
     }
   })
+}
+export function landscape(c,depth,g,cam,width,time,rise){
+  const level=g.level
+  c.save()
+  eachScenery(depth,g,width,time,rise,(img,x,y,size)=>c.drawImage(img,cam+x,y,size,size))
   // Distant banks dissolve into a cooler layer just behind the playable plane.
   const fog=c.createLinearGradient(0,182,0,466)
   fog.addColorStop(0,shade[level]+'00')
