@@ -60,3 +60,14 @@ test('Pocisk rozbija kryształ i znika',()=>{
   assert.equal(g.shots.length,0)
   assert.equal(g.end,null)
 })
+
+test('Nietoperz pozwala przejść dołem i górą, ale łapie biegnącego Echo',()=>{
+  for(const action of ['jump','slide','run']){
+    const g=create(1)
+    const bat=g.traps.find(t=>t.kind==='bat')
+    g.x=bat.origin-108
+    g.y=bat.y
+    for(let i=0;i<80;i++)step(g,{press:i===0 && action==='jump',hold:true,down:action==='slide'})
+    assert.equal(g.end,action==='run'?'Omiń nietoperza':null)
+  }
+})

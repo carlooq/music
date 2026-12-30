@@ -2,11 +2,9 @@
 .echoGame *{box-sizing:border-box}
 .echoGame canvas,.echoCover,.echoOverlay,.echoRotate{position:absolute;inset:0;width:100%;height:100%}
 .echoGame canvas{touch-action:none}
-.echoCover{background:linear-gradient(90deg,#021325fc 2%,#04152ef5 29%,#051834ae 49%,transparent 73%),url('./cover.webp') right 42% / auto 120% no-repeat;display:flex;align-items:center}
 .echoGame section{width:55%;max-height:100%;padding:3vh 0 3vh max(5vw,env(safe-area-inset-left));overflow:auto}
 .echoGame small{color:#77fbe8;letter-spacing:.18em;font-weight:800}
 .echoGame h1,.echoGame h2,.echoGame p,.echoGame nav,.echoGame footer{margin:0}
-.echoGame h1{font:italic 700 clamp(46px,16vh,120px)/.95 Georgia;color:#fff8df;text-shadow:0 0 28px #63fff784}
 .echoGame h2{color:#ffe8a6;font:700 clamp(21px,6vh,42px)/1.25 Georgia}
 .echoGame p{margin:2vh 0;color:#e3ecf8;max-width:45ch}
 .echoGame strong{color:#fff3cb}
@@ -14,8 +12,6 @@
 .echoGame button:active,.echoGame button[aria-pressed=true]{border-color:#84f7eb;background:#195460;color:#a6fff7}
 .echoGame .echoGo{background:linear-gradient(115deg,#acfbe7,#43e5df);color:#08293e;font-weight:900;padding-inline:2em}
 .echoGame footer,.echoGame nav,.echoGame aside,.echoGame header{display:flex;align-items:center;gap:1vw;margin-top:3vh}
-.echoGame nav{font-size:.87em;flex-wrap:wrap;gap:.5em}
-.echoGame nav button{padding:.7em .8em;border-radius:.9em}
 .echoGame aside,.echoGame header{position:absolute;top:3vh;right:max(3vw,env(safe-area-inset-right));margin:0}
 .echoGame header{left:max(3vw,env(safe-area-inset-left));font-variant-numeric:tabular-nums}
 .echoGame header span:first-child{color:#ffdc76}
@@ -38,6 +34,33 @@
 .echoGame progress{min-width:0}
 .echoGame .echoPad{background:#482489c9;border-color:#debfff;box-shadow:inset 0 0 18px #bf85ff}
 .echoGame .echoPad:active{background:#985eea}
-.echoGame nav{display:grid;grid-template-columns:repeat(2,1fr);max-width:31em}
-.echoGame nav button{justify-content:flex-start}
-@media(max-height:440px){.echoGame h1{font-size:13vh}.echoGame nav,.echoGame footer{margin-top:2vh}.echoGame nav button{padding:.52em}}
+.echoCover{display:flex;align-items:center;background:linear-gradient(90deg,#010c20b5,#02122cbc 30%,transparent 55%),url('./title.webp') 61% center/cover}
+.echoCover section{position:relative;text-align:center;width:44%;padding:2vh 2vw 2vh max(3vw,env(safe-area-inset-left));scrollbar-width:thin}
+.echoCover h1{font:italic bold min(21vh,11vw)/.95 Georgia,serif;letter-spacing:-.05em;color:#ffefbd;background:linear-gradient(#fffdf1 22%,#ffe8a5 60%,#df9f49);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 1px #311b10) drop-shadow(0 0 18px #ffa52547);padding-right:.08em}
+.echoCover h2{color:#fff2cb;letter-spacing:.16em;text-transform:uppercase;font:normal min(3.35vh,1.93vw)/1.8 Georgia,serif}
+.echoRule{display:flex;align-items:center;justify-content:center;gap:1em;color:#ffdb88;margin:1vh 0 2vh}
+.echoRule:before,.echoRule:after{content:'';height:1px;width:27%;background:linear-gradient(90deg,transparent,#edc477)}
+.echoRule:after{transform:rotate(180deg)}
+.echoCover small{font-size:.77em;text-transform:uppercase;color:#9be2e8;letter-spacing:.23em}
+.echoCover nav{justify-content:center;margin:2.6vh 0;gap:2.4vw}
+.echoCover button,.echoGame header button{border:1px solid #e6c9829c;color:#ffe8b1;background:linear-gradient(#123757db,#06162cec);box-shadow:inset 0 0 10px #50eeff12,0 3px 9px #0006;padding:0;width:clamp(36px,10vh,54px);aspect-ratio:1;border-radius:50%}
+.echoCover nav button{position:relative;font:600 1.15em Georgia;width:clamp(34px,9vh,48px)}
+.echoCover nav button+button:before{content:'';position:absolute;right:100%;width:2.4vw;height:1px;background:#d9bd7a99}
+.echoCover button[aria-pressed=true],.echoGame .echoGo{color:#381f10;background:linear-gradient(155deg,#fff4c8,#ffce78 70%,#df9548);border:1px solid #fff3bd;box-shadow:0 0 0 3px #553c24,0 0 0 4px #d5ab62,0 0 25px #ffc45d60}
+.echoCover h3{margin:1vh 0;color:#ffedc3;font:normal min(5.5vh,3vw)/1.2 Georgia;animation:echoReveal .35s ease-out}
+.echoCover p{margin:1vh auto 3vh;font-weight:500;max-width:34ch;min-height:2.8em;text-shadow:0 2px 6px black}
+.echoCover footer{justify-content:center;gap:1.55vw;margin:2vh 0}
+.echoCover .echoGo{width:46%;height:clamp(39px,10.5vh,58px);aspect-ratio:auto;font:700 1.02em Georgia;text-transform:uppercase;letter-spacing:.12em}
+.echoCover section>button{width:auto;padding:.45em 1em;aspect-ratio:auto;border-radius:2em}
+.echoStars{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.echoStars i{position:absolute;width:3px;height:3px;background:#ffefa3;box-shadow:0 0 7px 2px #ffbd52;border-radius:50%;animation:echoFloat 6s infinite ease-in-out}
+.echoStars i:nth-child(odd){animation-duration:8s;background:white;box-shadow:0 0 8px 2px #75ebff}
+@keyframes echoFloat{from{opacity:0;transform:translate(0,40px)}45%{opacity:1}to{opacity:0;transform:translate(24px,-65px)}}
+@keyframes echoReveal{from{opacity:0;transform:translateY(7px)}}
+.echoGame header span{background:#041529ad;border-color:#ffe8b353;font-size:.92em}
+.echoGame progress{appearance:none;height:5px;border:none;background:#031225a8;border-radius:9px;overflow:hidden}
+.echoGame progress::-webkit-progress-bar{background:transparent}
+.echoGame progress::-webkit-progress-value{background:linear-gradient(90deg,#c88342,#ffeaa3)}
+.echoOverlay{animation:echoReveal .26s ease-out;background:radial-gradient(#01091e55,#01091ead)}
+.echoOverlay section{background:linear-gradient(150deg,#12324aec,#041327f7);border-color:#e4c078ad;box-shadow:0 12px 64px #01061380,inset 0 0 0 4px #041327,inset 0 0 0 5px #efcc7850}
+@media(max-height:360px){.echoCover h1{font-size:17vh}.echoCover p{margin-bottom:2vh}.echoRule{margin:0 auto}.echoCover section{width:49%}}

@@ -12,7 +12,7 @@ export const routes = [
     help: 'Przytrzymaj lewą stronę pod pnączami. Prawa to skok.',
     path: [[980,400,110,-590],[820,360,120,265,-560],[540,400,135,-240],[720,350,140,-205,480],[520,390,110,220],[900,360,0,-240,-510]] },
   { title: 'Ponad koronami', speed: 320,
-    story: 'Echo słyszy odpowiedź zza przepaści. Drugi skok w powietrzu pozwoli dotrzeć do ostatniej bramy lasu.',
+    story: 'Nad przepaścią słychać trzepot skrzydeł. Przeleć nad nietoperzem lub przemknij pod nim. Drugi skok w powietrzu pozwoli dotrzeć do ostatniej bramy lasu.',
     help: 'Na szczycie skoku dotknij prawej strony ponownie.',
     path: [[820,400,310],[540,345,145,-245],[600,400,345,230],[480,365,160,-180],[420,315,320],[790,390,155,-230,520],[470,350,360],[910,385,0,245,-560]] },
   { title: 'Głos kryształu', speed: 300,
@@ -23,12 +23,15 @@ export const routes = [
 ]
 export function create(level) {
   const tiles=[], notes=[], traps=[]
-  let x=0
+  let x=0, floorCount=0, overheadCount=0
   for(const [w,y,gap,...obstacles] of routes[level].path){
     tiles.push({x,w,y})
     for(const offset of obstacles){
       const hanging=offset<0, center=x+Math.abs(offset)
-      traps.push({x:center,y,hanging})
+      const kind=hanging
+        ? (++overheadCount%2===0 || level===3 ? 'bat':'vine')
+        : (++floorCount%2 ? 'bramble':'cap')
+      traps.push({x:center,origin:center,y,hanging,kind})
       if(!hanging)notes.push({x:center,y:y-132})
     }
     if(!obstacles.length || x===0)notes.push({x:x+w*.42,y:y-39})
@@ -101,8 +104,15 @@ export function step(g,keys){
   if(g.crystals.some(c=>!c.broken && Math.abs(c.x-g.x)<32 && g.y>c.y-170))g.end='Rozbij kryształ'
   if(g.y>565)g.end='Przepaść'
   for(const t of g.traps){
-    if(t.hanging ? Math.abs(g.x-t.x)<54 && g.y-height<t.y-CLEARANCE :
-      Math.abs(g.x-t.x)<33 && g.y>t.y-34 && g.y-height<t.y)g.end=t.hanging?'Wykonaj wślizg':'Przeskocz ciernie'
+    const phase=g.ticks/HZ*3+t.origin
+    if(t.kind==='bramble')t.x=t.origin+20*Math.sin(phase)
+    if(t.kind==='bat')t.x=t.origin+18*Math.sin(phase)
+    t.size=t.kind==='cap'?49+12*Math.sin(phase):44
+    const dx=Math.abs(g.x-t.x)
+    if(t.kind==='vine' && dx<54 && g.y-height<t.y-CLEARANCE)g.end='Wykonaj wślizg'
+    if(t.kind==='bat' && dx<40 && g.y-height<t.y-43 && g.y>t.y-95)g.end='Omiń nietoperza'
+    if(!t.hanging && dx<33 && g.y>t.y-t.size && g.y-height<t.y)
+      g.end=t.kind==='cap'?'Przeskocz grzyba':'Przeskocz ciernie'
   }
   for(const n of g.notes){
     if(!n.taken && Math.abs(n.x-g.x)<29 && n.y>=g.y-height-24 && n.y<=g.y+24){

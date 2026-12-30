@@ -1,11 +1,16 @@
 import vine from './vine.webp'
 import {CLEARANCE} from './engine'
 import forest from './forest.webp'
-import spirit from './echo.webp'
+import spirit from './actions.webp'
+import run from './run.webp'
+import props from './props.webp'
+import canopy from './land0.webp'
+import cave from './land1.webp'
+import fringe from './fringe.webp'
 import moss from './moss.webp'
 
 export async function assets(){
-  return Promise.all([forest,spirit,moss,vine].map(async src=>{
+  return Promise.all([forest,spirit,moss,vine,run,props,canopy,cave,fringe].map(async src=>{
     const img=new Image()
     img.src=src
     await img.decode()
@@ -13,16 +18,19 @@ export async function assets(){
   }))
 }
 
-export function paint(canvas,[bg,hero,ground,thorn],g){
+export function paint(canvas,[woods,hero,ground,thorn,stride,atlas,autumn,cavern,plants],g,ending=0){
   const c=canvas.getContext('2d')
   const scale=Math.min(2,devicePixelRatio)
   const w=Math.round(canvas.clientWidth*scale), h=Math.round(canvas.clientHeight*scale)
   if(!w||!h)return
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-  const time=g.ticks/120
+  const bg=[woods,woods,autumn,cavern][g.level]
+  const time=g.ticks/120+ending*.45
+  const death=g.end==='win'?0:ending
+  const shake=death?Math.sin(death*93)*Math.max(0,1-death*5)*7:0
   const zoom=1-.065*g.level/2-.025*Math.sin(Math.min(1,time/3)*Math.PI/2)
   const unit=h*zoom/540, width=w/unit, cam=g.x-width*.25
-  const bw=Math.max(w,h*2.2)
+  const bw=Math.max(w,h*bg.width/bg.height)
   const offset=(g.x*.14*h/540)%(bw*2)
   c.setTransform(1,0,0,1,0,0)
   c.drawImage(bg,-offset,0,bw,h)
@@ -32,13 +40,48 @@ export function paint(canvas,[bg,hero,ground,thorn],g){
   c.drawImage(bg,-1,0,bw+2,h)
   c.restore()
   if(offset>bw)c.drawImage(bg,bw*2-offset-1,0,bw+1,h)
-  c.fillStyle='rgba(2,15,44,.16)'
+  c.fillStyle=['#020f2c30','#19093472','#3715333a','#13032e44'][g.level]
   c.fillRect(0,0,w,h)
-  c.setTransform(unit,0,0,unit,-cam*unit,h*.6*(1-zoom))
+  c.setTransform(unit,0,0,unit,(-cam+shake)*unit,h*.6*(1-zoom))
   function orb(x,y,r,color){
     c.fillStyle=color
     c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
   }
+  function glow(x,y,r,color){
+    const light=c.createRadialGradient(x,y,0,x,y,r)
+    light.addColorStop(0,color)
+    light.addColorStop(1,'transparent')
+    c.fillStyle=light
+    c.fillRect(x-r,y-r,2*r,2*r)
+  }
+  function shade(x,y,r,alpha=.72){
+    c.save()
+    c.translate(x,y)
+    c.scale(1,.21)
+    c.globalAlpha=alpha
+    glow(0,0,r,'#010317')
+    c.restore()
+  }
+  function prop(index,x,y,w,h){
+    const row=index<3?0:1
+    c.drawImage(atlas,index%3*300+2,row?288:0,296,row?293:280,x-w/2,y-h/2,w,h)
+  }
+  // Light through canopy, behind the platforms.
+  c.save()
+  c.globalCompositeOperation='screen'
+  for(let i=0;i<5;i++){
+    c.save()
+    c.translate(cam+width*(.32+.17*i)+Math.sin(time*.45+i)*32,0)
+    c.rotate(.45+.12*Math.sin(i+time*.22))
+    const beam=c.createLinearGradient(-68,0,68,0)
+    beam.addColorStop(0,'transparent')
+    beam.addColorStop(.5,g.level===3?'#a180ff22':'#ffeba01d')
+    beam.addColorStop(1,'transparent')
+    c.fillStyle=beam
+    c.fillRect(-68,-70,136,740)
+    c.restore()
+  }
+  c.restore()
   for(let i=0;i<60;i++){
     const x=cam+((i*1799+50000-g.x*.4)%width)
     orb(x,45+(i*113)%480+Math.sin(time+i)*13,1+i%3*.45,i%2?'#ffde8dba':'#83fffdb8')
@@ -55,7 +98,7 @@ export function paint(canvas,[bg,hero,ground,thorn],g){
     c.beginPath();c.ellipse(0,0,9*depth,3*depth*Math.abs(Math.cos(i+time)),0,0,7);c.fill()
     c.restore()
   }
-  for(let i=0;i<6;i++){
+  if(g.level!==3)for(let i=0;i<6;i++){
     const x=cam+(i*45+time*55)%(width+260)-90
     const y=114+Math.sin(i+time)*17+i*8
     const wing=8*Math.sin(time*10+i)
@@ -65,7 +108,10 @@ export function paint(canvas,[bg,hero,ground,thorn],g){
   }
   for(const t of g.tiles){
     if(t.x>cam+width || t.x+t.w<cam)continue
-    c.drawImage(ground,t.x-6,t.y-96,t.w+12,230)
+    c.save()
+    c.shadowColor='#030920af';c.shadowBlur=14;c.shadowOffsetY=12
+    c.drawImage(ground,t.x-6,t.y-91,t.w+12,230)
+    c.restore()
   }
   for(const t of g.traps){
     if(Math.abs(t.x-cam-width/2)>width/2+80)continue
@@ -77,15 +123,20 @@ export function paint(canvas,[bg,hero,ground,thorn],g){
       c.restore()
       continue
     }
-    const size=28
-    const grad=c.createLinearGradient(0,-39,0,0)
-    grad.addColorStop(0,'#ffecbb');grad.addColorStop(.28,'#ff4267');grad.addColorStop(1,'#530931')
-    c.fillStyle=grad;c.strokeStyle='#ff8296';c.lineWidth=2
-    c.beginPath();c.moveTo(-size,0)
-    for(let i=-size;i<size;i+=size/2){
-      c.lineTo(i+size/4,-38);c.lineTo(i+size/2,-10)
+    shade(0,0,45)
+    if(t.kind==='bat'){
+      const flap=Math.sin(time*16)
+      prop(3,0,-66+flap*4,88,68+flap*11)
+      glow(0,-65,30,'#ff912443')
+    }else if(t.kind==='bramble'){
+      c.translate(0,-20)
+      c.rotate((t.x-t.origin)/22)
+      prop(1,0,0,56,52)
+    }else{
+      const size=t.size||49
+      glow(0,-size*.5,55,'#ff67005c')
+      prop(2,0,-size*.5,69,size+8)
     }
-    c.lineTo(size,0);c.fill();c.stroke()
     c.restore()
   }
   c.save()
@@ -94,20 +145,28 @@ export function paint(canvas,[bg,hero,ground,thorn],g){
     c.save()
     c.translate(gem.x,gem.y-86)
     if(gem.broken){
-      const f=(g.ticks-gem.broken)/65
-      if(f<1)for(let i=0;i<26;i++){
-        orb(Math.cos(i*2.4)*f*105,Math.sin(i*2.4)*f*155+f*f*84,6*(1-f),i%2?'#f68cff':'#dadfff')
+      const f=(g.ticks-gem.broken)/85
+      if(f<1){
+        c.globalAlpha=1-f
+        glow(0,0,230*(1-f),'#e2cbff')
+        c.lineWidth=4*(1-f);c.strokeStyle='#ffceff'
+        c.beginPath();c.arc(0,0,120*Math.sqrt(f),0,Math.PI*2);c.stroke()
+        for(let i=0;i<28;i++){
+          c.save()
+          c.translate(Math.cos(i*2.4)*f*(92+i*3),Math.sin(i*2.4)*f*174+f*f*192)
+          c.rotate(i+f*10)
+          c.fillStyle=['#dc86ff','#fff8ff','#985bfd'][i%3]
+          c.beginPath();c.moveTo(0,-9);c.lineTo(5,2);c.lineTo(0,13);c.lineTo(-4,1);c.fill()
+          c.restore()
+        }
       }
     }else{
-      c.shadowColor='#d146ff';c.shadowBlur=15
-      for(const side of [-1,1]){
-        c.fillStyle=side===1?'#6328ae':'#c364fa'
-        c.strokeStyle='#f6caff';c.lineWidth=2
-        c.beginPath();c.moveTo(0,-86);c.lineTo(side*29,-20);c.lineTo(side*22,55)
-        c.lineTo(0,86);c.closePath();c.fill();c.stroke()
-      }
-      orb(0,0,13+Math.sin(time*6)*4,'#ffbafa')
-      orb(0,0,8,'white')
+      shade(0,86,76)
+      glow(0,0,137+10*Math.sin(time*5),'#d712f7ad')
+      prop(0,0,1,118,181)
+      c.globalCompositeOperation='screen'
+      glow(0,0,30+16*Math.sin(time*5),'#ffedff')
+      for(let j=0;j<9;j++)orb(Math.cos(j+time)*49,78-(time*46+j*35)%172,2,'#fdccff')
     }
     c.restore()
   }
@@ -124,18 +183,14 @@ export function paint(canvas,[bg,hero,ground,thorn],g){
       if(f<1)for(let i=0;i<7;i++)orb(n.x+Math.cos(i*4)*36*f,n.y+Math.sin(i*4)*36*f,3*(1-f),'#fff8bf')
     }else{
       const y=n.y+Math.sin(time*4+n.x)*3
-      orb(n.x,y,24+Math.sin(time*5+n.x)*2,'#ffb72355')
-      orb(n.x,y,20,'#452111')
-      c.strokeStyle='#ffdc63';c.lineWidth=2.5
-      c.beginPath();c.arc(n.x,y,20,0,Math.PI*2);c.stroke()
-      c.shadowBlur=0
-      c.fillStyle='#fff692';c.fillText('♪',n.x,y+12);c.shadowBlur=9
+      glow(n.x,y,38,'#ffab00bd')
+      c.shadowColor='#4b2000';c.shadowBlur=5
+      prop(4,n.x,y,57,51+Math.sin(time*7+n.x)*3)
     }
   }
   const exit=g.tiles.at(-1)
-  c.strokeStyle='#fff1a2';c.lineWidth=5
-  c.beginPath();c.ellipse(g.finish,exit.y-77,39,80,0,0,7);c.stroke()
-  c.fillStyle='#ffe67d65';c.fill()
+  glow(g.finish,exit.y-85,125,'#3ffaff99')
+  prop(5,g.finish,exit.y-83,152,192)
   for(let i=0;i<17;i++){
     const angle=time*2+i*2.4
     orb(g.finish+Math.cos(angle)*44,exit.y-77+Math.sin(angle)*83,2+i%3,'#fffbcf')
@@ -148,7 +203,7 @@ export function paint(canvas,[bg,hero,ground,thorn],g){
   orb(lx,ly,5,'#ffce32');orb(lx,ly,3,'#fffddd')
   c.restore()
   // Wisps, moss kicked up on landing, and the sliding wake.
-  for(let i=0;i<13;i++){
+  if(!ending)for(let i=0;i<13;i++){
     const f=(i/13+time*2)%1
     const py=g.y-(g.slide?6:30)+Math.sin(i+time*7)*6-g.vy*.08*f
     orb(g.x-32-f*66,py,(1-f)*4,'#96fffcc4')
@@ -159,40 +214,51 @@ export function paint(canvas,[bg,hero,ground,thorn],g){
       orb(g.x-84*t+Math.cos(i*7)*55*t,g.y-(10+i*2)*4*t*(1-t),4*(1-t),i%2?'#fff59c':'#88fda2')
     }
   }
-  if(g.slide)for(let i=0;i<14;i++){
+  if(g.slide&&!ending)for(let i=0;i<14;i++){
     const f=(time*4+i/14)%1
     orb(g.x-20-85*f,g.y-Math.sin(f*Math.PI)*(i+1),3*(1-f),'#ffdf89')
   }
-  const frame=g.slide?5:!g.ground?(g.vy<0?3:4):[0,1,2,1][Math.floor(time*14)%4]
-  const bounce=g.ground?Math.sin(time*28)*2:0
-  const squash=g.landed?Math.max(0,1-(g.ticks-g.landed)/15):0
-  const height=g.slide?46:83+bounce-12*squash
-  const bottom=[.84,.84,.84,.75,.84,.81][frame]
-  if(g.ground){
-    c.fillStyle='#03162c77'
-    c.beginPath();c.ellipse(g.x,g.y,24,4,0,0,7);c.fill()
-  }
-  c.drawImage(hero,frame%3*256,frame>=3?256:0,256,256,g.x-56,g.y-height*bottom+2,83,height)
 
-  // Fast foreground layer, kept below the playable surface.
-  for(let i=0;i<7;i++){
-    const x=cam+((60000+i*521-g.x*1.35)%(width+220))-110
+  const floor=g.tiles.find(t=>t.x<=g.x && t.x+t.w>=g.x)
+  if(floor)shade(g.x,floor.y+2,46,.88-Math.min(.67,(floor.y-g.y)/380))
+  const fall=g.end==='Przepaść'
+  const baseY=fall?g.y-75*Math.min(1,death*4):g.y
+  const hitX=g.x-58*death
+  const hitY=baseY-33-83*Math.sin(death*Math.PI)+26*death
+  if(ending){
+    const cx=death?hitX:g.x,cy=death?hitY:g.y-64
+    glow(cx,cy,134*Math.sin(ending*Math.PI),'#adffffd0')
     c.save()
-    c.translate(x,563)
-    for(let j=-1;j<=1;j++){
-      c.save()
-      c.rotate(j*.69+.13*Math.sin(time+i))
-      c.fillStyle=j?'#01253beb':'#053b48da'
-      for(let k=0;k<8;k++){
-        const d=1-k/10
-        for(const side of [-1,1]){
-          c.beginPath()
-          c.ellipse(side*14*d,-9*k-11,19*d,5*d,side*-.6,0,Math.PI*2)
-          c.fill()
-        }
-      }
-      c.restore()
+    c.globalAlpha=Math.sin(ending*Math.PI)
+    for(let i=0;i<40;i++){
+      const radius=(32+((i*71)%116))*ending
+      const angle=2.4*i+ending
+      const px=cx+Math.cos(angle)*radius,py=cy+Math.sin(angle)*radius-62*ending
+      orb(px,py,1+i%4,i%2?'#ceffff':'#ffd78b')
     }
     c.restore()
   }
+  c.save()
+  c.translate(hitX,hitY)
+  c.globalAlpha=Math.max(0,1-ending**2)
+  glow(0,0,58,'#77f9fe6d')
+  if(death)c.rotate(-death*2.6)
+  else if(!g.ground)c.rotate(g.vy*.00023)
+  const contact=g.landed && g.ticks-g.landed<9
+  const sprint=!ending && !g.slide && g.ground && !contact && g.cooldown<16
+  const frame=death?(death<.46?6:7):ending?1:g.slide?4:g.cooldown>=16?5:contact?3:
+    sprint?Math.floor(g.x/12)%8:g.vy < -155?0:g.vy<146?1:2
+  const size=sprint?82:g.slide?87:84
+  const height=g.slide?48:contact&&!death?74:82
+  const bottom=sprint?[.89,.92,.92,.9,.88,.92,.92,.91][frame]:[.91,.81,.9,.91,.9,.9,.9,.88][frame]
+  c.drawImage(sprint?stride:hero,frame%4*200+3,Math.floor(frame/4)*200+3,194,194,
+    -size*(death?.5:.66),33-height*bottom,size,height)
+  c.restore()
+  // Fast foreground parallax, below the playable plane.
+  const shift=(g.x*1.35)%680
+  for(let x=-shift;x<width;x+=680)c.drawImage(plants,cam+x,476,682,153)
+  c.setTransform(1,0,0,1,0,0)
+  const vignette=c.createRadialGradient(w/2,h/2,h*.33,w/2,h/2,Math.hypot(w,h)*.54)
+  vignette.addColorStop(0,'transparent');vignette.addColorStop(1,'#01051ba3')
+  c.fillStyle=vignette;c.fillRect(0,0,w,h)
 }

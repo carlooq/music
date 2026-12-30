@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {soundscape} from './sound'
-import {Zap,Volume2,VolumeX,Pause,X,Maximize,Trophy,ChevronLeft} from 'lucide-react'
+import {BookOpen,Play,Zap,Volume2,VolumeX,Pause,X,Maximize,Trophy,ChevronLeft} from 'lucide-react'
 import {create,step,HZ,routes} from './engine'
 import {assets,paint} from './scene'
 import './echo.css'
@@ -68,7 +68,7 @@ export default function Echo({uid,leave}){
     }
     function keyboard(e){
       if(e.code==='Escape' && e.type==='keydown'){
-        if(mode==='run')pause()
+        if(mode==='run' && !game.current.end)pause()
         else if(mode==='menu')leave()
         return
       }
@@ -77,7 +77,7 @@ export default function Echo({uid,leave}){
       e.preventDefault();e.stopPropagation()
       if(!e.repeat)button(action,e.type==='keydown')
     }
-    function blur(){if(mode==='run')pause()}
+    function blur(){if(mode==='run' && !game.current.end)pause()}
     function resize(){
       if(innerHeight>innerWidth)blur()
       if(canvas.current && art)paint(canvas.current,art,game.current)
@@ -89,6 +89,7 @@ export default function Echo({uid,leave}){
     document.addEventListener('visibilitychange',blur)
     let id,last=performance.now(),delta=0
     const run=game.current
+    let endedAt
     function frame(now){
       delta+=Math.min(.1,(now-last)/1000)
       last=now
@@ -98,13 +99,15 @@ export default function Echo({uid,leave}){
         input.press=input.duck=input.fire=false
         delta-=1/HZ
       }
-      paint(canvas.current,art,run)
-      refresh(Math.floor(run.ticks/6))
-      if(run.end)stop(run)
+      if(run.end)endedAt??=now
+      const elapsed=endedAt==null?0:(now-endedAt)/(run.end==='win'?680:880)
+      paint(canvas.current,art,run,Math.min(elapsed,1))
+      refresh(run.end ? -1 : Math.floor(run.ticks/6))
+      if(elapsed>=1)stop(run)
       else id=requestAnimationFrame(frame)
     }
     if(mode==='run')id=requestAnimationFrame(frame)
-    else if(canvas.current && art)paint(canvas.current,art,run)
+    else if(canvas.current && art)paint(canvas.current,art,run,run.end?1:0)
     return ()=>{
       cancelAnimationFrame(id)
       window.removeEventListener('keydown',keyboard,true)
@@ -125,23 +128,33 @@ export default function Echo({uid,leave}){
     onLostPointerCapture:()=>{if(action!=='fire')keys.current[action]=false},
     onPointerCancel:()=>{keys.current[action]=false}
   })
-  const menu=mode==='menu'||mode==='top',won=g.end==='win'
+  const menu=['menu','top','story'].includes(mode),won=g.end==='win'
   return <div className="echoGame" ref={root} role="dialog" aria-modal="true" aria-label="Echo - Zaginiona Melodia" onContextMenu={e=>e.preventDefault()}>
     {menu ? <div className="echoCover">
+      <div className="echoStars" aria-hidden="true">{Array.from({length:26},(_,i)=>
+        <i key={i} style={{left:(i*17%99)+'%',bottom:(i*37%91)+'%',animationDelay:-i*.71+'s'}}/>)}</div>
       <section>
-        <small>ROZDZIAŁ I · SZEPCZĄCY LAS</small>
-        <h1>Echo</h1><h2>Zaginiona Melodia</h2>
-        <nav>{routes.map((r,i)=><button key={i} aria-pressed={i===level} onClick={()=>select(i)}>0{i+1} {r.title}</button>)}</nav>
-        {mode==='top'?<>
-          <h3>Top 10 na tym urządzeniu</h3>
-          {!data.top.length && <p>Ukończ trasę, by zapisać pierwszy wynik.</p>}
-          {data.top.map((s,i)=><p key={i}>{i+1}. {s.points} pkt · {seconds(s.ticks)} · prób {s.tries}</p>)}
-          <button onClick={()=>set('menu')}>Wróć</button>
+        {mode==='menu'?<>
+          <h1>Echo</h1><h2>Zaginiona Melodia</h2>
+          <div className="echoRule">✦</div>
+          <small>I · Szepczący Las</small>
+          <nav aria-label="Wybór trasy">{routes.map((r,i)=><button key={i} aria-label={'0'+(i+1)+' '+r.title} aria-pressed={i===level} onClick={()=>select(i)}>{i+1}</button>)}</nav>
+          <h3 key={level}>{route.title}</h3>
+          <p>{route.help}</p>
+          <footer>
+            <button title="Opowieść" aria-label="Opowieść" onClick={()=>set('story')}><BookOpen/></button>
+            <button className="echoGo" disabled={!art} onClick={start}><Play size={16} fill="currentColor"/>{error?'Błąd grafiki':art?'Zagraj':'Ładowanie…'}</button>
+            <button title="Wyniki" aria-label="Wyniki" onClick={()=>set('top')}><Trophy/></button>
+          </footer>
         </>:<>
-          <p>{route.story}</p>
-          <strong>{route.help}</strong>
-          <footer><button className="echoGo" disabled={!art} onClick={start}>{error?'Błąd grafiki':art?'Biegnij →':'Ładowanie…'}</button>
-          <button onClick={()=>set('top')}><Trophy size={17}/> Wyniki</button></footer>
+          <small>0{level+1} · Szepczący Las</small>
+          <h3>{route.title}</h3>
+          {mode==='story'?<p>{route.story}</p>:<>
+            <strong>Top 10 na tym urządzeniu</strong>
+            {!data.top.length && <p>Ukończ trasę, by zapisać pierwszy wynik.</p>}
+            {data.top.map((s,i)=><p key={i}>{i+1}. {s.points} pkt · {seconds(s.ticks)} · prób {s.tries}</p>)}
+          </>}
+          <button onClick={()=>set('menu')}><ChevronLeft/>Wróć</button>
         </>}
         {lostSave && <p>Przeglądarka zablokowała zapis wyników.</p>}
       </section>
@@ -156,11 +169,11 @@ export default function Echo({uid,leave}){
       <header><span>♪ {g.collected} / {g.notes.length}</span>
         <progress value={g.x-100} max={g.finish-100}/>
         <span>{seconds(g.ticks)} · Próba {data.tries||data.last?.tries}</span>
-        {mode==='run' && <button aria-label={muted?'Włącz dźwięk':'Wycisz'} onClick={toggle}>{muted?<VolumeX/>:<Volume2/>}</button>}
-        {mode==='run' && <button aria-label="Pauza" onClick={pause}><Pause/></button>}
+        {mode==='run' && !g.end && <button aria-label={muted?'Włącz dźwięk':'Wycisz'} onClick={toggle}>{muted?<VolumeX/>:<Volume2/>}</button>}
+        {mode==='run' && !g.end && <button aria-label="Pauza" onClick={pause}><Pause/></button>}
       </header>
       {mode==='run'?<>
-        {route.crystals && <button aria-label="Strzał" className="echoPad" {...control('fire')}><Zap/>Strzał</button>}
+        {route.crystals && !g.end && <button aria-label="Strzał" className="echoPad" {...control('fire')}><Zap/>Strzał</button>}
       </>:<div className="echoOverlay"><section>
         <small>0{level+1} · {route.title}</small>
         <h2>{mode==='pause'?'Pauza':won?level===routes.length-1?'Las znów śpiewa!':'Brama otwarta!':g.end}</h2>
