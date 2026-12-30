@@ -11,8 +11,8 @@ const terrain=[
 ]
 export const routes = [
   { title: 'Pierwszy szept', speed: 265,
-    story: 'Las zamilkł. Lumi znalazła pierwsze nuty między korzeniami. Zbierz je i dotrzyj do świetlnej bramy.',
-    help: 'Dotknij, by skoczyć. Przytrzymaj, by przeskoczyć wyższy próg.',
+    story: 'Las zamilkł. Echo odkrywa pierwsze nuty między korzeniami. Zbierz je i dotrzyj do świetlnej bramy.',
+    help: 'Im dłużej trzymasz, tym wyżej skaczesz.',
     // width, surface height, gap after platform, obstacles in local coordinates
     path: [[940,400,85],[530,358,105],[690,410,80,330],[410,334,120],[540,395,110],[790,370,0,290]] },
   { title: 'Cierniowy tunel', speed: 295,
@@ -25,7 +25,7 @@ export const routes = [
     path: [[820,400,310],[540,345,145,-245],[600,400,345,230],[480,365,160,-180],[420,310,320],[790,390,155,-230,520],[470,350,360],[910,385,0,245,-560]] },
   { title: 'Głos kryształu', speed: 300,
     story: 'Fioletowe kryształy więżą głos lasu. Rozbij je impulsem światła, zanim zagrodzą Ci drogę.',
-    help: 'Strzelaj przyciskiem z błyskawicą lub klawiszem F.',
+    help: 'Strzelaj w kryształy i wrogów błyskawicą lub klawiszem F.',
     crystals: [720, 2040, 3440, 4680],
     path: [[1080,400,110],[510,329,125,-270],[565,377,115],[560,405,115,215],[585,332,120],[1180,380,0,-295]] }
 ]
@@ -59,6 +59,52 @@ export function create(level) {
     support:0,crystals,shots:[],cooldown:0,slideTimer:0,events:[],level,tiles,notes,traps,finish:x-115,x:100,y:400,vy:0,ticks:0,ground:true,
     grace:0,buffer:0,extra:level>=2,slide:false,collected:0,end:null}
 }
+// Vines, hanging lamps and rolling thorns remain traversal obstacles.
+function shootable(t){
+  return !t.hit && (t.kind==='bat'||t.skin==='plant'||t.skin==='hedgehog'||t.skin==='cap')
+}
+function aimY(t){
+  return t.y-(t.kind==='bat'?69:t.size*.5)
+}
+function shoot(g,fire){
+  if(g.cooldown)g.cooldown--
+  if(fire && !g.cooldown){
+    g.shots.push({x:g.x+15,y:g.y-(g.slide?15:31)})
+    g.cooldown=36
+    g.events.push('fire')
+  }
+  for(const shot of g.shots){
+    // Gently steer into the nearest target ahead on the same stretch.
+    let target
+    for(const t of g.traps){
+      if(!shootable(t)||t.x<shot.x-29||t.x>shot.x+490||Math.abs(aimY(t)-shot.y)>124)continue
+      if(!target||target.x>t.x)target=t
+    }
+    const gem=g.crystals.find(c=>!c.broken&&c.x>=shot.x-31&&c.x<shot.x+490)
+    const stone=gem&&(!target||gem.x<target.x)
+    const previousY=shot.y
+    const speed=950/HZ
+    if(target&&!stone){
+      const dy=aimY(target)-shot.y
+      shot.y+=Math.sign(dy)*Math.min(Math.abs(dy),speed*1.35,Math.abs(dy)*speed/Math.max(1,target.x-shot.x-18))
+    }
+    shot.trail??=[]
+    shot.trail.unshift({x:shot.x,y:previousY})
+    if(shot.trail.length>9)shot.trail.pop()
+    shot.x+=speed
+    if(stone&&Math.abs(gem.x-shot.x)<31&&shot.y>=gem.y-175&&shot.y<=gem.y){
+      gem.broken=g.ticks
+      shot.spent=true
+      g.events.push('break')
+    }else if(target&&Math.abs(target.x-shot.x)<29&&Math.abs(aimY(target)-shot.y)<25){
+      target.hit=g.ticks
+      shot.spent=true
+      g.events.push('hit')
+    }
+  }
+  if(g.shots.length)g.shots=g.shots.filter(s=>!s.spent&&s.x-g.x<660)
+}
+
 export function step(g,keys){
   if(g.end)return
   g.ticks++
@@ -71,22 +117,6 @@ export function step(g,keys){
     if(g.ground && g.support===index)g.y+=t.y-oldY
     for(const n of g.notes)if(n.tile===index)n.y=t.y-n.above
   }
-  if(g.cooldown)g.cooldown--
-  if(keys.fire && g.crystals.length && !g.cooldown){
-    g.shots.push({x:g.x+15,y:g.y-(g.slide?15:31)})
-    g.cooldown=36
-    g.events.push('fire')
-  }
-  for(const shot of g.shots){
-    shot.x+=950/HZ
-    const hit=g.crystals.find(c=>!c.broken && Math.abs(shot.x-c.x)<31 && shot.y>=c.y-175 && shot.y<=c.y)
-    if(hit){
-      hit.broken=g.ticks
-      shot.spent=true
-      g.events.push('break')
-    }
-  }
-  if(g.shots.length)g.shots=g.shots.filter(s=>!s.spent && s.x-g.x<660)
   const grounded=g.ground, sliding=g.slide
   const tapped=(keys.duck||keys.down)&&!g.downHeld
   g.downHeld=!!(keys.down||keys.duck)
@@ -111,11 +141,10 @@ export function step(g,keys){
   }
   if(g.buffer)g.buffer--
   if(g.grace)g.grace--
-  // A tap cuts ascent. Releasing over the next quarter second gradually
-  // reduces the braking impulse. Gravity stays identical on the way down.
+  // Cut only the remaining upward momentum. Holding through the apex
+  // preserves the original flight path, including double jumps.
   if(!keys.hold && !g.released && g.jumpTick!==null && g.vy<0){
-    const held=Math.min(1,(g.ticks-g.jumpTick)/30)
-    g.vy+=185*(1-held)
+    g.vy*=.43
     g.released=true
   }
 
@@ -158,16 +187,29 @@ export function step(g,keys){
   m.slide=Math.max(0,Math.min(1,m.slide+(g.slide?1/9:-1/13)))
   m.pitch+=(Math.max(-1,Math.min(1,g.vy/620))-m.pitch)*.19
   m.recoil+=((g.cooldown>23?1:0)-m.recoil)*.32
+  for(const t of g.traps){
+    if(t.hit)continue
+    t.y=g.tiles[t.tile].y
+    const phase=g.ticks/HZ*3+t.origin
+    if(t.skin==='hedgehog'){
+      // Telegraph the charge by bracing, then rush from a fixed mark.
+      const distance=t.origin-g.x
+      t.charge=Math.max(0,Math.min(1,(210-distance)/160))
+      t.x=t.origin+20-64*t.charge*t.charge
+    }else if(t.kind==='bramble')t.x=t.origin+20*Math.sin(phase)
+    if(t.kind==='bat')t.x=t.origin+18*Math.sin(phase)
+    if(t.skin==='hornet')t.y-=8+7*Math.sin(phase*2)
+    t.size=t.kind==='cap'?49+12*Math.sin(phase):44
+    const distance=t.origin-g.x
+    t.alert=Math.max(0,Math.min(1,(335-distance)/190))
+    if(t.kind==='bat')t.y-=24*(1-t.alert)
+  }
+  shoot(g,keys.fire)
   const height=g.slide?24:56
   if(g.crystals.some(c=>!c.broken && Math.abs(c.x-g.x)<32 && g.y>c.y-170))g.end='Rozbij kryształ'
   if(g.y>565)g.end='Przepaść'
   for(const t of g.traps){
-    t.y=g.tiles[t.tile].y
-    const phase=g.ticks/HZ*3+t.origin
-    if(t.kind==='bramble')t.x=t.origin+(t.skin==='hedgehog'?34:20)*Math.sin(phase)
-    if(t.kind==='bat')t.x=t.origin+18*Math.sin(phase)
-    if(t.skin==='hornet')t.y-=8+7*Math.sin(phase*2)
-    t.size=t.kind==='cap'?49+12*Math.sin(phase):44
+    if(t.hit)continue
     const dx=Math.abs(g.x-t.x)
     if(t.kind==='vine' && dx<54 && g.y-height<t.y-CLEARANCE)g.end='Wykonaj wślizg'
     if(t.kind==='bat' && dx<40 && g.y-height<t.y-43 && g.y>t.y-95)g.end=t.skin==='hornet'?'Omiń szerszenia':'Omiń nietoperza'

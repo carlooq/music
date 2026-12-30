@@ -72,7 +72,7 @@ export default function Echo({uid,leave}){
     function button(action,on){
       if(action==='down' && on)input.duck=true
       if(action==='hold' && on && !input.hold)input.press=true
-      input[action]=on
+      if(action!=='fire'||on)input[action]=on
     }
     function keyboard(e){
       if(e.code==='Escape' && e.type==='keydown'){
@@ -145,6 +145,7 @@ export default function Echo({uid,leave}){
       if(action==='hold')keys.current.press=true
       keys.current[action]=true
     },
+    onPointerUp:()=>{if(action!=='fire')keys.current[action]=false},
     onLostPointerCapture:()=>{if(action!=='fire')keys.current[action]=false},
     onPointerCancel:()=>{keys.current[action]=false}
   })
@@ -193,7 +194,7 @@ export default function Echo({uid,leave}){
         {mode==='run' && !g.end && <button aria-label="Pauza" onClick={pause}><Pause/></button>}
       </header>
       {mode==='run'?<>
-        {route.crystals && !g.end && <button aria-label="Strzał" className="echoPad" {...control('fire')}><Zap/>Strzał</button>}
+        {!g.end && <button aria-label="Strzał" className="echoPad" {...control('fire')}><Zap/>Strzał</button>}
       </>:<div className="echoOverlay"><section>
         <small>0{level+1} · {route.title}</small>
         <h2>{mode==='pause'?'Pauza':won?level===routes.length-1?'Las znów śpiewa!':'Brama otwarta!':g.end}</h2>

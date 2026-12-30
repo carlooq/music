@@ -124,7 +124,7 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
   }
   for(const t of g.traps){
     if(Math.abs(t.x-cam-width/2)>width/2+96)continue
-    hazard(c,foes,t,time,lightX,g.tiles[t.tile].y,glow,orb)
+    hazard(c,foes,t,time,lightX,g.tiles[t.tile].y,glow,orb,g.ticks)
   }
   c.save()
   for(const gem of g.crystals){
@@ -158,7 +158,8 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
     c.restore()
   }
   for(const shot of g.shots){
-    for(let i=0;i<13;i++)orb(shot.x-i*5,shot.y,11-i*.8,'#58fff9a8')
+    for(const [i,point] of shot.trail.entries())orb(point.x,point.y,9-i,'#58fff9ad')
+    glow(shot.x,shot.y,28,'#65fffbc2')
     orb(shot.x,shot.y,8,'white')
   }
 
@@ -183,13 +184,6 @@ export function paint(canvas,[woods,hero,ground,,body,atlas,autumn,cavern,plants
     orb(g.finish+Math.cos(angle)*44,exit.y-77+Math.sin(angle)*83,2+i%3,'#fffbcf')
   }
   }
-  const lx=g.x+76,ly=Math.min(268,g.y-75)+Math.sin(time*5)*9
-  glow(lx,ly,31+5*Math.sin(time*9),'#ffd44ccf')
-  for(const k of [-1,1]){
-    c.fillStyle='#fffacfdf'
-    c.beginPath();c.ellipse(lx+6*k,ly-6,4,9,k*(.8+.4*Math.sin(time*30)),0,7);c.fill()
-  }
-  orb(lx,ly,5,'#ffce32');orb(lx,ly,3,'#fffddd')
   c.restore()
   // Wisps, moss kicked up on landing, and the sliding wake.
   if(!ending)for(let i=0;i<13;i++){

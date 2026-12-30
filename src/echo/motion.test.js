@@ -14,7 +14,7 @@ test('Stopa pozostaje w miejscu względem platformy podczas podparcia',()=>{
 
 test('Wysokość skoku rośnie z czasem nacisku, a pełny skok zachowuje zasięg',()=>{
   let last=0
-  for(let duration=0;duration<=30;duration++){
+  for(let duration=0;duration<=48;duration++){
     const g=create(0)
     let top=0
     for(let i=0;i<110;i++){
@@ -22,7 +22,7 @@ test('Wysokość skoku rośnie z czasem nacisku, a pełny skok zachowuje zasięg
       top=Math.max(top,400-g.y)
     }
     assert.ok(top>last)
-    assert.ok(top>=79 && top<146)
+    assert.ok(top>=25 && top<146)
     last=top
   }
   assert.ok(last>145)

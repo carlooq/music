@@ -54,20 +54,20 @@ function joint(p,img,x,y,angle,sx=1,sy=1){
   p.restore()
 }
 
-function pose(p,[body,a,b],skin,time,phase){
+function pose(p,[body,a,b],skin,time,phase,alert){
   if(skin==='bat'){
-    const beat=Math.sin(time*15+phase)
-    joint(p,a,112,123,.62*beat,1-.16*beat*beat,.8+.17*beat)
-    joint(p,b,198,123,-.62*beat,1-.16*beat*beat,.8+.17*beat)
+    const beat=Math.sin(time*15+phase+alert*5)
+    joint(p,a,112,123,.89*beat,1-.16*beat*beat,.8+.17*beat)
+    joint(p,b,198,123,-.89*beat,1-.16*beat*beat,.8+.17*beat)
   }
   if(skin==='hornet'){
     joint(p,a,104,113,-.26+.54*Math.sin(time*40),.94)
     joint(p,b,122,118,.08+.64*Math.sin(time*40-.7))
   }
   if(skin==='hedgehog'){
-    const run=Math.sin(time*19+phase)
-    joint(p,a,67,216,run*.55)
-    joint(p,b,237,192,-run*.72)
+    const run=Math.sin(time*19+phase+alert*8)
+    joint(p,a,67,216,run*.96)
+    joint(p,b,237,192,-run*1.1)
   }
   if(skin==='golem'){
     const punch=Math.sin(time*3)
@@ -75,14 +75,17 @@ function pose(p,[body,a,b],skin,time,phase){
     joint(p,b,225,139,.22*punch,1-.17*punch,1-.19*punch)
   }
   p.drawImage(body,0,0)
-  if(skin==='plant')joint(p,a,179,98,-.49*Math.pow(.5+.5*Math.sin(time*5+phase),4))
+  if(skin==='plant'){
+    const bite=Math.pow(Math.sin(Math.PI*alert),4)
+    joint(p,a,179,98,-.56+.83*bite+.09*Math.sin(time*5+phase))
+  }
   if(skin==='cap')joint(p,a,154,151,.09*Math.sin(time*4+phase))
 }
 
 // Composite the articulated silhouette in a small shared scratch buffer.
 // Project its silhouette onto the ground only.
 let scratch,edge
-function model(c,parts,skin,time,phase,dir,w,h,y,angle,grounded,floorOffset=0){
+function model(c,parts,skin,time,phase,dir,w,h,y,angle,grounded,floorOffset=0,alert=0){
   scratch??=surface(224,224)
   edge??=surface(224,224)
   const p=scratch,q=edge
@@ -93,7 +96,7 @@ function model(c,parts,skin,time,phase,dir,w,h,y,angle,grounded,floorOffset=0){
   p.rotate(angle)
   p.scale(148/img.width,148*h/w/img.height)
   p.translate(-img.width/2,-img.height/2)
-  pose(p,parts,skin,time,phase)
+  pose(p,parts,skin,time,phase,alert)
   p.restore()
   p.globalCompositeOperation='source-atop'
   const light=p.createLinearGradient(112+dir*56,48,112-dir*58,180)
@@ -173,13 +176,35 @@ function roots(c,skin,time,phase){
   }
 }
 
-export function hazard(c,art,t,time,lightX,floor,glow,orb){
+export function hazard(c,art,t,time,lightX,floor,glow,orb,ticks){
   const {skin}=t
+  const alert=t.alert||0
+  const windup=Math.sin(alert*Math.PI)
   const phase=t.origin
   const dir=Math.tanh((lightX-t.x)/240)
   const pulse=Math.sin(time*4+phase)
   c.save()
   c.translate(t.x,t.y)
+  if(t.hit){
+    const f=Math.max(0,(ticks-t.hit)/48)
+    if(f<1){
+      c.translate(0,t.kind==='bat'?-69:-22)
+      c.globalAlpha=1-f
+      glow(0,0,83*(1-f),'#d0ffff')
+      c.lineWidth=3*(1-f)
+      c.strokeStyle='#cfffff'
+      c.beginPath();c.arc(0,0,52*Math.sqrt(f),0,Math.PI*2);c.stroke()
+      for(let j=0;j<14;j++){
+        const angle=j*2.4,r=(46+j*3)*f
+        orb(21*f+r*Math.cos(angle),r*Math.sin(angle)+f*f*48,4*(1-f),j%2?'#fff5b4':'#81ffff')
+      }
+      c.translate(48*f,-56*Math.sin(f*Math.PI))
+      c.rotate(5*f);c.scale(1-f,1-f)
+      model(c,art[skin],skin,time,phase,dir,76,59,0,0,false)
+    }
+    c.restore()
+    return
+  }
   const ground=floor-t.y
   pool(c,glow,ground+1,t.hanging?46:50,t.hanging?8:11,t.hanging?'#29264555':'#362242aa')
   if(skin==='vine'||skin==='lantern'){
@@ -206,7 +231,7 @@ export function hazard(c,art,t,time,lightX,floor,glow,orb){
     pool(c,glow,ground,73,9,skin==='vine'?'#ff193ec2':'#ffb62fe8')
   }else if(t.kind==='bat'){
     const y=-69+Math.sin(time*7+phase)*3
-    model(c,art[skin],skin,time,phase,dir,skin==='bat'?110:94,74,y,.08*pulse,false,ground)
+    model(c,art[skin],skin,time,phase,dir,skin==='bat'?110:94,74,y,.08*pulse-.32*windup,false,ground,alert)
     const bat=skin==='bat'
     for(const x of bat?[0,11]:[-25]){
       glow(x,y-5,13,'#ff7200db')
@@ -214,12 +239,13 @@ export function hazard(c,art,t,time,lightX,floor,glow,orb){
     }
   }else{
     const h=t.size||44
-    const roll=skin==='bramble'?(t.x-t.origin)/22:0
+    const roll=skin==='bramble'?(t.x-t.origin)/22:-Math.PI*2*(t.charge||0)**2
     const lift=skin==='hedgehog'?Math.abs(Math.sin(time*19+phase))*3:0
     const color=skin==='plant'?'#ff334c9f':'#ff8a159e'
     pool(c,glow,1,55,7,color)
-    const height=h+16
-    const center=-h*.5-lift-3
+    const crouch=skin==='hedgehog'?windup*13:0
+    const height=h+16-crouch
+    const center=-h*.5-lift-3+crouch*.5
     if(skin==='hedgehog'){
       // Hot quills shed sparks into the wake, away from the face.
       for(let j=0;j<7;j++){
@@ -229,11 +255,17 @@ export function hazard(c,art,t,time,lightX,floor,glow,orb){
         orb(x,y,1.65*(1-f),'#ffbd5c')
       }
     }
-    model(c,art[skin],skin,time,phase,dir,skin==='bramble'?65:skin==='plant'?76:81,height,center,roll,true)
+    model(c,art[skin],skin,time,phase,dir,skin==='bramble'?65:skin==='plant'?76:81-20*Math.sin((t.charge||0)*Math.PI),height,center,roll,true,0,alert)
+    if(skin==='cap' && alert>0){
+      for(let i=0;i<10;i++){
+        const f=(time*1.35+i*.21)%1
+        orb((i-5)*(4+3*f),-h-37*f,2.4*(1-f),'#ffc454')
+      }
+    }
     if(skin==='bramble')thorns(c,center,roll)
     if(skin==='cap'||skin==='plant')roots(c,skin,time,phase)
 
-    if(skin==='hedgehog')glow(-23,center+4,10,'#ffe542dc')
+    if(skin==='hedgehog')glow(-23*Math.cos(roll),center+4-23*Math.sin(roll),10,'#ffe542dc')
     else glow(0,-h*.48,19+3*pulse,color)
   }
   c.restore()

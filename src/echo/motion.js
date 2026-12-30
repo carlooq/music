@@ -50,6 +50,58 @@ function limb(c,x,y,tx,ty,length,bend,width,fur){
   c.stroke()
 }
 
+// The face uses the head atlas coordinates, so the eyelids, brow and
+// muzzle stay attached as the neck turns, even during a slide.
+function expression(c,g,time){
+  const focus=g.slide || g.cooldown>15
+  const blink=(time+.9)%2.63<.12 || (g.landed && g.ticks-g.landed<10)
+  const surprise=!g.ground && g.vy>80
+  const happy=g.notes.some(n=>n.taken && g.ticks-n.taken<44)
+  const fur=c.createLinearGradient(94,71,128,134)
+  fur.addColorStop(0,'#e1c4b8');fur.addColorStop(1,'#fff0dd')
+  c.lineCap='round'
+  if(blink||focus||surprise||happy){
+    c.fillStyle=fur
+    c.beginPath();c.ellipse(108,101,28,34,-.6,0,tau);c.fill()
+    c.strokeStyle='#422237'
+    c.lineWidth=5
+    if(blink||happy&&!focus){
+      c.beginPath();c.moveTo(94,110);c.quadraticCurveTo(112,blink?122:84,131,108);c.stroke()
+    }else{
+      c.save()
+      c.beginPath();c.ellipse(114,110,22,surprise?22:17,-.1,0,tau)
+      c.fillStyle='#fffbf6';c.fill();c.clip()
+      const iris=c.createLinearGradient(118,98,118,127)
+      iris.addColorStop(0,'#09162e');iris.addColorStop(1,'#08d1db')
+      c.fillStyle=iris
+      c.beginPath();c.ellipse(121,surprise?116:109,14,18,0,0,tau);c.fill()
+      c.fillStyle='#fff'
+      c.beginPath();c.arc(117,106,4,0,tau);c.fill()
+      if(focus){
+        c.fillStyle=fur
+        c.beginPath();c.moveTo(85,89);c.lineTo(141,112);c.lineTo(141,78);c.lineTo(85,78);c.fill()
+      }
+      c.restore()
+      c.beginPath();c.moveTo(89,surprise?86:85)
+      c.quadraticCurveTo(106,surprise?63:96,134,surprise?83:105);c.stroke()
+    }
+  }
+  if(!happy || focus){
+    c.fillStyle='#ffe7d4'
+    c.beginPath();c.moveTo(130,123);c.lineTo(165,126);c.quadraticCurveTo(165,145,151,154);c.lineTo(132,144);c.fill()
+    c.strokeStyle='#542530';c.lineWidth=4
+    c.beginPath()
+    if(surprise||g.cooldown>23){
+      c.ellipse(150,136,7,9,0,0,tau)
+      c.fillStyle='#651f2b';c.fill()
+    }else{
+      c.moveTo(133,focus?141:130)
+      c.quadraticCurveTo(147,focus?131:146,162,130)
+    }
+    c.stroke()
+  }
+}
+
 export function animateEcho(c,rig,g,time){
   const m=g.motion
   const air=ease(m.air),slide=ease(m.slide)*(1-air),run=(1-air)*(1-slide)
@@ -108,6 +160,13 @@ export function animateEcho(c,rig,g,time){
   arm(true)
   const earTilt=.22+.45*flight+.115*Math.sin(time*17)+.058*bounce*run-.15*slide
   piece(1,headX-5,headY-4,38,28,earTilt+.25,.94)
-  piece(0,headX,headY,38,38,.05*run*Math.sin(angle*2-.8)+.12*flight-.17*slide)
+  c.save()
+  c.translate(headX,headY)
+  c.rotate(.05*run*Math.sin(angle*2-.8)+.12*flight-.17*slide)
+  c.scale(.21,.21)
+  c.translate(-100,-100)
+  c.drawImage(rig,0,0,200,200,0,0,200,200)
+  expression(c,g,time)
+  c.restore()
   piece(1,headX-7,headY-1,39,30,earTilt-.08+.09*Math.sin(time*13),.94)
 }

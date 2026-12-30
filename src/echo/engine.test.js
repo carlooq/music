@@ -34,7 +34,7 @@ test('Krótki skok, pełny skok i dodatkowe wybicie',()=>{
     }
     return 400-top
   }
-  assert.ok(height(0,false,false)>70)
+  assert.ok(height(0,false,false)>24 && height(0,false,false)<30)
   assert.ok(height(0,true,false)>height(0,false,false))
   assert.equal(height(1,true,true),height(1,true,false))
   assert.ok(height(2,true,true)>250)
@@ -70,4 +70,38 @@ test('Nietoperz pozwala przejść dołem i górą, ale łapie biegnącego Echo',
     for(let i=0;i<80;i++)step(g,{press:i===0 && action==='jump',hold:true,down:action==='slide'})
     assert.equal(g.end,action==='run'?'Omiń nietoperza':null)
   }
+})
+
+for(const [level,skin] of [[1,'bat'],[1,'hedgehog'],[1,'cap'],[0,'plant'],[2,'hornet']]){
+  test('Trafienie usuwa kolizję i zużywa jeden pocisk - '+skin,()=>{
+    const g=create(level)
+    const target=g.traps.find(t=>t.skin===skin)
+    g.x=target.x-180
+    g.y=target.y
+    g.support=target.tile
+    let hits=0
+    for(let i=0;i<94;i++){
+      step(g,{fire:i===0})
+      if(g.events.includes('hit'))hits++
+    }
+    assert.ok(target.hit)
+    assert.equal(hits,1)
+    assert.equal(g.shots.length,0)
+    assert.equal(g.end,null)
+    assert.ok(g.x>target.x)
+  })
+}
+test('Jeden strzał zatrzymuje się na pierwszym celu',()=>{
+  const g=create(1)
+  g.x=1130
+  g.y=360
+  g.support=1
+  for(let i=0;i<75;i++)step(g,{fire:i===0})
+  assert.deepEqual(g.traps.filter(t=>t.hit).map(t=>t.skin),['hedgehog'])
+})
+test('Strzał nie zastępuje wślizgu pod pnączem',()=>{
+  const g=create(1)
+  g.x=420
+  for(let i=0;i<90;i++)step(g,{fire:i===0})
+  assert.equal(g.end,'Wykonaj wślizg')
 })

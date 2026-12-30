@@ -50,6 +50,7 @@ export function soundscape(){
       case 'land': pulse(165,60,.13,.12);pulse(1100,300,.16,.17,0,true); break
       case 'note': pulse(1120,1120,.36,.13);pulse(2240,2240,.26,.04); break
       case 'fire': pulse(1050,130,.22,.16);break
+      case 'hit': pulse(640,90,.16,.18);pulse(2800,320,.19,.16,0,true);break
       case 'break': pulse(4800,550,.4,.32,0,true);pulse(1850,820,.38,.1);break
       case 'miss': pulse(335,69,.47,.23);break
       case 'win': pulse(520,1040,.68,.18);pulse(780,1560,.74,.1,.1);break
