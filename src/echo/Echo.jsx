@@ -120,7 +120,7 @@ export default function Echo({uid,leave}){
       while(delta>=1/HZ && !run.end){
         previous=snapshot(run)
         step(run,input)
-        if(!muted)for(const event of run.events)sound.current?.fx(event)
+        if(!muted)for(const event of run.events)sound.current?.fx(event,run.tiles[run.support].surface)
         input.press=input.duck=input.fire=false
         delta-=1/HZ
       }

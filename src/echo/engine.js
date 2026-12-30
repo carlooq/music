@@ -56,7 +56,7 @@ export function create(level) {
   }
   const crystals=(routes[level].crystals||[]).map(x=>({x,y:tiles.find(t=>x>=t.x && x<t.x+t.w).y}))
   return {motion:{stride:0,air:0,slide:0,pitch:0,recoil:0},jumpTick:null,
-    support:0,crystals,shots:[],cooldown:0,slideTimer:0,events:[],level,tiles,notes,traps,finish:x-115,x:100,y:400,vy:0,ticks:0,ground:true,
+    support:0,crystals,contacts:[],shots:[],cooldown:0,slideTimer:0,events:[],level,tiles,notes,traps,finish:x-115,x:100,y:400,vy:0,ticks:0,ground:true,
     grace:0,buffer:0,extra:level>=2,slide:false,collected:0,end:null}
 }
 // Vines, hanging lamps and rolling thorns remain traversal obstacles.
@@ -68,7 +68,10 @@ function aimY(t){
 }
 function shoot(g,fire){
   if(g.cooldown)g.cooldown--
-  if(fire && !g.cooldown){
+  // Keep a single early tap in the last 100 ms of the recharge.
+  if(fire && g.cooldown<=12)g.queuedFire=true
+  if(g.queuedFire && !g.cooldown){
+    g.queuedFire=false
     g.shots.push({x:g.x+15,y:g.y-(g.slide?15:31)})
     g.cooldown=36
     g.events.push('fire')
@@ -86,7 +89,7 @@ function shoot(g,fire){
     const speed=950/HZ
     if(target&&!stone){
       const dy=aimY(target)-shot.y
-      shot.y+=Math.sign(dy)*Math.min(Math.abs(dy),speed*1.35,Math.abs(dy)*speed/Math.max(1,target.x-shot.x-18))
+      shot.y+=Math.sign(dy)*Math.min(Math.abs(dy),Math.abs(dy)*speed/Math.max(1,target.x-shot.x-18))
     }
     shot.trail??=[]
     shot.trail.unshift({x:shot.x,y:previousY})
@@ -105,9 +108,15 @@ function shoot(g,fire){
   if(g.shots.length)g.shots=g.shots.filter(s=>!s.spent&&s.x-g.x<660)
 }
 
+// Record the world position at contact, independent of subsequent jumps.
+function contact(g,kind){
+  const tile=g.tiles[g.support]
+  g.contacts.push({kind,tick:g.ticks,x:g.x,y:tile.y,surface:tile.surface})
+}
 export function step(g,keys){
   if(g.end)return
   g.ticks++
+  while(g.contacts.length && g.ticks-g.contacts[0].tick>60)g.contacts.shift()
   g.events.length=0
   for(const [index,t] of g.tiles.entries()){
     if(!t.lift)continue
@@ -129,6 +138,7 @@ export function step(g,keys){
   const imminent=g.extra && g.vy>0 && g.tiles.some(t=>
     g.x>=t.x-9 && g.x<=t.x+t.w-10 && t.y>=g.y && t.y-g.y<g.vy*.055)
   if(g.buffer && (g.grace || (g.extra && !imminent))){
+    if(g.ground)contact(g,'jump')
     g.events.push(g.grace?'jump':'double')
     g.jumpTick=g.ticks
     g.released=false
@@ -173,14 +183,15 @@ export function step(g,keys){
   g.slide=g.slideTimer>0
   if(g.slideTimer)g.slideTimer--
   if(sliding && !g.slide)g.slideCooldown=12
-  if(g.ground && !grounded){g.landed=g.ticks;g.events.push('land')}
+  if(g.ground && !grounded){g.landed=g.ticks;contact(g,'land');g.events.push('land')}
   if(g.slide && !sliding)g.events.push('slide')
+  if(g.slide && g.slideTimer%8===0)contact(g,'slide')
   const m=g.motion
   const previousStep=Math.floor(m.stride*2)
   if(g.ground && !grounded)m.stride=previousStep/2
   else if(g.ground && !g.slide)m.stride+=dx/112
   if(g.ground && !g.slide && grounded && Math.floor(m.stride*2)>previousStep){
-    g.foot={tick:g.ticks,x:g.x+6,y:g.y}
+    contact(g,'foot')
     g.events.push('foot')
   }
   m.air=Math.max(0,Math.min(1,m.air+(g.ground?-1/10:1/11)))

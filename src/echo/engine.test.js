@@ -105,3 +105,46 @@ test('Strzał nie zastępuje wślizgu pod pnączem',()=>{
   for(let i=0;i<90;i++)step(g,{fire:i===0})
   assert.equal(g.end,'Wykonaj wślizg')
 })
+
+test('Czas przytrzymania reguluje wysokość pierwszego skoku',()=>{
+  let last=0
+  for(const duration of [0,6,12,24,36,50]){
+    const g=create(0)
+    let apex=400
+    for(let i=0;i<100;i++){
+      step(g,{press:i===0,hold:i<duration})
+      apex=Math.min(apex,g.y)
+    }
+    assert.ok(400-apex>last)
+    last=400-apex
+  }
+})
+
+test('Strzał z bliska dosięga szerszenia przed kontaktem',()=>{
+  const g=create(2)
+  const foe=g.traps.find(t=>t.skin==='hornet')
+  g.support=foe.tile
+  g.x=foe.origin-50
+  g.y=foe.y
+  for(let i=0;i<5;i++)step(g,{fire:i===0})
+  assert.ok(foe.hit)
+  assert.equal(g.end,null)
+})
+
+test('Ostatnie 100 ms ładowania zapamiętuje tylko jeden strzał',()=>{
+  const g=create(0)
+  const fired=[]
+  for(let i=0;i<80;i++){
+    step(g,{fire:[0,26,28,44].includes(i)})
+    if(g.events.includes('fire'))fired.push(i)
+  }
+  assert.deepEqual(fired,[0,36])
+})
+
+test('Ślady zostają w miejscu wybicia i wygasają',()=>{
+  const g=create(0)
+  for(let i=0;i<120;i++)step(g,{press:i===0,hold:true})
+  assert.ok(!g.contacts.some(c=>c.kind==='jump'))
+  const land=g.contacts.find(c=>c.kind==='land')
+  assert.ok(land.x<g.x && land.y===400 && land.surface===0)
+})

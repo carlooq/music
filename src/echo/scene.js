@@ -1,6 +1,6 @@
 import bridges from './bridges.webp'
 import {grade,pierRipples} from './artDirection'
-import {meadow,atmosphere} from './living'
+import {contactEffects,lightBolt,meadow,atmosphere} from './living'
 import {createWorld} from './gpu'
 import vine from './vine.webp'
 import {prepareHazards,hazard,crystal} from './hazards'
@@ -166,7 +166,7 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
   atmosphere(c,g,cam,width,time)
   for(const t of g.traps){
     if(Math.abs(t.x-cam-width/2)>width/2+96)continue
-    hazard(c,foes,t,time,lightX,g.tiles[t.tile].y,glow,orb,g.ticks)
+    hazard(c,foes,t,time,lightX,g.tiles[t.tile].y,glow,orb,g.ticks,g.level,g.shots)
   }
   c.save()
   for(const gem of g.crystals){
@@ -199,11 +199,7 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
     }
     c.restore()
   }
-  for(const shot of g.shots){
-    for(const [i,point] of shot.trail.entries())orb(point.x,point.y,9-i,'#58fff9ad')
-    glow(shot.x,shot.y,28,'#65fffbc2')
-    orb(shot.x,shot.y,8,'white')
-  }
+  for(const shot of g.shots)lightBolt(c,shot,g.tiles,glow)
 
   for(const n of g.notes){
     if(n.x<cam-15 || n.x>cam+width+15)continue
@@ -242,35 +238,13 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
     }
   }
   c.restore()
-  if(g.jumpTick!==null && g.jumpTick!==g.doubleAt?.tick){
-    const f=Math.max(0,(g.ticks-g.jumpTick)/43)
-    if(f<1){
-      const base=g.tiles[g.support]
-      for(let j=0;j<10;j++){
-        const x=g.x-f*(94+j*7)
-        const y=base.y-4*f*(1-f)*(11+(j*29)%40)
-        c.fillStyle=j%2?'#eff4aa':'#a7c636'
-        c.beginPath();c.ellipse(x,y,5*(1-f),2*(1-f),f*9+j,0,7);c.fill()
-      }
-    }
-  }
+  contactEffects(c,g)
   // Wisps, moss kicked up on landing, and the sliding wake.
   if(!ending)for(let i=0;i<13;i++){
     const f=(i/13+time*2)%1
     const py=g.y-20+12*g.motion.slide+Math.sin(i+time*7)*6-g.vy*.08*f
     orb(g.x-32-f*66,py,(1-f)*4,'#96fffcc4')
   }
-  if(g.landed && g.ticks>=g.landed && g.ticks-g.landed<35){
-    const t=(g.ticks-g.landed)/35
-    for(let i=0;i<12;i++){
-      orb(g.x-84*t+Math.cos(i*7)*55*t,g.y-(10+i*2)*4*t*(1-t),4*(1-t),i%2?'#fff59c':'#88fda2')
-    }
-  }
-  if(g.slide&&!ending)for(let i=0;i<14;i++){
-    const f=(time*4+i/14)%1
-    orb(g.x-20-85*f,g.y-Math.sin(f*Math.PI)*(i+1),3*(1-f),'#ffdf89')
-  }
-
   if(!ending){
     const y=g.y-(g.slide?16:33)
     glow(g.x-13,y,44,'#4de9ff4f')
@@ -324,12 +298,6 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
     animateEcho(c,body,g,time)
   }
   c.restore()
-  if(g.foot){
-    const f=(g.ticks-g.foot.tick)/20
-    if(f>=0 && f<1)for(let i=0;i<4;i++){
-      orb(g.foot.x-i*6*f,g.foot.y-(7+i*2)*Math.sin(f*Math.PI),2*(1-f),'#ffdf95ca')
-    }
-  }
   if(g.doubleAt){
     const f=(g.ticks-g.doubleAt.tick)/38
     if(f>=0 && f<1){

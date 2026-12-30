@@ -22,7 +22,7 @@ export function soundscape(){
     ctx.resume().catch(()=>{})
     stream.play().catch(()=>{})
   }
-  function fx(event){
+  function fx(event,surface){
     if(!ctx)return
     function pulse(from,to,duration,volume,delay=0,rough=false){
       const t=ctx.currentTime+delay, gain=ctx.createGain()
@@ -46,7 +46,11 @@ export function soundscape(){
       case 'jump': pulse(330,910,.27,.12); break
       case 'double': pulse(550,1540,.28,.13); break
       case 'slide': pulse(2500,320,.52,.36,0,true); break
-      case 'foot': pulse(790,180,.073,.043,0,true);break
+      case "foot":
+        if(surface===2)pulse(285,91,.09,.062)
+        else if(surface===3)pulse(1650,1020,.108,.031)
+        else pulse(surface===1?1380:790,180,.073,.043,0,true)
+        break
       case 'land': pulse(165,60,.13,.12);pulse(1100,300,.16,.17,0,true); break
       case 'note': pulse(1120,1120,.36,.13);pulse(2240,2240,.26,.04); break
       case 'fire': pulse(1050,130,.22,.16);break
