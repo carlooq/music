@@ -47,3 +47,33 @@ export function pierRipples(c,t,time,level){
   }
   c.restore()
 }
+
+// Fade alpha only. Canvas interpolates colour channels toward black when a
+// stop is named 'transparent', particularly visible against a bright sky.
+const fades=new Map()
+export function falloff(color){
+  if(!fades.has(color)){
+    const hue=color.slice(0,7)
+    const alpha=color.length===9?parseInt(color.slice(7),16):255
+    const at=f=>hue+Math.round(alpha*f).toString(16).padStart(2,'0')
+    fades.set(color,[at(.58),at(.12),at(0)])
+  }
+  return fades.get(color)
+}
+
+// RGB anchors at 0, 64, 128, 192, 255. Cool shadows and a separate
+// highlight roll-off per location. Baked once into the distant paintings.
+const looks=[
+  [[4,15,32],[32,61,75],[88,128,127],[163,187,172],[249,239,210]],
+  [[13,10,35],[46,39,73],[107,92,128],[178,155,175],[253,219,191]],
+  [[26,12,36],[66,40,67],[125,90,103],[184,145,132],[233,210,177]],
+  [[8,7,32],[37,34,81],[93,95,141],[154,166,196],[214,232,248]]
+]
+export function curves(level){
+  const stops=looks[level]
+  return [0,1,2].map(channel=>Uint8ClampedArray.from({length:256},(_,i)=>{
+    const k=i>>6
+    const f=(i-64*k)/(k===3?63:64)
+    return stops[k][channel]*(1-f)+stops[k+1][channel]*f
+  }))
+}

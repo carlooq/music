@@ -1,4 +1,4 @@
-import {pierLine} from './artDirection.js'
+import {pierLine,curves,falloff} from './artDirection.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cameraFrame,renderScale} from './world.js'
@@ -44,6 +44,29 @@ test('Echo - tekstury platform trzymają się podłoża na wszystkich trasach',a
       if(tile.pier)assert.ok(Math.abs(shape.y+shape.h-pierLine)<.001)
       assert.ok(Math.abs(contact-t.y)<.001)
       assert.ok(shape.x<t.x && shape.x+shape.w>t.x+t.w)
+    }
+  }
+})
+
+test('Poświata gaśnie bez domieszki czerni na krawędzi',()=>{
+  for(const color of ['#ffda69a6','#34caff9a','#ff7200db','#d0ffff']){
+    const hue=color.slice(0,7)
+    let alpha=parseInt(color.slice(7)||'ff',16)
+    for(const stop of falloff(color)){
+      assert.equal(stop.slice(0,7),hue)
+      const next=parseInt(stop.slice(7),16)
+      assert.ok(next<alpha)
+      alpha=next
+    }
+    assert.equal(alpha,0)
+  }
+})
+
+test('Korekcja barw zachowuje kolejność tonów na każdej trasie',()=>{
+  for(let level=0;level<4;level++){
+    for(const channel of curves(level)){
+      assert.equal(channel.length,256)
+      for(let i=1;i<256;i++)assert.ok(channel[i]>=channel[i-1])
     }
   }
 })

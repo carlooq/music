@@ -1,5 +1,5 @@
 import bridges from './bridges.webp'
-import {grade,pierRipples} from './artDirection'
+import {grade,pierRipples,falloff} from './artDirection'
 import {contactEffects,lightBolt,meadow,atmosphere} from './living'
 import {createWorld} from './gpu'
 import vine from './vine.webp'
@@ -16,7 +16,7 @@ import terrain from './terrain.webp'
 import scenery from './scenery.webp'
 import valley from './valley.webp'
 import creatures from './creatures.webp'
-import {liftGlow,cameraFrame,prepareDepth,foreground,panorama,landscape,drawTile,prepareTerrain,darken,renderScale,lightSource,water} from './world'
+import {liftGlow,cameraFrame,prepareDepth,foreground,panorama,landscape,drawTile,prepareTerrain,gradePanorama,renderScale,lightSource,water} from './world'
 
 export async function assets(){
   const art=await Promise.all([forest,spirit,terrain,vine,rig,props,canopy,cave,fringe,scenery,valley,creatures,bridges].map(async src=>{
@@ -24,7 +24,7 @@ export async function assets(){
     img.src=src
     await img.decode()
     const level=[forest,valley,canopy,cave].indexOf(src)
-    if(level>=0)return darken(img,level)
+    if(level>=0)return gradePanorama(img,level)
     return img
   }))
   art[2]=prepareTerrain(art[2],art.pop())
@@ -106,7 +106,10 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
   function glow(x,y,r,color){
     const light=c.createRadialGradient(x,y,0,x,y,r)
     light.addColorStop(0,color)
-    light.addColorStop(1,'transparent')
+    const [inner,outer,edge]=falloff(color)
+    light.addColorStop(.31,inner)
+    light.addColorStop(.7,outer)
+    light.addColorStop(1,edge)
     c.fillStyle=light
     c.fillRect(x-r,y-r,2*r,2*r)
   }
@@ -208,7 +211,7 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
       if(f<1)for(let i=0;i<7;i++)orb(n.x+Math.cos(i*4)*36*f,n.y+Math.sin(i*4)*36*f,3*(1-f),'#fff8bf')
     }else{
       const y=n.y+Math.sin(time*4+n.x)*3
-      glow(n.x,y,38,'#ffab00bd')
+      glow(n.x,y,39,'#ffda69a6')
 
       prop(4,n.x,y,57,51+Math.sin(time*7+n.x)*3)
     }

@@ -1,4 +1,4 @@
-import {palettes,rgb,pierLine,shoreline,compression} from './artDirection.js'
+import {palettes,rgb,curves,pierLine,shoreline,compression} from './artDirection.js'
 // Keep the playfield stable across frames. Never upscale a sub-CSS-pixel
 // canvas, even when a slow device misses its frame budget.
 export function renderScale(canvas,dpr=window.devicePixelRatio || 1){
@@ -212,12 +212,19 @@ export function landscape(c,depth,g,cam,width,time,rise){
   c.restore()
 }
 
-export function darken(image,level){
+export function gradePanorama(image,level){
   const layer=buffer(image.width,image.height)
   const c=layer.getContext('2d',{alpha:false})
   c.drawImage(image,0,0)
-  c.fillStyle=['#051a303d','#16072353','#30152a40','#0d0a2844'][level]
-  c.fillRect(0,0,image.width,image.height)
+  const pixels=c.getImageData(0,0,image.width,image.height)
+  const data=pixels.data
+  const [red,green,blue]=curves(level)
+  for(let i=0;i<data.length;i+=4){
+    data[i]=red[data[i]]
+    data[i+1]=green[data[i+1]]
+    data[i+2]=blue[data[i+2]]
+  }
+  c.putImageData(pixels,0,0)
   return layer
 }
 
