@@ -12,10 +12,10 @@ import terrain from './terrain.webp'
 import scenery from './scenery.webp'
 import valley from './valley.webp'
 import creatures from './creatures.webp'
-import {panorama,landscape,drawTile,prepareTerrain,darken,renderScale,lightSource,water} from './world'
+import {waterShadow,prepareDepth,foreground,panorama,landscape,drawTile,prepareTerrain,darken,renderScale,lightSource,water} from './world'
 
 export async function assets(){
-  return Promise.all([forest,spirit,terrain,vine,rig,props,canopy,cave,fringe,scenery,valley,creatures].map(async src=>{
+  const art=await Promise.all([forest,spirit,terrain,vine,rig,props,canopy,cave,fringe,scenery,valley,creatures].map(async src=>{
     const img=new Image()
     img.src=src
     await img.decode()
@@ -23,6 +23,8 @@ export async function assets(){
     if(level>=0)return darken(img,level)
     return src===terrain?prepareTerrain(img):img
   }))
+  art[9]=prepareDepth(art[9],art[8])
+  return art
 }
 
 let silhouette
@@ -56,8 +58,11 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
   const shake=death?Math.sin(death*93)*Math.max(0,1-death*5)*7:0
   const zoom=1-.065*g.level/2-.025*Math.sin(Math.min(1,time/3)*Math.PI/2)
   const unit=h*zoom/540, width=w/unit, cam=g.x-width*.25
-  const sky=panorama(c,bg,g.x)
-  c.setTransform(unit,0,0,unit,(-cam+shake)*unit,h*.6*(1-zoom))
+  // Ease upward on high jumps, without following the running bob.
+  const lift=Math.max(0,Math.min(1,(310-g.y)/210))
+  const rise=lift*lift*(3-2*lift)*24
+  const sky=panorama(c,bg,g.x,g.level)
+  c.setTransform(unit,0,0,unit,(-cam+shake)*unit,h*.6*(1-zoom)+rise*unit)
   function orb(x,y,r,color){
     c.fillStyle=color
     c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
@@ -81,7 +86,7 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
     const row=index<3?0:1
     c.drawImage(atlas,index%3*300+2,row?288:0,296,row?293:280,x-w/2,y-h/2,w,h)
   }
-  landscape(c,layers,g,cam,width,time)
+  landscape(c,layers,g,cam,width,time,rise)
   for(let i=0;i<38;i++){
     const x=cam+((i*1799+50000-g.x*.4)%width)
     orb(x,45+(i*113)%480+Math.sin(time+i)*13,1+i%3*.45,i%2?'#ffde8dba':'#83fffdb8')
@@ -108,6 +113,9 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
   }
   water(c,cam,width,time,g.level,sky)
   const lightX=cam+lightSource(width,time,g.level)
+  for(const t of g.tiles){
+    if(t.x<cam+width+200 && t.x+t.w>cam-200)waterShadow(c,t,lightX)
+  }
   for(const t of g.tiles){
     if(t.x>cam+width || t.x+t.w<cam)continue
     drawTile(c,ground,t,time)
@@ -248,6 +256,11 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
     orb(g.x-20-85*f,g.y-Math.sin(f*Math.PI)*(i+1),3*(1-f),'#ffdf89')
   }
 
+  if(!ending){
+    const y=g.y-(g.slide?16:33)
+    glow(g.x-3,y,64,'#041336b5')
+    glow(g.x-13,y,44,'#4de9ff4f')
+  }
   const floor=g.tiles.find(t=>t.x<=g.x && t.x+t.w>=g.x)
   if(floor && g.y<=floor.y){
     const lift=floor.y-g.y
@@ -320,7 +333,8 @@ export function paint(canvas,[woods,hero,ground,thorn,body,atlas,autumn,cavern,p
   }
   // Fast foreground parallax, below the playable plane.
   const shift=(g.x*1.35)%680
-  for(let x=-shift;x<width;x+=680)c.drawImage(plants,cam+x,476,682,153)
+  for(let x=-shift;x<width;x+=680)c.drawImage(plants,cam+x,497,682,103)
+  foreground(c,layers,g,cam,width,time,rise)
   c.setTransform(1,0,0,1,0,0)
 
 }
