@@ -22,15 +22,12 @@
 .jPin span{position:absolute;top:110%;display:flex;gap:2px;background:#061428dc;padding:3px 6px;border-radius:16px}
 .jPin span svg{width:3vh;height:3vh}
 .jPin:nth-child(1){left:14%;top:54%}.jPin:nth-child(2){left:37%;top:39%}.jPin:nth-child(3){left:62%;top:58%}.jPin:nth-child(4){left:88%;top:31%}
-.jRoute,.jBar,.jReading,.jPanel{position:absolute}
+.jRoute,.jBar,.jPanel{position:absolute}
 .jRoute{bottom:3.5vh;left:var(--safe);right:max(4vw,env(safe-area-inset-right));display:flex;align-items:center;gap:2vw;text-shadow:0 1px 6px #020519}
 .jRoute>div{flex:1}
 .journey .jRoute p{margin:0;max-width:none;min-height:0;font-size:3.4vh}
-.journey .jRoute h2,.journey .jReading h2,.journey .jPanel h2{font:400 6.5vh/1.26 "Echo Swash",serif;text-transform:none;letter-spacing:0;color:#ffe8b7}
-.jReading{left:var(--safe);width:56%;max-height:92%;overflow:auto;animation:echoReveal .45s ease-out;padding:6px}
-.jReading h2{margin-top:2vh}
-.journey .jReading p,.journey .jPanel p{max-width:none;margin:3vh 0;min-height:0;font-size:clamp(14px,4.2vh,23px);line-height:1.48}
-.jRow{display:flex;gap:2vw;align-items:center;margin-top:5vh;padding:5px}
+.journey .jRoute h2,.journey .jPanel h2{font:400 6.5vh/1.26 "Echo Swash",serif;text-transform:none;letter-spacing:0;color:#ffe8b7}
+.journey .jPanel p{max-width:none;margin:3vh 0;min-height:0;font-size:clamp(14px,4.2vh,23px);line-height:1.48}
 .jPanel{inset:18vh 5vw 6vh var(--safe);padding:3vh 3vw;background:#03162bea;border:1px solid #b2afb462;border-radius:5vh;display:flex;flex-direction:column;gap:3vh}
 .jTabs,.jItems{display:flex;gap:1vw}
 .journey .jTabs button{flex:1;padding:.35em;font-size:clamp(11px,3.15vh,19px)}
@@ -46,7 +43,7 @@
 .jCaption small{font:700 3.5vh "Echo Nunito",sans-serif;letter-spacing:.03em}
 .echoCover [role=alert]{position:absolute;bottom:2vh;right:3vw;background:#521b27}
 .echoOverlay footer{flex-wrap:wrap}
-@media(max-aspect-ratio:17/10){.jReading{width:68%}.jHome .jLinks{gap:0}.jBar strong{font-size:4.3vh}.jRoute>div{max-width:60%}.jRoute{bottom:2vh}.journey .jRoute p{font-size:3vh}}
+@media(max-aspect-ratio:17/10){.jHome .jLinks{gap:0}.jBar strong{font-size:4.3vh}.jRoute>div{max-width:60%}.jRoute{bottom:2vh}.journey .jRoute p{font-size:3vh}}
 .jRelic{display:block;width:12vh;height:12vh;background:url('./relics.webp') 0 0/200% 200%}
 .zone-1 .jRelic{background-position:100% 0}
 .zone-2 .jRelic{background-position:0 100%}
@@ -58,3 +55,7 @@
 @keyframes echoDrift{from{transform:translateY(-1vh) rotate(-3deg)}to{transform:translateY(1.5vh) rotate(3deg)}}
 .jItems [data-found=false] i{filter:grayscale(1);opacity:.64}
 @media(max-aspect-ratio:17/10){.journey>.jRelic{right:3vw;width:23vw;height:23vw;top:32vh}}
+.echoCover .journey .restartStory{display:block;margin:1vh auto 0;border:none;box-shadow:none;background:none;min-height:0}
+.jPanel.drills{align-items:center;justify-content:center;gap:2vh;overflow:auto}
+.journey .drills button{width:min(72vw,520px);min-height:9vh}
+.jLinks button{white-space:nowrap}

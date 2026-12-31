@@ -14,10 +14,8 @@ const terrain=[
 ]
 export const routes = [
   { title: 'Pierwszy szept', speed: 265,
-    story: 'Las zamilkł. Echo odkrywa pierwsze nuty między korzeniami. Zbierz je i dotrzyj do świetlnej bramy.',
     help: 'Im dłużej trzymasz, tym wyżej skaczesz.',
     // width, surface height, gap after platform, obstacles in local coordinates
-    chapters:[[0,'Gniazdo wśród korzeni'],[8,'Mosty nad strumieniem'],[16,'Dąb pamięci'],[24,'Ścieżka powrotna']],
     checkpoint:16,
     path: [
       [1040,400,70],[770,378,84],[920,394,75,430],[710,366,93],
@@ -31,25 +29,26 @@ export const routes = [
       [600,374,130],[550,341,112],[1150,395,0,344,730]
     ] },
   { title: 'Cierniowy tunel', speed: 295,
-    story: 'Ciernie zagłuszają melodię. Prześlizgnij się pod wiszącymi pnączami i przeskocz te na ziemi.',
     help: 'Dotknij lewej strony przed pnączem. Po prawej skaczesz.',
     path: [[980,400,110,-590],[820,360,120,265,-560],[540,415,135,-240],[720,350,140,-205,480],[520,390,110,220],[900,360,0,-240,-510]] },
   { title: 'Ponad koronami', speed: 320,
-    story: 'Nad przepaścią słychać trzepot skrzydeł. Przeleć nad nietoperzem lub przemknij pod nim. Drugi skok w powietrzu pozwoli dotrzeć do ostatniej bramy lasu.',
     help: 'Na szczycie skoku dotknij prawej strony ponownie.',
     path: [[820,400,310],[540,345,145,-245],[600,400,345,230],[480,365,160,-180],[420,310,320],[790,390,155,-230,520],[470,350,360],[910,385,0,245,-560]] },
   { title: 'Głos kryształu', speed: 300,
-    story: 'Fioletowe kryształy więżą głos lasu. Rozbij je impulsem światła, zanim zagrodzą Ci drogę.',
     help: 'Strzelaj w kryształy i wrogów błyskawicą lub klawiszem F.',
     crystals: [720, 2040, 3440, 4680],
     path: [[1080,400,110],[510,329,125,-270],[565,377,115],[560,405,115,215],[585,332,120],[1180,380,0,-295]] }
 ]
 export function create(level,checkpoint=null) {
+  return buildRun(level,routes[level],terrain[level],checkpoint)
+}
+
+export function buildRun(level,layout,surfaces,checkpoint=null) {
   const tiles=[], notes=[], traps=[]
   let x=0, floorCount=0, overheadCount=0
-  for(const [w,y,gap,...obstacles] of routes[level].path){
+  for(const [w,y,gap,...obstacles] of layout.path){
     const tile=tiles.length
-    const [surface,lift=0]=terrain[level][tile]
+    const [surface,lift=0]=surfaces[tile]
     tiles.push({x,w,y,base:y,surface,lift})
     for(const offset of obstacles){
       const hanging=offset<0, center=x+Math.abs(offset)
@@ -69,11 +68,11 @@ export function create(level,checkpoint=null) {
     }
     x+=gap
   }
-  const crystals=(routes[level].crystals||[]).map(x=>({x,y:tiles.find(t=>x>=t.x && x<t.x+t.w).y}))
+  const crystals=(layout.crystals||[]).map(x=>({x,y:tiles.find(t=>x>=t.x && x<t.x+t.w).y}))
   const run={motion:{stride:0,air:0,slide:0,pitch:0,recoil:0},jumpTick:null,
     support:0,crystals,contacts:[],shots:[],cooldown:0,slideTimer:0,events:[],level,tiles,notes,traps,finish:x-115,x:100,y:400,vy:0,ticks:0,ground:true,
-    grace:0,buffer:0,extra:level>=2,slide:false,collected:0,end:null}
-  const index=routes[level].checkpoint
+    grace:0,buffer:0,extra:true,slide:false,collected:0,end:null}
+  const index=layout.checkpoint
   if(index!=null){
     const t=tiles[index]
     run.marker=t.x+320
@@ -161,7 +160,7 @@ export function step(g,keys){
   const tapped=(keys.duck||keys.down)&&!g.downHeld
   g.downHeld=!!(keys.down||keys.duck)
   if(g.slideCooldown)g.slideCooldown--
-  if(tapped && g.level && !sliding && !g.slideCooldown)g.pendingSlide=16
+  if(tapped && !sliding && !g.slideCooldown)g.pendingSlide=16
   if(keys.press)g.buffer=14
   if(g.ground)g.grace=11
   // Just before touching down, reserve the press for the surface instead
@@ -201,7 +200,7 @@ export function step(g,keys){
       g.y=t.y
       g.vy=0
       g.ground=true
-      g.extra=g.level>=2
+      g.extra=true
       break
     }
   }

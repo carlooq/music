@@ -36,8 +36,7 @@ test('Krótki skok, pełny skok i dodatkowe wybicie',()=>{
   }
   assert.ok(height(0,false,false)>24 && height(0,false,false)<30)
   assert.ok(height(0,true,false)>height(0,false,false))
-  assert.equal(height(1,true,true),height(1,true,false))
-  assert.ok(height(2,true,true)>250)
+  for(let i=0;i<4;i++)assert.ok(height(i,true,true)>250)
 })
 
 test('Wślizg z jednego dotknięcia chroni pod całą przeszkodą',()=>{

@@ -1,65 +1,91 @@
-import {create,step} from './engine.js'
-
-// Each shot holds its own captions. The chase happens between shots 0 and 1.
-export const shots=[
-  [['Szepczący Las','W tej krainie nawet mosty śpiewały. Wystarczyło przebiec po nich w odpowiednim rytmie.'],
-   ['Nutka','Echo! Ostatni na Święcie Melodii przez tydzień zmywa po kolacji!'],
-   ['Echo','Chwileczkę, młoda. Przecież to dziś twoja kolej!']],
-  [['Echo','Nutka? Dlaczego nikt już nie gra?'],
-   ['','Smyczki wciąż tańczyły po strunach. Zamiast dźwięków z instrumentów wyrywały się złote nuty.'],
-   ['Nieznajomy','Jeszcze tylko jeden głos…']],
-  [['Nutka','Echo! Słyszysz mnie?'],
-   ['Nieznajomy','Jak to możliwe? Wciąż potrafisz śpiewać…'],
-   ['Echo','Trzymaj się! Nutka!']],
-  [['','Kiedy Echo otworzył oczy, w łapce ściskał urwany wisiorek siostry. Cała polana siedziała w milczeniu.'],
-   ['Lumi','Echo, spójrz na mnie. To ja, Lumi. Widziałem, dokąd ją zabrał.'],
-   ['Echo','Lumi… ja nawet nie słyszę własnych kroków.'],
-   ['Lumi','Zobacz, z wiru uciekło kilka nutek. Zbierz je. Może wtedy usłyszymy, jak nas woła.'],
-   ['Echo','Znam jej sygnał. Trzy krótkie dźwięki. Czwarty zawsze należał do mnie.']]
+// Shots alternate with independent playable scenes. The fourth knock belongs to the player.
+const scene=(art,frame,focus,...lines)=>({art,frame,focus,lines})
+export const cuts=[
+  scene('dawn',0,'24% 40%',
+    ['Święto Melodii','W dolinie każdy dom miał swój głos. Piekarnia gwizdała, kiedy chleb był gotowy. Młyn mruczał przez sen.'],
+    ['','A z małego domku pod korzeniami co rano dobiegał potworny koncert na dwie łyżki i miskę.']),
+  scene('dawn',1,'70% 50%',
+    ['Nutka','Szanowni państwo! Przy drugiej łyżce wystąpi dziś mój starszy brat…'],
+    ['Nutka','…o ile uda się go dobudzić.'],
+    ['Echo','Proszę przekazać publiczności, że zmarłem z niewyspania.'],
+    ['Nutka','To świetnie. Zjem twoje naleśniki.']),
+  scene('dawn',3,'50% 62%',
+    ['Echo','Żyję!'],
+    ['','Nutka wystukała na misce ich umówiony sygnał. Trzy razy. Teraz kolej na Echo.','signal'],
+    ['Nutka','Za wolno. Masz szczęście, że zostało ci pół.']),
+  scene('dawn',2,'52% 43%',
+    ['Nutka','Echo… A jak dziś wyjdę na scenę i zapomnę, jak się oddycha?'],
+    ['Echo','To złap mnie za łapę.'],
+    ['Nutka','Będziesz na dole. W zeszłym roku z tej sceny widziałam tylko kapelusz pani Borsuk.'],
+    ['Echo','Stuknij trzy razy. Tak jak teraz. Odpowiem czwartym.'],
+    ['Nutka','Nawet jak mnie nie zobaczysz?'],
+    ['Echo','Nawet wtedy.']),
+  scene('festival',0,'35% 50%',
+    ['Nutka','Dobra. Kto ostatni przy młynie, ten zmywa!'],
+    ['Echo','Ale ja jeszcze nie… Hej!']),
+  {lesson:'river'},
+  scene('festival',0,'66% 45%',
+    ['Echo','Ej! Od kiedy wolno biec przez orkiestrę?'],
+    ['Nutka','Odkąd ty się zatrzymałeś, żeby ukłonić się perkusji. Tędy, pod sceną!']),
+  {lesson:'tunnel'},
+  scene('dawn',0,'80% 36%',
+    ['Echo','Mówiłaś, że to skrót. Gdzie jest druga połowa mostu?'],
+    ['Nutka','No… wczoraj tu była.'],
+    ['Nutka','Patrz na moje łapki. Raz z deski, drugi raz w powietrzu!']),
+  {lesson:'wind'},
+  scene('stage',0,'54% 40%',
+    ['Wieczorem','Dyrygent uniósł batutę. W pierwszym rzędzie pani Borsuk zdjęła kapelusz.'],
+    ['','Nutka nabrała powietrza. Zamiast pierwszego słowa wydobyło się ciche czknięcie.'],
+    ['Nutka','Echo…?'],
+    ['','Trzy stuknięcia pazurkiem o deski sceny.','signal']),
+  scene('stage',1,'66% 46%',
+    ['Echo','Tu jestem, mała!'],
+    ['Nutka','Pierwszą zwrotkę śpiewam sama. A w drugiej… wszyscy!'],
+    ['','Gdy Nutka zaśpiewała, rozbłysły lampiony. Nawet stary młyn za rzeką podchwycił melodię.']),
+  scene('festival',1,'72% 45%',
+    ['','Przyszła druga zwrotka. Setki ust otworzyły się jednocześnie.','storm'],
+    ['','Nikt nie wydał dźwięku.'],
+    ['','Z fletów, z gardeł, ze ścian domów wyrywały się złote nuty. Jedna po drugiej znikały w wirze nad sceną.']),
+  scene('stage',2,'39% 66%',
+    ['','Pod pękniętą maską ktoś szeptał do portretu.'],
+    ['Nieznajomy','Cała dolina śpiewa. Dlaczego wciąż cię nie słyszę?'],
+    ['Nutka','…a w oknie zostawię ci światło…'],
+    ['Nieznajomy','Ty… Jak to możliwe, że jeszcze śpiewasz?']),
+  scene('festival',2,'58% 40%',
+    ['Echo','Nutka! Łap mój szalik!'],
+    ['','Nutka chwyciła za frędzle. Echo zaparł się o krawędź sceny. Przez chwilę udawało mu się utrzymać siostrę.'],
+    ['Nutka','Za tobą! Lumi!'],
+    ['','Złoty błysk przeciął wir. Kryształ zatrzasnął się wokół małego ducha światła.','break']),
+  scene('stage',3,'53% 54%',
+    ['','Deska pod stopami Echo pękła. W łapce została mu połowa wisiorka.','miss'],
+    ['Echo','Nutka?!'],
+    ['','Na placu siedzieli obok siebie sąsiedzi. Nikt nie ruszył się z miejsca. Nawet kiedy lampiony spadły na ziemię.'],
+    ['Lumi','Echo! Tutaj! W tym fioletowym! Nie wal łapką, strzel w kryształ!']),
+  {lesson:'rescue'},
+  scene('festival',3,'48% 54%',
+    ['Lumi','Pokaż łapkę. Krwawi ci.'],
+    ['Echo','Trzymałem ją. Lumi, ja naprawdę ją trzymałem.'],
+    ['Lumi','Wiem. Widziałem.'],
+    ['','Lumi usiadł mu na ramieniu. Po raz pierwszy, odkąd Echo go znał, nie próbował go rozśmieszyć.'],
+    ['Echo','Nawet nie wiem, w którą stronę… Czekaj.'],
+    ['','Połówka wisiorka drgnęła. Raz. Drugi. Trzeci.','signal'],
+    ['','Spod łapki Echo wymknęła się złota nuta. Potem następna. Nad kamieniami wyrysowała się ścieżka.'],
+    ['Lumi','Ona je wypuszcza z wiru! Zbieraj je, Echo. Może usłyszymy, dokąd ją zabrał!']),
+  {lesson:'pursuit'},
+  scene('stage',2,'42% 76%',
+    ['Gdzieś za przełęczą','Nieznajomy przyłożył do medalionu ostatnią ze skradzionych nut. Portret pozostał nieruchomy.'],
+    ['Nutka','Kim ona jest?'],
+    ['Nieznajomy','Jedyną osobą, która na mój widok przestawała śpiewać.'],
+    ['Nutka','Dlaczego?'],
+    ['Nieznajomy','Żebym mógł jej opowiedzieć, jak mi minął dzień.']),
+  scene('dawn',3,'52% 70%',
+    ['','Nutka zamknęła oczy. Przez chwilę znów siedziała przy kuchennym stole.'],
+    ['','W łapce poczuła czwarte stuknięcie.'],
+    ['Nutka','Idzie po mnie.'],
+    ['Koniec prologu','Pod stołem w pustej kuchni, po raz pierwszy od zapadnięcia ciszy, cichutko zadzwoniła łyżeczka.','knock'])
 ]
-
-export function chase(){
-  const g=create(0)
-  g.traps=[]
-  g.notes=g.notes.slice(0,4)
-  g.finish=2180
-  g.festival=true
-  return g
-}
-export function siblings(){
-  const echo=chase(),nutka=chase()
-  nutka.x+=242
-  nutka.finish+=242
-  return {echo,nutka}
-}
-export function chaseStep(pair,keys){
-  const {echo,nutka}=pair
-  const gap=runner=>{
-    const floor=runner.tiles[runner.support]
-    return floor.x+floor.w-runner.x
-  }
-  if(echo.ground && gap(echo)<51 && !keys.press && !echo.buffer){
-    nutka.waiting=true
-    return 'wait'
-  }
-  nutka.waiting=false
-  step(nutka,{press:nutka.ground&&gap(nutka)<70,hold:true})
-  step(echo,keys)
-  if(echo.end==='win')return 'done'
-  if(echo.end)return 'retry'
-  return echo.ground&&gap(echo)<390?'jump':'run'
-}
-
 export function tip(g){
-  if(g.end || g.festival)return ''
-  if(g.level===0){
-    if(g.x<890)return 'Przytrzymaj ekran, żeby skoczyć wyżej.'
-    if(g.x>1670&&g.x<2220)return 'Ciernie! Przeskocz nad nimi.'
-    if(g.x>g.marker+1050&&g.x<g.marker+1990)return 'Słyszysz? Trzy dźwięki. To Nutka!'
-    if(g.x>g.finish-1180&&g.x<g.finish-390)return 'Prowadzi nas do tunelu. Już blisko!'
-  }
-  if(g.level===1&&g.x<580)return 'Dotknij lewej strony, by zrobić wślizg.'
-  if(g.level===2&&g.x<820)return 'W powietrzu dotknij prawej strony drugi raz.'
-  if(g.level===3&&g.x<670)return 'Traf w kryształ błyskawicą albo klawiszem F.'
-  return ''
+  if(g.end || g.festival || g.x>720)return ''
+  return ['Przytrzymaj prawą stronę, żeby skoczyć wyżej.','Dotknij lewej strony, by zrobić wślizg.',
+    'W powietrzu dotknij prawej strony drugi raz.','Traf w kryształ błyskawicą albo klawiszem F.'][g.level]
 }

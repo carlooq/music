@@ -48,6 +48,9 @@ export function soundscape(){
       voice.start(t);voice.stop(t+duration)
     }
     switch(event){
+      case 'signal': for(const delay of [0,.28,.56])pulse(970,250,.15,.45,delay,true);break
+      case 'knock': pulse(970,250,.19,.54,0,true);pulse(1380,1360,.45,.05);break
+      case 'storm': pulse(1300,85,.99,.6,0,true);pulse(110,32,1.8,.16);break
       case 'jump': pulse(330,910,.27,.12); break
       case 'double': pulse(550,1540,.28,.13); break
       case 'slide': pulse(2500,320,.52,.36,0,true); break

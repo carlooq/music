@@ -72,3 +72,39 @@ export function lumi(c,g,time,glow,orb){
   if(talking)orb(4,3,1.5+.9*Math.sin(time*20),'#763442')
   c.restore()
 }
+
+// Festival garlands are suspended behind the playable plane. The bows and
+// pendants share the same anchors but catch the wind at different times.
+export function garlands(c,cam,width,time,glow,orb){
+  c.save()
+  c.translate(cam*.42,0)
+  c.globalAlpha=.78
+  for(let x=Math.floor(cam*.58/470)*470;x<cam*.58+width;x+=470){
+    const sag=52+5*Math.sin(time*1.6+x)
+    c.beginPath()
+    c.moveTo(x,24)
+    c.quadraticCurveTo(x+235,24+sag*2,x+470,24)
+    c.strokeStyle='#583325'
+    c.lineWidth=2
+    c.stroke()
+    for(let i=1;i<=13;i++){
+      const u=i/14
+      c.save()
+      c.translate(x+470*u,24+4*sag*u*(1-u))
+      c.rotate(.23*Math.sin(time*2.7+x+i*.55))
+      if(i%4===3){
+        glow(0,16,42,'#ffb44dcb')
+        orb(0,16,8,'#ffda72')
+        orb(-1,15,4,'#fff5cd')
+        c.fillStyle='#774428'
+        c.fillRect(-4,0,8,9)
+      }else{
+        c.fillStyle=['#a63951','#f7b755','#186f77'][i%3]
+        c.beginPath();c.moveTo(-11,0);c.lineTo(11,0);c.lineTo(3,24);c.fill()
+        orb(0,7,2,'#ffe9a8')
+      }
+      c.restore()
+    }
+  }
+  c.restore()
+}

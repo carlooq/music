@@ -1,12 +1,8 @@
 .festival,.cinema,.festivalArt,.siblings{position:absolute;inset:0;overflow:hidden}
 .festival{background:#010818;z-index:2;isolation:isolate}
-.festivalArt{background:url('./festival.webp') 0 0/200% 200%;animation:festivalPan 18s ease-out both}
-.shot1 .festivalArt{background-position:100% 0;transform-origin:72% 45%}
-.shot2 .festivalArt{background-position:0 100%;transform-origin:65% 35%}
-.shot3 .festivalArt{background-position:100% 100%;transform-origin:53% 37%}
+.festivalArt{inset:auto;left:50%;top:50%;width:max(100vw,200vh);height:max(100vh,50vw);translate:-50% -50%;background:url('./festival.webp') 0 0/200% 200%;animation:festivalPan 18s ease-out both}
 .cinema{animation:festivalCut .6s ease-out both}
 .cinema i{position:absolute;border-radius:50%;width:4px;height:4px;background:#ffe9a7;box-shadow:0 0 10px 3px #ffd55c8a;animation:festivalMotes 5s infinite ease-in-out}
-.shot1 .cinema i,.shot2 .cinema i{animation-duration:1.75s}
 .cinema:after{content:'';position:absolute;inset:0;background:linear-gradient(#0109168c,transparent 24%,transparent 55%,#010816eb 95%)}
 .festival .filmTools,.festival .advance,.festival .caption,.festival .filmResume,.raceHint{position:absolute}
 .festival .filmTools{top:3vh;left:var(--safe);display:flex;gap:1vw}
@@ -15,12 +11,35 @@
 .festival .caption{left:6vw;bottom:6vh;width:66%;font-size:clamp(14px,4.4vh,24px);text-shadow:0 2px 6px black;color:white;animation:echoReveal .32s ease-out}
 .festival b,.lumiTip b{font:400 5.2vh "Echo Swash",serif;color:#ffdf91;margin-right:.45em}
 .festival .caption b{display:block}
-.journey .siblings .raceJump{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;box-shadow:none;border-radius:0;touch-action:none}
 .raceHint,.lumiTip{position:absolute;top:17%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;color:white;text-shadow:0 2px 5px #010219,0 1px 3px #010219;font-size:clamp(12px,3.8vh,21px);background:radial-gradient(ellipse,#041431bf,transparent 73%);padding:1vh 5vw}
 .raceHint b{color:#ffbce3}
 .festival.still *{animation-play-state:paused}
 .festival .filmResume{left:50%;top:50%;transform:translate(-50%,-50%)}
-@keyframes festivalPan{from{transform:scale(1.015)}to{transform:scale(1.15)}}
+@keyframes festivalPan{from{transform:scale(1.02)}to{transform:scale(1.21)}}
 @keyframes festivalCut{from{opacity:0}to{opacity:1}}
 @keyframes festivalMotes{0%{opacity:0;transform:translate(-6vw,15vh)}40%{opacity:.9}100%{opacity:0;transform:translate(5vw,-23vh)}}
 @media(prefers-reduced-motion:reduce){.festivalArt,.cinema,.cinema i{animation:none}}
+.cinema.dawn .festivalArt{background-image:url('./dawn.webp')}
+.cinema.stage .festivalArt{background-image:url('./stage.webp')}
+.tile1 .festivalArt{background-position:100% 0}
+.tile2 .festivalArt{background-position:0 100%}
+.tile3 .festivalArt{background-position:100% 100%}
+.cinema.dark i{animation-duration:2s;background:white;box-shadow:0 0 8px 2px #c580ff}
+.cinema.dark.dawn{filter:sepia(.4) saturate(.65)}
+.journey .festival .advance.signal{background:#ffdf91;color:#30220d}
+.rings{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.rings i{position:absolute;width:10vh;height:10vh;border-radius:50%;border:2px solid #fff4bc;box-shadow:0 0 12px #ffd355;opacity:0;animation:knock .95s ease-out}
+.rings i:nth-child(2){animation-delay:.28s}
+.rings i:nth-child(3){animation-delay:.56s}
+@keyframes knock{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:scale(4)}}
+.journey .siblings .racePad{position:absolute;top:0;width:50%;height:100%;border:0;background:transparent;box-shadow:none;border-radius:0;touch-action:none;align-items:end;padding-bottom:6vh}
+.racePad.left{left:0}.racePad.right{right:0}
+.racePad span{padding:.35em 1em;text-shadow:0 2px 6px black;font-size:1.24em;background:#04143176;border-radius:3em}
+.journey .siblings .raceFire{position:absolute;right:var(--safe);bottom:5vh;aspect-ratio:1;border-radius:50%;padding:0;width:18vh;flex-direction:column;gap:.12em;touch-action:none;background:radial-gradient(circle at 42% 25%,#43bac9,#28216d 66%);border:2px solid #ffe6a4}
+.journey .siblings[data-focus=fire] .raceFire,[data-focus=slide] .left span,[data-focus=jump] .right span,[data-focus=again] .right span{background:#ffe5a7;color:#25173e;text-shadow:none;animation:cue 1s infinite alternate}
+@keyframes cue{to{box-shadow:0 0 0 1vh #ffdf9336,0 0 4vh #ffcf82}}
+.festival .raceHint{width:max-content;max-width:90%;white-space:normal;text-align:center;padding:1vh 2vw;border-radius:3vh;background:#02152dcc}
+.festival .raceHint b{font-size:4.3vh}
+.journey .festival .filmTools button{padding:.4em .8em}
+.echoCover:has(.festival) aside{display:none}
+@media(prefers-reduced-motion:reduce){.journey .siblings button,.siblings span{animation:none!important}}

@@ -57,7 +57,7 @@ export default function Echo({uid,leave}){
     game.current.priorTicks=data.ticks
     game.current.retry=mode==='end' && !won
     keys.current={}
-    save({...data,intro:true,festival:true,tries:data.tries+1})
+    save({...data,tries:data.tries+1})
     set('run')
   }
   function pause(){sound.current?.pause();keys.current={};set('pause')}
@@ -188,22 +188,22 @@ export default function Echo({uid,leave}){
     onLostPointerCapture:()=>{if(action!=='fire')keys.current[action]=false},
     onPointerCancel:()=>{keys.current[action]=false}
   })
-  const menu=['menu','map','epilogue'].includes(mode),won=g.end==='win'
+  const menu=['menu','map'].includes(mode),won=g.end==='win'
   return <div className="echoGame" ref={root} role="dialog" aria-modal="true" aria-label="Echo - Zaginiona Melodia" onContextMenu={e=>e.preventDefault()}>
     <canvas ref={world} hidden={menu} data-world="" aria-hidden="true"/>
     {menu ? <div className="echoCover">
       <div className="echoStars" aria-hidden="true">{Array.from({length:26},(_,i)=>
         <i key={i} style={{left:(i*17%99)+'%',bottom:(i*37%91)+'%',animationDelay:-i*.71+'s'}}/>)}</div>
       <Journey book={book} level={level} select={select} start={start} ready={!!art} error={error}
-        art={art} audio={sound} silent={muted} toggleSound={toggle} listen={listen} initial={mode==='map'?0:mode==='epilogue'?'epilogue':'home'}
-        equip={trail=>persist({...book,trail})}/>
+        art={art} audio={sound} silent={muted} toggleSound={toggle} listen={listen} initial={mode==='map'?0:'home'}
+        saveCampaign={campaign=>persist({...book,campaign})} equip={trail=>persist({...book,trail})}/>
       {lostSave && <strong role="alert">Zapis lokalny niedostępny</strong>}
       <aside><button aria-label="Pełny ekran" onClick={()=>document.fullscreenElement?document.exitFullscreen():root.current.requestFullscreen?.().catch(()=>{})}><Maximize/></button>
       <button aria-label="Zamknij" onClick={leave}><X/></button></aside>
     </div>:<>
       <canvas ref={canvas} data-quality={quality}/>
       {mode==='run' && <div className="echoTouch">
-        <button aria-label={level?'Wślizg':'Krótki lub długi skok'} {...control(level?'down':'hold')}><span>{level?'↓  Wślizg':'↑  Skok'}</span></button>
+        <button aria-label="Wślizg" {...control('down')}><span>↓ Wślizg</span></button>
         <button aria-label="Skok" {...control('hold')}><span>↑  Skok</span></button>
       </div>}
       <header><span><Music2 ref={counter} size={17} fill="currentColor"/>{g.collected} / {g.notes.length}</span>
@@ -215,16 +215,12 @@ export default function Echo({uid,leave}){
         {mode==='run' && !g.end && <button aria-label="Pauza" onClick={pause}><Pause/></button>}
       </header>
       {mode==='run' && tip(g)&&<div className="lumiTip"><b>Lumi</b>{tip(g)}</div>}
-      {mode==='run' && !tip(g) && route.chapters?.map(([index,title])=>{
-        const offset=g.x-g.tiles[index].x
-        if(offset<0||offset>930)return null
-        return <div key={index} className="jCaption">{title}{index===16&&g.checkpoint&&<small> · Punkt powrotu</small>}</div>
-      })}
+      {mode==='run'&&g.checkpoint&&Math.abs(g.x-g.marker)<470&&<div className="jCaption">Punkt powrotu</div>}
       {mode==='run'?<>
         {!g.end && <button aria-label="Strzał" style={{'--charge':(1-g.cooldown/36)*360+'deg'}} className="echoPad" {...control('fire')}><Zap fill="currentColor"/></button>}
       </>:<div className="echoOverlay"><section>
         <small>0{level+1} · {route.title}</small>
-        <h2>{mode==='pause'?'Pauza':won?level===routes.length-1?'Las odzyskał głos!':'Brama otwarta!':g.end}</h2>
+        <h2>{mode==='pause'?'Pauza':won?'Trasa ukończona!':g.end}</h2>
         {mode==='pause' && fps.current!=null && <small>{world.current?.dataset.backend==='webgl'?'WebGL':'Canvas 2D'} · {fps.current} FPS</small>}
         <p>{won?g.collected*10+' pkt · '+seconds(data.last.ticks)+' łącznie · prób '+data.last.tries:route.help}</p>
         {won&&<strong>✦ {tales[level].relic} · {data.unlocked.filter(Boolean).length}/3</strong>}
@@ -237,7 +233,6 @@ export default function Echo({uid,leave}){
           <button onClick={()=>{if(mode==='pause')save({...data,checkpoint:g.checkpoint,ticks:g.priorTicks+g.ticks});set('map')}}><ChevronLeft/>Trasy</button>
           {mode==='pause'?<button className="echoGo" onClick={()=>{if(!muted)listen();set('run')}}>Wznów</button>:<>
             <button className="echoGo" onClick={start}>{!won&&g.checkpoint?'Od dębu':'Jeszcze raz'}</button>
-            {won && <button onClick={()=>set('epilogue')}>Finał →</button>}
           </>}
         </footer>
       </section></div>}

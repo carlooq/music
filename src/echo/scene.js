@@ -1,4 +1,4 @@
-import {lumi,sister} from './companions'
+import {lumi,sister,garlands} from './companions'
 import {routes} from './engine'
 import {nearLeaves,splitNote,flyingNote,collectDust,weather,wildlife,reflectedShot,bridgePose,wake,soundWave,colourReturn} from './effects.js'
 import bridges from './bridges.webp'
@@ -95,7 +95,7 @@ function drawWorld(view,...args){
 export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plants,layers,night,foes,wings],g,ending=0,view=null){
   const body=bodies[g.level]
   const rhythm=g.beat||0
-  const restored=g.festival?1.12:colourReturn(g)
+  const restored=g.festival?(g.nutka?1.12:Math.min(.85,.12+g.collected*.28)):colourReturn(g)
   const stage={...g,tiles:g.tiles.map(t=>bridgePose(t,g)),restored}
   const c=canvas.getContext('2d')
   const scale=renderScale(canvas)
@@ -163,6 +163,7 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
     c.beginPath();c.ellipse(0,0,9*depth,3*depth*Math.abs(Math.cos(i+time)),0,0,7);c.fill()
     c.restore()
   }
+  if(g.nutka)garlands(c,cam,width,time,glow,orb)
   if(!gpu)water(c,cam,width,time,g.level,stage.tiles,ground)
   for(const shot of g.shots)reflectedShot(c,shot,time,glow)
   const lightX=cam+lightSource(width,time,g.level)
@@ -254,6 +255,12 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
   }
   c.restore()
   if(g.nutka)sister(c,body,g.nutka,time,glow)
+  else if(g.lesson==='rescue'){
+    const gem=g.crystals[0]
+    const f=gem.broken?Math.min(1,(g.ticks-gem.broken)/104):0
+    const t=f*f*(3-2*f)
+    lumi(c,{...g,x:(gem.x+81)*(1-t)+g.x*t,y:(gem.y+10)*(1-t)+g.y*t-135*Math.sin(f*Math.PI),vy:0},time,glow,orb)
+  }
   else if(!ending)lumi(c,g,time,glow,orb)
   contactEffects(c,g)
   if(!ending)wake(c,g,glow)
