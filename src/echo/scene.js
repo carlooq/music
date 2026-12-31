@@ -1,3 +1,4 @@
+import {lumi,sister} from './companions'
 import {routes} from './engine'
 import {nearLeaves,splitNote,flyingNote,collectDust,weather,wildlife,reflectedShot,bridgePose,wake,soundWave,colourReturn} from './effects.js'
 import bridges from './bridges.webp'
@@ -94,7 +95,7 @@ function drawWorld(view,...args){
 export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plants,layers,night,foes,wings],g,ending=0,view=null){
   const body=bodies[g.level]
   const rhythm=g.beat||0
-  const restored=colourReturn(g)
+  const restored=g.festival?1.12:colourReturn(g)
   const stage={...g,tiles:g.tiles.map(t=>bridgePose(t,g)),restored}
   const c=canvas.getContext('2d')
   const scale=renderScale(canvas)
@@ -228,7 +229,7 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
     flyingNote(c,wings,n,time,rhythm,glow)
   }
   const exit=g.tiles.at(-1)
-  if(g.finish<cam+width+150){
+  if(!g.festival&&g.finish<cam+width+150){
     const open=Math.min(1,Math.max(0,1-(g.finish-g.x)/390))
     glow(g.finish,exit.y-85,100+open*70,'#3ffaff99')
     prop(5,g.finish,exit.y-83,152,192)
@@ -252,6 +253,8 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
     }
   }
   c.restore()
+  if(g.nutka)sister(c,body,g.nutka,time,glow)
+  else if(!ending)lumi(c,g,time,glow,orb)
   contactEffects(c,g)
   if(!ending)wake(c,g,glow)
   // Wisps, moss kicked up on landing, and the sliding wake.
@@ -335,7 +338,7 @@ export function paint(canvas,[woods,hero,ground,,bodies,atlas,autumn,cavern,plan
   if(g.level!==2)for(let x=-shift;x<width;x+=680)c.drawImage(plants,cam+x,frame.top+frame.height-33,682,90)
   foreground(c,layers,g,cam,width,time,frame)
   nearLeaves(c,g,cam,width,time,frame)
-  collectDust(c,g,cam,width,frame,glow,orb)
+  if(!g.festival)collectDust(c,g,cam,width,frame,glow,orb)
   c.setTransform(1,0,0,1,0,0)
 
 }

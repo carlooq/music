@@ -1,3 +1,4 @@
+import Festival from './Festival'
 import React,{useState} from 'react'
 import {Map,BookOpen,Play,Feather,Bell,Leaf,Gem,ChevronLeft,ChevronRight,Lock,Star,Trophy,Sparkles,Library} from 'lucide-react'
 import {routes,create,HZ} from './engine'
@@ -10,9 +11,10 @@ const links=[Map,Library,BookOpen,Trophy]
 const tags=['Relikwia','Ślad Echo','Wspomnienie']
 const goals=['Ukończ trasę.','Zbierz co najmniej 70% nutek i ukończ trasę.','Ukończ trasę w pierwszej próbie.']
 const counts=routes.map((_,i)=>create(i).notes.length)
-export function Journey({book,level,select,start,ready,error,initial,equip}){
+export function Journey({book,level,select,start,ready,error,initial,equip,art,audio,listen,silent,toggleSound}){
   const [page,go]=useState(initial)
   const [kind,pick]=useState(0)
+  const [replay,setReplay]=useState(false)
   const [chapter,turn]=useState(0)
   const [archive,showOld]=useState(false)
   const entry=i=>book[recordKey(i)]||{}
@@ -23,11 +25,26 @@ export function Journey({book,level,select,start,ready,error,initial,equip}){
   const intro=page==='intro'
   const reading=intro||page==='epilogue'
   const story=page==='epilogue'?t.end:t.intro[chapter]
-  const play=()=>{if(item.intro||item.checkpoint)start();else{turn(0);go('intro')}}
+  const readStory=()=>{
+    turn(0)
+    if(level===0){
+      setReplay(page===2)
+      if(!silent)listen()
+      audio.current?.restore(1)
+      go('festival')
+    }
+    else go('intro')
+  }
+  const play=()=>{
+    if(level===0 ? !item.festival : !item.intro)readStory()
+    else start()
+  }
   const changeTab=i=>{turn(0);showOld(false);select(i)}
   const back=()=>go('home')
   const board=archive?book[0]?.top:item.top
   const trail=book.trail===level
+  if(page==='festival')return <div className="journey"><Festival art={art} audio={audio} start={start} silent={silent} toggleSound={toggleSound}
+    replay={replay} back={()=>{audio.current?.pause();go(replay?2:0)}}/></div>
   return <div className={'journey view-'+page+' zone-'+level}>
     {!reading&&page!=='home'&&<div className="jBar">
       <button onClick={back}><ChevronLeft/>Menu</button>
@@ -35,7 +52,7 @@ export function Journey({book,level,select,start,ready,error,initial,equip}){
     </div>}
     {page==='home'&&<div className="jHome">
       <h1>Echo</h1><h2>Zaginiona Melodia</h2><div className="echoRule">✦</div><small>Rozdział I</small><h3>Szepczący Las</h3>
-      <button className="echoGo" onClick={play} disabled={!ready}><Play fill="currentColor"/>{error?'Błąd grafiki':!ready?'Ładowanie…':item.checkpoint?'Od dębu':item.intro||level?'Kontynuuj':'Rozpocznij'}</button>
+      <button className="echoGo" onClick={play} disabled={!ready}><Play fill="currentColor"/>{error?'Błąd grafiki':!ready?'Ładowanie…':level===0&&!item.festival?'Rozpocznij':item.checkpoint?'Od dębu':item.intro||level?'Kontynuuj':'Rozpocznij'}</button>
       <p>0{level+1} · {r.title}</p>
       <div className="jLinks">{links.map((Icon,i)=><button key={i} onClick={()=>go(i)}><Icon/>{pages[i]}{i===1&&<b>{total}/12</b>}</button>)}</div>
     </div>}
@@ -47,7 +64,7 @@ export function Journey({book,level,select,start,ready,error,initial,equip}){
       </div>
       <div className="jRoute">
         <div><small>Trasa 0{level+1} · ♫ {counts[level]}</small><h2>{r.title}</h2><p>{r.help}</p></div>
-        <button onClick={()=>{turn(0);go('intro')}} aria-label="Opowieść"><BookOpen/></button>
+        <button disabled={!ready} onClick={readStory} aria-label="Opowieść"><BookOpen/></button>
         <button className="echoGo" onClick={play} disabled={!ready}>{item.checkpoint?'Od dębu':'Zagraj'}<Play size={16}/></button>
       </div>
     </>}
@@ -77,6 +94,7 @@ export function Journey({book,level,select,start,ready,error,initial,equip}){
         </div>
       </div>}
       {page===2&&<div className="jText" key={level}><small>Opowieść · 0{level+1}</small><h2>{r.title}</h2>
+        {level===0&&<button disabled={!ready} onClick={readStory}><Play/>Obejrzyj prolog</button>}
         {t.intro.map(([title,text])=><p key={title}><strong>{title}</strong> · {text}</p>)}
         {won?<p><strong>{t.end[0]}</strong> · {t.end[1]}</p>:<small>Finał po ukończeniu trasy</small>}
         {has(level,2)&&<p>{t.memory}</p>}

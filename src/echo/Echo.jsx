@@ -1,3 +1,4 @@
+import {tip} from './story'
 import React,{useEffect,useRef,useState} from 'react'
 import {soundscape} from './sound'
 import {Journey} from './Journey'
@@ -52,10 +53,11 @@ export default function Echo({uid,leave}){
     fps.current=null
     game.current=create(level,data.checkpoint)
     game.current.trail=trails[book.trail]
+    sound.current?.restore(level===0?game.current.collected/12:1)
     game.current.priorTicks=data.ticks
     game.current.retry=mode==='end' && !won
     keys.current={}
-    save({...data,intro:true,tries:data.tries+1})
+    save({...data,intro:true,festival:true,tries:data.tries+1})
     set('run')
   }
   function pause(){sound.current?.pause();keys.current={};set('pause')}
@@ -77,6 +79,8 @@ export default function Echo({uid,leave}){
   },[])
   useEffect(()=>{
     if(mode!=='run')sound.current?.pause()
+  },[mode])
+  useEffect(()=>{
     const input=keys.current
     function button(action,on){
       if(action==='down' && on)input.duck=true
@@ -140,6 +144,7 @@ export default function Echo({uid,leave}){
         previous=snapshot(run)
         step(run,input)
         if(run.events.includes('checkpoint'))save({...data,checkpoint:run.checkpoint,ticks:run.priorTicks+run.ticks})
+        if(run.level===0&&run.events.includes('note')&&run.collected<=12)sound.current?.restore(run.collected/12)
         if(run.events.includes('break'))impactAt=now
         if(!muted)for(const event of run.events)sound.current?.fx(event,run.tiles[run.support].surface)
         input.press=input.duck=input.fire=false
@@ -190,7 +195,7 @@ export default function Echo({uid,leave}){
       <div className="echoStars" aria-hidden="true">{Array.from({length:26},(_,i)=>
         <i key={i} style={{left:(i*17%99)+'%',bottom:(i*37%91)+'%',animationDelay:-i*.71+'s'}}/>)}</div>
       <Journey book={book} level={level} select={select} start={start} ready={!!art} error={error}
-        initial={mode==='map'?0:mode==='epilogue'?'epilogue':'home'}
+        art={art} audio={sound} silent={muted} toggleSound={toggle} listen={listen} initial={mode==='map'?0:mode==='epilogue'?'epilogue':'home'}
         equip={trail=>persist({...book,trail})}/>
       {lostSave && <strong role="alert">Zapis lokalny niedostępny</strong>}
       <aside><button aria-label="Pełny ekran" onClick={()=>document.fullscreenElement?document.exitFullscreen():root.current.requestFullscreen?.().catch(()=>{})}><Maximize/></button>
@@ -209,7 +214,8 @@ export default function Echo({uid,leave}){
         {mode==='run' && !g.end && <button aria-label={muted?'Włącz dźwięk':'Wycisz'} onClick={toggle}>{muted?<VolumeX/>:<Volume2/>}</button>}
         {mode==='run' && !g.end && <button aria-label="Pauza" onClick={pause}><Pause/></button>}
       </header>
-      {mode==='run' && route.chapters?.map(([index,title])=>{
+      {mode==='run' && tip(g)&&<div className="lumiTip"><b>Lumi</b>{tip(g)}</div>}
+      {mode==='run' && !tip(g) && route.chapters?.map(([index,title])=>{
         const offset=g.x-g.tiles[index].x
         if(offset<0||offset>930)return null
         return <div key={index} className="jCaption">{title}{index===16&&g.checkpoint&&<small> · Punkt powrotu</small>}</div>
@@ -218,7 +224,7 @@ export default function Echo({uid,leave}){
         {!g.end && <button aria-label="Strzał" style={{'--charge':(1-g.cooldown/36)*360+'deg'}} className="echoPad" {...control('fire')}><Zap fill="currentColor"/></button>}
       </>:<div className="echoOverlay"><section>
         <small>0{level+1} · {route.title}</small>
-        <h2>{mode==='pause'?'Pauza':won?level===routes.length-1?'Las znów śpiewa!':'Brama otwarta!':g.end}</h2>
+        <h2>{mode==='pause'?'Pauza':won?level===routes.length-1?'Las odzyskał głos!':'Brama otwarta!':g.end}</h2>
         {mode==='pause' && fps.current!=null && <small>{world.current?.dataset.backend==='webgl'?'WebGL':'Canvas 2D'} · {fps.current} FPS</small>}
         <p>{won?g.collected*10+' pkt · '+seconds(data.last.ticks)+' łącznie · prób '+data.last.tries:route.help}</p>
         {won&&<strong>✦ {tales[level].relic} · {data.unlocked.filter(Boolean).length}/3</strong>}

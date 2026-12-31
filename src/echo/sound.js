@@ -2,7 +2,7 @@ import woods from './woods.mp3'
 
 // Keep the audio graph scoped to this lab. Start it inside the play gesture.
 export function soundscape(){
-  let ctx, bus, noise, stream, analyser, bins
+  let ctx, bus, noise, stream, analyser, bins, background
   let envelope=0
   function start(){
     const Context=window.AudioContext||window.webkitAudioContext
@@ -16,7 +16,7 @@ export function soundscape(){
       for(let i=0;i<pcm.length;i++)pcm[i]=Math.random()*2-1
       stream=new Audio(woods)
       stream.loop=true
-      const background=ctx.createGain()
+      background=ctx.createGain()
       background.gain.value=.5
       analyser=ctx.createAnalyser()
       analyser.fftSize=512
@@ -75,6 +75,10 @@ export function soundscape(){
     envelope+=(current-envelope)*.11
     return Math.min(1,current*.62+Math.max(0,current-envelope)*3.2)
   }
-  return {start,fx,energy,pause:()=>{stream?.pause();ctx?.suspend().catch(()=>{})},
+  function restore(fraction){
+    if(!background)return
+    background.gain.setTargetAtTime(.5*Math.max(0,Math.min(1,fraction)),ctx.currentTime,.22)
+  }
+  return {start,fx,energy,restore,pause:()=>{stream?.pause();ctx?.suspend().catch(()=>{})},
     close:()=>{stream?.pause();ctx?.close().catch(()=>{})}}
 }
