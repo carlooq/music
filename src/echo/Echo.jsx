@@ -24,13 +24,13 @@ export default function Echo({uid,leave}){
     try{localStorage.setItem('echoDisplay',JSON.stringify({quality:value}))}catch{/* Session only */}
   }
   const [muted,mute]=useState(false)
-  function listen(){
+  function listen(film=false){
     if(!sound.current)sound.current=soundscape()
-    sound.current.start()
-    sound.current.fx('jump')
+    sound.current.start(film)
+    if(!film)sound.current.fx('jump')
   }
-  function toggle(){
-    if(muted)listen()
+  function toggle(film=false){
+    if(muted)listen(film===true)
     else sound.current?.pause()
     mute(!muted)
   }
@@ -196,7 +196,7 @@ export default function Echo({uid,leave}){
         <i key={i} style={{left:(i*17%99)+'%',bottom:(i*37%91)+'%',animationDelay:-i*.71+'s'}}/>)}</div>
       <Journey book={book} level={level} select={select} start={start} ready={!!art} error={error}
         art={art} audio={sound} silent={muted} toggleSound={toggle} listen={listen} initial={mode==='map'?0:'home'}
-        saveCampaign={campaign=>persist({...book,campaign})} equip={trail=>persist({...book,trail})}/>
+        saveCampaign={campaign=>persist({...book,campaignV2:campaign})} equip={trail=>persist({...book,trail})}/>
       {lostSave && <strong role="alert">Zapis lokalny niedostępny</strong>}
       <aside><button aria-label="Pełny ekran" onClick={()=>document.fullscreenElement?document.exitFullscreen():root.current.requestFullscreen?.().catch(()=>{})}><Maximize/></button>
       <button aria-label="Zamknij" onClick={leave}><X/></button></aside>

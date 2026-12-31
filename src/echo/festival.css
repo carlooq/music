@@ -15,17 +15,17 @@
 .raceHint b{color:#ffbce3}
 .festival.still *{animation-play-state:paused}
 .festival .filmResume{left:50%;top:50%;transform:translate(-50%,-50%)}
-@keyframes festivalPan{from{transform:scale(1.02)}to{transform:scale(1.21)}}
+@keyframes festivalPan{from{transform:scale(1.02)}to{transform:scale(1.12)}}
 @keyframes festivalCut{from{opacity:0}to{opacity:1}}
 @keyframes festivalMotes{0%{opacity:0;transform:translate(-6vw,15vh)}40%{opacity:.9}100%{opacity:0;transform:translate(5vw,-23vh)}}
 @media(prefers-reduced-motion:reduce){.festivalArt,.cinema,.cinema i{animation:none}}
-.cinema.dawn .festivalArt{background-image:url('./dawn.webp')}
-.cinema.stage .festivalArt{background-image:url('./stage.webp')}
+.cinema.film-dawn .festivalArt{background-image:url('./dawn.webp')}
+.cinema.film-stage .festivalArt{background-image:url('./stage.webp')}
 .tile1 .festivalArt{background-position:100% 0}
 .tile2 .festivalArt{background-position:0 100%}
 .tile3 .festivalArt{background-position:100% 100%}
-.cinema.dark i{animation-duration:2s;background:white;box-shadow:0 0 8px 2px #c580ff}
-.cinema.dark.dawn{filter:sepia(.4) saturate(.65)}
+.cinema.night i{animation-duration:2s;background:white;box-shadow:0 0 8px 2px #c580ff}
+.cinema.night.film-dawn{filter:sepia(.4) saturate(.65)}
 .journey .festival .advance.signal{background:#ffdf91;color:#30220d}
 .rings{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
 .rings i{position:absolute;width:10vh;height:10vh;border-radius:50%;border:2px solid #fff4bc;box-shadow:0 0 12px #ffd355;opacity:0;animation:knock .95s ease-out}
@@ -43,3 +43,16 @@
 .journey .festival .filmTools button{padding:.4em .8em}
 .echoCover:has(.festival) aside{display:none}
 @media(prefers-reduced-motion:reduce){.journey .siblings button,.siblings span{animation:none!important}}
+.cinema.film-memory .festivalArt{background-image:url('./memory.webp')}
+.cinema.film-vault .festivalArt{background-image:url('./vault.webp')}
+.festival>.cinema{z-index:0;cursor:pointer;touch-action:manipulation}
+.festival>.caption,.festival>.advance,.festival>.filmTools,.festival>.filmResume{z-index:3}
+.festival>.filmResume{z-index:4}
+.festival .caption{left:5vw;bottom:max(6vh,env(safe-area-inset-bottom));width:71%;line-height:1.32;cursor:pointer}
+.festival .caption b{font-size:clamp(15px,4.7vh,25px)}
+.journey .festival .filmTools button{min-height:clamp(30px,8.5vh,44px);font-size:clamp(11px,3.1vh,16px);background:#05112585}
+.journey .festival .filmTools button[aria-pressed=true]{color:#aef7ef}
+.journey .festival .advance{padding:.45em .82em}
+.festival .cinema:after{background:linear-gradient(#01091695,transparent 23%,transparent 55%,#010816ef 97%)}
+.festival .rings{z-index:1}
+@media(max-aspect-ratio: 16/10){.festival .caption{width:63%}.journey .festival .filmTools button{padding:.32em .58em}}

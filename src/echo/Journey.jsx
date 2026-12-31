@@ -17,9 +17,9 @@ export function Journey({book,level,select,start,ready,error,initial,saveCampaig
   const [page,go]=useState(initial)
   const [kind,pick]=useState(0)
   const [launch,open]=useState(null)
-  const resume=cuts[book.campaign]?book.campaign:0
+  const resume=cuts[book.campaignV2]?book.campaignV2:0
   function enter(index,training=false){
-    if(!silent)listen()
+    if(!silent)listen(true)
     if(!training)saveCampaign(index)
     open({index,training})
   }
@@ -41,7 +41,7 @@ export function Journey({book,level,select,start,ready,error,initial,saveCampaig
     </div>}
     {page==='home'&&<div className="jHome">
       <h1>Echo</h1><h2>Zaginiona Melodia</h2><div className="echoRule">✦</div><small>Prolog</small><h3>Czwarte stuknięcie</h3>
-      <button className="echoGo" onClick={()=>enter(resume)} disabled={!ready}><Play fill="currentColor"/>{error?'Błąd grafiki':!ready?'Ładowanie…':resume?'Kontynuuj':book.campaign===cuts.length?'Zagraj ponownie':'Rozpocznij'}</button>
+      <button className="echoGo" onClick={()=>enter(resume)} disabled={!ready}><Play fill="currentColor"/>{error?'Błąd grafiki':!ready?'Ładowanie…':resume?'Kontynuuj':book.campaignV2===cuts.length?'Zagraj ponownie':'Rozpocznij'}</button>
       {resume>0&&<button className="restartStory" disabled={!ready} onClick={()=>enter(0)}>Prolog od początku</button>}
       <div className="jLinks">{links.map((Icon,i)=><button key={i} onClick={()=>go(i)}><Icon/>{pages[i]}{i===1&&<b>{total}/12</b>}</button>)}</div>
     </div>}

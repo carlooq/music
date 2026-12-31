@@ -3,11 +3,11 @@ import {buildRun,step} from './engine.js'
 // A separate set of short stages. Palette indices only select landscape and pace.
 export const lessons={
   river:{level:0,title:'Kładka nad młynem',friend:'Nutka',path:[[850,400,85],[860,364,0]],
-    surfaces:[[0],[2]],cue:'Kto ostatni, ten zmywa! Skacz za mną!',action:'jump'},
+    surfaces:[[0],[2]],cue:'Skacz z krawędzi. Poczekam po drugiej stronie.',action:'jump'},
   tunnel:{level:1,title:'Skrót pod sceną',friend:'Nutka',path:[[1320,400,0,-900]],
-    surfaces:[[2]],cue:'Psst! Pod latarnią. Tylko nie obudź suflera!',action:'slide'},
+    surfaces:[[2]],cue:'Latarnia opadła. Prześlizgnij się pod nią.',action:'slide'},
   wind:{level:2,title:'Zerwany most',friend:'Nutka',path:[[870,400,310],[880,358,0]],
-    surfaces:[[1],[0]],cue:'Brakuje mostu? To odbij się od własnego echa!',action:'double'},
+    surfaces:[[1],[0]],cue:'Tu musisz odbić się drugi raz. Patrz.',action:'double'},
   rescue:{level:3,title:'Uwięzione światło',friend:'Lumi',path:[[1630,400,0]],crystals:[1010],
     surfaces:[[3]],cue:'Echo! Jestem w krysztale. Strzel w pęknięcie!',action:'fire'},
   pursuit:{level:3,title:'W ślad za głosem',friend:'Lumi',path:[[1420,400,292,-682],[1640,360,0,-1080]],
@@ -37,7 +37,7 @@ export function rehearsal(id){
   const echo=runner(),nutka=lesson.friend==='Nutka'?runner():null
   if(nutka){
     nutka.x+=225
-    nutka.finish+=225
+    nutka.finish=echo.finish+35
   }
   return {echo,nutka,lesson,done:new Set(),wait:null}
 }
@@ -60,15 +60,17 @@ export function practice(pair,keys){
   const assist=lesson.action!=='combine'||pair.assisted
   g.events.length=0
   pair.wait=null
-  if(assist&&action&&!keys[command(action)]){
-    pair.wait=action
-    if(nutka)nutka.waiting=nutka.ground
-    return 'wait'
-  }
-  if(nutka){
-    nutka.waiting=false
+  // Finish the demonstration while Echo is waiting at the edge.
+  if(nutka&&!nutka.end&&(!nutka.waiting||nutka.x-g.x<370)){
     const next=guide(nutka)
     step(nutka,next?{hold:true,[command(next)]:true}:{hold:true})
+    nutka.waiting=!!nutka.end
+  }
+  if(assist&&action&&!keys[command(action)]){
+    pair.wait=action
+    // Stop the guide on the landing instead of letting her run off camera.
+    if(nutka&&nutka.ground&&nutka.x-g.x>460)nutka.waiting=true
+    return 'wait'
   }
   step(g,assist?{...keys,hold:true}:keys)
   for(const event of g.events)done.add(event)
@@ -88,7 +90,7 @@ export function guidance(pair){
     if(g.x<2850)return 'Jeszcze jeden wślizg!'
     return 'Widzę ślady Nutki!'
   }
-  if(g.lesson==='rescue'&&pair.done.has('break'))return 'Uff! Od środka wyglądał na większy.'
-  if(g.lesson!=='rescue'&&pair.done.has(pair.lesson.action))return g.lesson==='wind'?'Widzisz? Umiesz latać!':'Ha! Mój brat jednak za mną nadąża!'
+  if(g.lesson==='rescue'&&pair.done.has('break'))return 'Już jestem. Teraz posłuchaj.'
+  if(g.lesson!=='rescue'&&pair.done.has(pair.lesson.action))return g.ground?'Słyszysz dzwon? Jeszcze zdążymy.':'…'
   return pair.lesson.cue
 }

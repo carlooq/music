@@ -1,10 +1,93 @@
+import dialogue from './dialogue.json'
+import echo from './echo-pl.mp3'
+import nutka from './nutka-pl.mp3'
+import lumi from './lumi-pl.mp3'
+import nieznajomy from './nieznajomy-pl.mp3'
+
+import scoreUrl from './prologue.mp3'
 import woods from './woods.mp3'
 
 // Keep the audio graph scoped to this lab. Start it inside the play gesture.
 export function soundscape(){
   let ctx, bus, noise, stream, analyser, bins, background
+  const banks={echo,nutka,lumi,nieznajomy}
+  const cache=new Map()
+  function bank(name){
+    if(!cache.has(name)){
+      const pending=fetch(banks[name]).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b))
+        .catch(()=>{cache.delete(name);return null})
+      cache.set(name,pending)
+    }
+    return cache.get(name)
+  }
+  function dialogueLine(text,ended,failed){
+    if(!ctx||!dialogue[text])return null
+    const [name,offset,duration]=dialogue[text]
+    let cancelled=false,source
+    bank(name).then(buffer=>{
+      if(cancelled||ctx.state==='closed')return
+      if(!buffer){failed();return}
+      source=ctx.createBufferSource()
+      source.buffer=buffer
+      source.onended=ended
+      source.connect(bus)
+      source.start(ctx.currentTime,offset,duration)
+    })
+    return {duration,cancel(){
+      cancelled=true
+      if(source){
+        source.onended=null
+        source.stop()
+        source.disconnect()
+      }
+    }}
+  }
   let envelope=0
-  function start(){
+  let score, loading, cue, active, gain
+  // Decode once, then switch cues on story beats on the already unlocked graph.
+  function scoreScene(index,volume){
+    if(!ctx)return
+    stream.pause()
+    cue=index
+    if(!gain){
+      gain=ctx.createGain()
+      gain.connect(bus)
+    }
+    gain.gain.setTargetAtTime(volume,ctx.currentTime,.09)
+    if(!score){
+      if(!loading)loading=fetch(scoreUrl).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b))
+        .then(b=>{
+          score=b
+          if(cue!=null&&ctx.state!=='closed')playCue()
+        }).catch(()=>{loading=null})
+      return
+    }
+    playCue()
+  }
+  function playCue(){
+    if(active?.index===cue)return
+    stopCue()
+    const source=ctx.createBufferSource(), level=ctx.createGain()
+    const t=ctx.currentTime
+    source.buffer=score
+    source.loop=true
+    source.loopStart=cue*22
+    source.loopEnd=Math.min(score.duration,source.loopStart+22)
+    level.gain.setValueAtTime(0,t)
+    level.gain.linearRampToValueAtTime(1,t+.32)
+    source.connect(level).connect(gain)
+    source.start(t,source.loopStart)
+    active={index:cue,source,level}
+  }
+  function stopCue(){
+    if(!active)return
+    const t=ctx.currentTime
+    active.level.gain.cancelScheduledValues(t)
+    active.level.gain.setTargetAtTime(0,t,.08)
+    active.source.stop(t+.4)
+    active=null
+  }
+  function start(film=false){
     const Context=window.AudioContext||window.webkitAudioContext
     if(!Context)return
     if(!ctx){
@@ -25,7 +108,13 @@ export function soundscape(){
       ctx.createMediaElementSource(stream).connect(analyser).connect(background).connect(bus)
     }
     ctx.resume().catch(()=>{})
-    stream.play().catch(()=>{})
+    if(film){
+      for(const name of Object.keys(banks))bank(name)
+    }else{
+      cue=null
+      stopCue()
+      stream.play().catch(()=>{})
+    }
   }
   function fx(event,surface){
     if(!ctx)return
@@ -48,6 +137,10 @@ export function soundscape(){
       voice.start(t);voice.stop(t+duration)
     }
     switch(event){
+      case 'bell':
+        for(const [hz,amp] of [[218,.19],[436,.09],[576,.055],[889,.03],[1220,.03]])
+          pulse(hz,hz*.995,3,amp)
+        break
       case 'signal': for(const delay of [0,.28,.56])pulse(970,250,.15,.45,delay,true);break
       case 'knock': pulse(970,250,.19,.54,0,true);pulse(1380,1360,.45,.05);break
       case 'storm': pulse(1300,85,.99,.6,0,true);pulse(110,32,1.8,.16);break
@@ -82,6 +175,6 @@ export function soundscape(){
     if(!background)return
     background.gain.setTargetAtTime(.5*Math.max(0,Math.min(1,fraction)),ctx.currentTime,.22)
   }
-  return {start,fx,energy,restore,pause:()=>{stream?.pause();ctx?.suspend().catch(()=>{})},
+  return {start,scoreScene,dialogueLine,fx,energy,restore,pause:()=>{stream?.pause();ctx?.suspend().catch(()=>{})},
     close:()=>{stream?.pause();ctx?.close().catch(()=>{})}}
 }

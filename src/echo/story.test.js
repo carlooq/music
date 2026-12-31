@@ -51,3 +51,48 @@ test('Lumi uczy każdej umiejętności przy wejściu na odpowiednią trasę',()=
     assert.equal(tip(g),'')
   }
 })
+for(const id of ['river','tunnel','wind']){
+  test(id+' - Nutka kończy na pomoście, nawet kiedy Echo czeka',()=>{
+    for(const delay of [0,600]){
+      const p=rehearsal(id),n=p.nutka
+      let wait=0,result
+      for(let i=0;i<4000&&result!=='done';i++){
+        const a=p.wait&&++wait>delay?p.wait:null
+        if(a)wait=0
+        result=practice(p,{press:a==='jump'||a==='again',duck:a==='slide'})
+        assert.ok(n.x<=n.tiles.at(-1).x+n.tiles.at(-1).w-35)
+        assert.ok(n.y<=400)
+      }
+      assert.equal(result,'done')
+      assert.equal(n.end,'win')
+      assert.ok(n.ground&&n.waiting)
+    }
+  })
+}
+
+import {direction,delayFor,speak} from './direction.js'
+test('Każda kwestia ma ograniczony czas, również bez głosu i odpowiedzi gracza',()=>{
+  for(const [i,c] of cuts.entries()){
+    assert.ok([0,1,2].includes(direction(i)))
+    if(c.lesson)continue
+    for(const [name,text,fx] of c.lines){
+      assert.ok(delayFor(text,fx)<=4150)
+      assert.ok(!speak(name,text,()=>{}))
+    }
+  }
+})
+
+import {readFileSync} from 'node:fs'
+import {spoken} from './direction.js'
+test('Każda kwestia ma własny odcinek nagrania i nie wchodzi na następną',()=>{
+  const dialogue=JSON.parse(readFileSync(new URL('./dialogue.json',import.meta.url)))
+  const ends=new Map()
+  for(const [name,text] of cuts.flatMap(c=>c.lines||[])){
+    if(!spoken(name))continue
+    const [bank,offset,duration]=dialogue[text]
+    assert.equal(bank,name==='Głos'?'lumi':name.toLowerCase())
+    assert.ok(offset>=(ends.get(bank)||0)&&duration>.4&&duration<5.5)
+    ends.set(bank,offset+duration)
+  }
+  assert.equal(ends.size,4)
+})
