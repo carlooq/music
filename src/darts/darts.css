@@ -62,3 +62,18 @@
 .dtHit{position:absolute;bottom:2%;left:3%;padding:5px 12px;color:#fff;font-size:clamp(16px,2.4vw,25px);font-weight:900;background:linear-gradient(110deg,#0b3158,#041528);border-left:3px solid #45e7ff;pointer-events:none;border-radius:4px;box-shadow:0 6px 12px #02051466}
 .dtHit b{color:#5ce8ff;font-size:.8em}
 @media(orientation:landscape) and (max-aspect-ratio:6/5){.dartLab{grid-template-rows:48px minmax(0,1fr) 185px}}
+.dtBoard canvas.dtLens{width:29%;height:29%;inset:2% auto auto 2%;border-radius:50%;border:2px solid #68eaff;box-shadow:0 6px 22px #000b,0 0 16px #47dfff66;background:#030919}
+.dtBoard canvas.dtLens.right{left:auto;right:2%}
+.dtSwitch{display:flex;position:absolute;inset:0 0 auto;gap:4px;height:34px}
+.dtSwitch button{flex:1;min-height:0;border-radius:7px;background:#0a1932;color:#b1c9e6;font:bold 13px Arial,sans-serif}
+.dtSwitch button[aria-pressed=true]{color:#8bf3ff;background:linear-gradient(#124372,#0b2543);box-shadow:inset 0 0 0 1px #49dfff99}
+.dtFlick{top:38px}
+.dtHit{--accent:#65efff;color:var(--accent);border-color:var(--accent);animation:dtPop .48s ease-out both}
+.dtHit[data-kind=t20],.dtHit[data-kind=bull],.dtHit[data-kind=checkout],.dtHit[data-kind=maximum]{--accent:#ffda77;background:linear-gradient(110deg,#5f3915,#1e1422);box-shadow:0 0 22px #ffa92777}
+.dtHit[data-kind=triple]{--accent:#ce95ff}
+.dtHit[data-kind=bust]{--accent:#ff8895}
+.dtHit b{color:white}
+.dtVisit span.dtLatest{border-color:#6debff;box-shadow:inset 0 0 12px #00daff66}
+@keyframes dtPop{from{transform:translateY(7px) scale(.9);opacity:.2}35%{transform:scale(1.09);opacity:1}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.dtHit{animation:none}}
+@media(max-height:700px){.dtFlick span{font-size:10px}.dtFlick>div{gap:1px}}

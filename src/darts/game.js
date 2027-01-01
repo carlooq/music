@@ -37,3 +37,15 @@ export function record(g,dart){
 export function collect(g){
   return !g.over&&(g.bust||g.turn.length===3)?{...g,bust:false,turn:[]}:g
 }
+
+export function reaction(g){
+  const hit=g.turn.at(-1)?.hit
+  if(g.bust)return 'bust'
+  if(g.over&&Number(g.mode))return 'checkout'
+  if(turnSum(g)===180)return 'maximum'
+  if(!hit?.points)return 'miss'
+  if(hit.label==='BULL')return 'bull'
+  if(hit.label==='T20')return 't20'
+  if(hit.double)return 'double'
+  return hit.label.startsWith('T')?'triple':'single'
+}

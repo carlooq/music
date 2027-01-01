@@ -35,7 +35,7 @@ export function stroke(samples){
   }
   const pace=.65*vy/weight+.35*up/duration
   if(pace<.18)return null
-  const slope=.6*vx/weight/Math.max(.35,vy/weight)+.4*(end.x-start.x)/up
+  const slope=.35*vx/weight/Math.max(.35,vy/weight)+.65*(end.x-start.x)/up
   return {pace,slope}
 }
 
@@ -47,9 +47,11 @@ const travel=t=>-Math.expm1(-drag*t)/drag
 const fall=t=>gravity*(t-travel(t))/drag
 const reference=fall(flightTime(9400))
 export function trajectory(aim,pace,slope){
-  const speed=9.4+2.35*Math.tanh(Math.log(pace/.96)*.72)
+  const delta=Math.log(pace/.96)
+  // Smooth fine corrections near neutral while keeping full range for large gestures.
+  const speed=9.4+2.35*Math.tanh(delta*(.28+.44*smooth(Math.abs(delta)/.6)))
   const time=flightTime(speed*1000)
-  const lateral=distance*Math.tan(.09*Math.tanh(slope*.59))
+  const lateral=distance*Math.tan(.09*Math.tanh(slope*(.32+.27*smooth(Math.abs(slope)/.45))))
   const errorY=fall(time)-reference
   const x=aim.x+lateral,y=aim.y+errorY
   const origin={x:22,y:59}
@@ -91,5 +93,16 @@ export function view(shot,elapsed,reduce=false){
   const lead=(1-smooth((f-.52)/.48))*78*pose.depth*tip.scale
   const panX=-track*zoom*(tip.x+Math.cos(pose.angle)*lead)
   const panY=-track*zoom*(tip.y+Math.sin(pose.angle)*lead)
-  return {f,age,zoom,panX,panY,tip,pose,done:age>=(reduce?110:600)}
+  return {reduce,f,age,zoom,panX,panY,tip,pose,done:age>=(reduce?110:600)}
+}
+
+// Same launch model, but map travel instead of velocity so the player can pause.
+export function measuredStroke(dx,up){
+  if(up<32)return null
+  return {pace:.96*up/105,slope:dx/up}
+}
+export function fineAim(anchor,point){
+  const x=anchor.x+.38*(point.x-anchor.x),y=anchor.y+.38*(point.y-anchor.y)
+  const k=Math.min(1,198/Math.hypot(x,y))
+  return {x:x*k,y:y*k}
 }

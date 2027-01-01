@@ -107,3 +107,45 @@ test('Camera follows live tip, holds at scored location and resets without chang
     assert.equal(view(s,s.time*500,true).zoom,1)
   }
 })
+
+import {reaction} from './game.js'
+import {fineAim,measuredStroke} from './flight.js'
+
+test('Fine aim keeps the first tap, scales corrections and respects the board limit',()=>{
+  const a={x:0,y:-103}
+  assert.deepEqual(fineAim(a,a),a)
+  assert.deepEqual(fineAim(a,{x:10,y:-103}),{x:3.8,y:-103})
+  const p=fineAim(a,{x:1000,y:-900})
+  assert.ok(Math.hypot(p.x,p.y)<=198.00001)
+})
+test('Measured throw ignores timing, cancels near origin and preserves direction',()=>{
+  for(const up of [-100,0,31])assert.equal(measuredStroke(40,up),null)
+  const shot=(dx,up)=>{
+    const m=measuredStroke(dx,up)
+    return launch({x:0,y:-103},m.pace,m.slope)
+  }
+  assert.equal(shot(0,105).hit.label,'T20')
+  assert.ok(shot(-20,105).x<0&&shot(20,105).x>0)
+  assert.ok(shot(0,70).y>-103&&shot(0,140).y< -103)
+})
+test('Small pace deviations stay within a treble, larger errors still miss',()=>{
+  for(const ratio of [.9,1.1]){
+    const d=launch({x:0,y:-103},.96*ratio,.06)
+    assert.equal(d.hit.label,'T20')
+    assert.ok(d.x>0&&d.x<4)
+  }
+  assert.notEqual(launch({x:0,y:-103},.55,0).hit.label,'T20')
+})
+test('Feedback distinguishes winning doubles, 180 and void scores',()=>{
+  let g=fresh('training')
+  const d={hit:score(0,-166)}
+  assert.equal(reaction(record(g,d)),'double')
+  assert.equal(reaction(record(g,{hit:score(0,0)})),'bull')
+  assert.equal(reaction(record(g,{hit:score(103,0)})),'triple')
+  g=record(g,t20)
+  assert.equal(reaction(g),'t20')
+  assert.equal(reaction(record(record(g,t20),t20)),'maximum')
+  const end={...fresh('301'),remaining:40,total:261}
+  assert.equal(reaction(record(end,t20)),'bust')
+  assert.equal(reaction(record(end,d)),'checkout')
+})
