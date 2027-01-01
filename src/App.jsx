@@ -1,3 +1,4 @@
+import DartsLab from "./darts/Lab.jsx";
 import EchoLab from "./echo/Lab.jsx";
 import Minis from "./Minis.jsx";
 import { premiere, seasonalPool } from "./seasonalPool.js";
@@ -5921,6 +5922,7 @@ export default function App() {
 
   const adminPanelContent = showAdminPanel ? (
           <div className="hit-admin-panel-content w-full flex flex-col gap-5">
+            {adminUnlocked && <DartsLab />}
             {adminUnlocked && <EchoLab user={user} />}
             {adminUnlocked && <AdventBeta testJump songs={effectivePool} />}
             {adminUnlocked && <ChristmasImport pool={librarySongs} refresh={refreshLibrary} />}

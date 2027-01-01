@@ -1,0 +1,64 @@
+.dartLab{position:fixed;inset:0;z-index:2147483600;display:grid;grid-template-rows:auto minmax(0,1fr) clamp(205px,34dvh,315px);color:#f3f9ff;background:#030919 url('./arena.webp') center top/100% 74% no-repeat;font-family:'Nunito',Arial,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);isolation:isolate}
+.dartLab *{box-sizing:border-box}
+.dartLab:before{content:'';position:absolute;inset:0;background:linear-gradient(#0106119e,transparent 15%,transparent 55%,#010817 76%);z-index:-1}
+.dartLab button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;min-width:36px;color:white;cursor:pointer;background:none;border:0;padding:4px;touch-action:manipulation}
+.dartLab button:active{color:#5ce8ff}
+.dartLab button:disabled{opacity:.55}
+.dtBar{display:flex;align-items:center;gap:3px;padding:7px 3%;background:linear-gradient(#020718ef,#060e1e77);border-bottom:1px solid #ffffff20;z-index:2}
+.dtBrand{font:italic 950 clamp(11px,3.8vw,22px)/1 Arial,sans-serif;letter-spacing:-.04em;margin-right:auto}
+.dtBrand em{color:#43d9ff}
+.dtBar button svg{width:20px}
+.dtBar .dtMode{padding:0 10px;border:1px solid #ffffff40;background:#09172dd9;font-size:13px;border-radius:6px;font-weight:800}
+.dtField{display:grid;place-items:center;container-type:size;min-height:0;min-width:0;overflow:hidden}
+.dtBoard{position:relative;width:min(99cqw,97cqh);aspect-ratio:1;cursor:crosshair;touch-action:none;filter:drop-shadow(0 11px 10px #000b) drop-shadow(0 -3px 6px #9adcff55)}
+.dtBoard>div,.dtBoard canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dtDock{display:grid;grid-template-rows:38% 1fr;width:min(100%,630px);justify-self:center;gap:8px;padding:5px 12px 12px;min-height:0}
+.dtScore{display:flex;align-items:stretch;background:linear-gradient(#10264a,#081329);box-shadow:0 8px 26px #0005;border:1px solid #82bcfa59;border-left:4px solid #39ddff;border-radius:8px;overflow:hidden}
+.dartLab small{font:bold clamp(9px,2.6vw,12px)/1.2 Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#b1c9e6}
+.dtScore>div{display:flex;flex-direction:column;justify-content:center;align-items:center;width:25%;gap:3px}
+.dtScore b{font:900 clamp(24px,4.7dvh,48px)/.95 Arial,sans-serif;letter-spacing:-.05em}
+.dtMain{background:linear-gradient(115deg,#125798,#15335d)}
+.dtScore .dtVisit{width:51%;padding:0 4%;gap:5px}
+.dtVisit>div{display:flex;align-items:center;width:100%;gap:5px;justify-content:space-between}
+.dtVisit strong{font-size:clamp(11px,1.8dvh,17px);color:#6beaff}
+.dtVisit span{background:#010a1b99;border:1px solid #accafa29;border-radius:4px;flex:1;text-align:center;padding:3px 0;color:#a6bad2;font:bold clamp(12px,1.9dvh,18px)/1.25 Arial,sans-serif}
+.dtVisit span.dtFilled{background:#124679;color:white}
+.dtStat{border-left:1px solid #95c3f62e}
+.dtStat b{font-size:clamp(19px,3.2dvh,33px)}
+.dtPad{min-height:0;position:relative}
+.dtFlick,.dtCollect{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px;background:radial-gradient(ellipse at 50% 100%,#09508670,transparent 60%),linear-gradient(125deg,#0d1e37,#07101f);border:1px solid #5379a659;border-radius:10px}
+.dtFlick{touch-action:none;cursor:grab}
+.dtFlick:active{cursor:grabbing;border-color:#45cdff}
+.dtFlick>div{flex:1;text-align:center;display:grid;gap:4px;justify-items:center;pointer-events:none}
+.dtFlick canvas{height:92%;width:auto;max-width:23%;object-fit:contain;filter:drop-shadow(3px 6px 4px #0008);transform-origin:center top;pointer-events:none}
+.dtFlick small{display:flex;align-items:center;gap:4px;color:#5ee1ff}
+.dtFlick b,.dtCollect strong{font-size:clamp(12px,3.55vw,19px)}
+.dtFlick span{font-size:clamp(11px,3vw,15px);color:#afc3db}
+.dtCollect{flex-direction:column;text-align:center}
+.dtCollect button,.dtMenu>div button{font-weight:800;background:#66dfff;color:#031427;padding:8px 22px;border-radius:6px}
+.dtMenu>div button:active,.dtCollect button:active{color:#102f47;background:#fff}
+.dtCurtain{position:absolute;inset:0;background:#010613cf;display:grid;place-items:center;z-index:4;padding:12px}
+.dtMenu{width:min(490px,94vw);max-height:88dvh;overflow:auto;background:linear-gradient(140deg,#172e4b,#060f21);border-radius:16px;border:1px solid #78c1f477;padding:22px}
+.dtMenu>button{float:right}
+.dtMenu h2{font-size:24px;font-weight:900;margin:0 0 15px}
+.dtMenu p{font-size:14px;line-height:1.45;color:#d9eaff;margin-bottom:12px}
+.dtMenu>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(orientation:portrait){.dartLab{background-image:url('./portrait.webp');background-size:100% 74%}.dtField{background:linear-gradient(112deg,#0963c536,transparent 35%)}}
+@media(orientation:landscape) and (min-aspect-ratio:6/5){
+  .dartLab{grid-template-columns:minmax(0,1fr) 34%;grid-template-rows:auto minmax(0,1fr);background-size:cover;background-position:center}
+  .dartLab:before{background:linear-gradient(90deg,transparent 45%,#020918d9)}
+  .dtBar{grid-column:span 2;padding:3px 3%;gap:9px}
+  .dtDock{width:100%;max-width:470px;max-height:560px;align-self:center;height:94%;grid-template-rows:35% 1fr;padding:5px 4% 5px 0;gap:14px}
+  .dtScore .dtVisit{padding:0 2%}
+  .dtFlick{flex-direction:column;gap:2px}
+  .dtFlick canvas{height:42%;max-width:80%}
+  .dtFlick>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .dtFlick b,.dtCollect strong{font-size:clamp(12px,3.8dvh,20px)}
+  .dtFlick span{font-size:clamp(11px,3dvh,15px)}
+  .dartLab small{font-size:clamp(8px,2.35dvh,12px)}
+}
+@media(max-width:355px){.dtBrand em{display:block}.dtBar{padding:3px 5px}.dtDock{padding-inline:6px}}
+.dtField{position:relative}
+.dtHit{position:absolute;bottom:2%;left:3%;padding:5px 12px;color:#fff;font-size:clamp(16px,2.4vw,25px);font-weight:900;background:linear-gradient(110deg,#0b3158,#041528);border-left:3px solid #45e7ff;pointer-events:none;border-radius:4px;box-shadow:0 6px 12px #02051466}
+.dtHit b{color:#5ce8ff;font-size:.8em}
+@media(orientation:landscape) and (max-aspect-ratio:6/5){.dartLab{grid-template-rows:48px minmax(0,1fr) 185px}}
