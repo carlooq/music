@@ -1,16 +1,13 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {ArrowUp,RotateCcw,Volume2,VolumeX,X,HelpCircle,ChevronDown,Target} from 'lucide-react'
 import {collect,record,launch,modes,fresh,turnSum,score,reaction} from './game.js'
-import {stroke,view,measuredStroke,fineAim} from './flight.js'
+import {stroke,view,measuredStroke,fineAim,handOffset,drawLength} from './flight.js'
 import {board} from './board.js'
 import {paintDarts,dart,loupe} from './dart.js'
 import './darts.css'
 
 import {createFeedback} from './feedback.js'
 
-function measured(p,e){
-  return measuredStroke((e.clientX-p.x)*p.scale,(p.y-e.clientY)*p.scale)
-}
 function target(e){
   const r=e.currentTarget.getBoundingClientRect()
   const x=(e.clientX-r.left)*480/r.width-240,y=(e.clientY-r.top)*480/r.height-240
@@ -23,7 +20,8 @@ const center={x:0,y:0}
 export default function Darts({close}){
   const [g,set]=useState(()=>fresh('training'))
   const [aim,place]=useState(center),[busy,lock]=useState(false)
-  const [precise,choose]=useState(false),[preview,predict]=useState(null)
+  const [precise,choose]=useState(false),[drawing,draw]=useState(false)
+  const ring=useRef(),needle=useRef(),swayFrame=useRef()
   const [focus,inspect]=useState(null),lens=useRef()
   const [impact,mark]=useState(false)
   const [menu,show]=useState(false),[mute,silence]=useState(false),[warning,warn]=useState('')
@@ -50,6 +48,7 @@ export default function Darts({close}){
     const key=e=>{if(e.key==='Escape'){e.stopPropagation();stop()}}
     window.addEventListener('keydown',key,true)
     return ()=>{
+      cancelAnimationFrame(swayFrame.current)
       document.body.style.overflow=prev
       cancelAnimationFrame(raf.current)
       window.removeEventListener('keydown',key,true)
@@ -57,9 +56,9 @@ export default function Darts({close}){
     }
   },[])
   useEffect(()=>{
-    if(!busy)paintDarts(overlay.current,g.turn,waiting?null:aim,null,preview)
+    if(!busy)paintDarts(overlay.current,g.turn,waiting?null:aim)
     if(focus)loupe(lens.current,face.current,aim)
-  },[aim,g,busy,focus,preview])
+  },[aim,g,busy,focus])
   useEffect(()=>{
     const c=grip.current?.getContext('2d')
     if(c){
@@ -67,6 +66,17 @@ export default function Darts({close}){
       dart(c,90,8,2.1,Math.PI/2,.99,.6)
     }
   },[waiting])
+  function trackHand(p){
+    function tick(now){
+      if(gesture.current!==p)return
+      // Score the last displayed position, even when a phone drops frames.
+      p.shownMs=Math.max(0,now-p.start)
+      const {x,y}=handOffset(p.shownMs,g.count)
+      ring.current.style.transform='translate(-50%,-50%) translate('+x*5+'%,'+y*5+'%)'
+      swayFrame.current=requestAnimationFrame(tick)
+    }
+    tick(performance.now())
+  }
   function down(e,kind){
     if(busy||waiting||menu||gesture.current||e.button!==0||!e.isPrimary)return
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -78,6 +88,12 @@ export default function Darts({close}){
       gesture.current.anchor=a
       inspect(a.x>0?'left':'right')
       place(fineAim(a,a))
+    }else if(precise){
+      const p=gesture.current
+      p.start=performance.now()
+      needle.current.style.left='0%'
+      draw(true)
+      trackHand(p)
     }
   }
   function move(e){
@@ -86,8 +102,8 @@ export default function Darts({close}){
     if(p.kind==='aim')place(fineAim(p.anchor,target(e)))
     else{
       if(precise){
-        const m=measured(p,e)
-        predict(m?launch(aim,m.pace,m.slope):null)
+        const strength=(p.y-e.clientY)*p.scale/drawLength
+        needle.current.style.left=Math.min(100,Math.max(0,strength*50))+'%'
       }else{
         const updates=e.nativeEvent.getCoalescedEvents?.()
         if(updates?.length)for(const point of updates)sample(p,point)
@@ -98,7 +114,8 @@ export default function Darts({close}){
     }
   }
   function cancel(){
-    gesture.current=null;inspect(null);predict(null)
+    cancelAnimationFrame(swayFrame.current)
+    gesture.current=null;inspect(null);draw(false)
     if(grip.current)grip.current.style.transform=''
   }
   function release(e){
@@ -107,9 +124,12 @@ export default function Darts({close}){
     cancel()
     if(p.kind==='aim'){place(fineAim(p.anchor,target(e)));return}
     sample(p,e)
-    const flick=precise?measured(p,e):stroke(p.samples)
+    const flick=precise
+      ?measuredStroke((e.clientX-p.x)*p.scale,(p.y-e.clientY)*p.scale,p.shownMs,g.count)
+      :stroke(p.samples)
     if(!flick){if(!precise)warn('Szybszy ruch w górę ↑');return}
-    const shot=launch(aim,flick.pace,flick.slope)
+    const axis=precise?{x:aim.x+flick.offset.x,y:aim.y+flick.offset.y}:aim
+    const shot=launch(axis,flick.pace,flick.slope)
     const next=record(g,shot)
     lock(true)
     audio.current?.launch(shot.speed)
@@ -151,7 +171,11 @@ export default function Darts({close}){
     <div className="dtField">
       <div className="dtBoard" {...controls('aim')}>
         <div ref={camera}><canvas ref={face} width="1440" height="1440"/></div><canvas ref={overlay} width="1200" height="1200"/>
+        <i ref={ring} hidden={!drawing} className="dtHand" style={{left:(240+aim.x)/4.8+'%',top:(240+aim.y)/4.8+'%'}}/>
         {focus&&<canvas ref={lens} className={'dtLens '+focus} width="260" height="260"/>}
+      </div>
+      <div className={'dtPower'+(aim.y>0?' dtAbove':'')} hidden={!drawing}>
+        <small>Siła</small><div><i ref={needle}/></div>
       </div>
       {last&&impact&&<div className="dtHit" data-kind={impact} key={g.count}>{g.bust?'Spalona seria':impact==='maximum'?'180!':impact==='checkout'?'Koniec · '+last.hit.label:last.hit.label}{!g.bust&&impact!=='maximum'&&last.hit.points>0&&<b> +{last.hit.points} pkt</b>}</div>}
     </div>
@@ -176,7 +200,7 @@ export default function Darts({close}){
           <div className="dtFlick" {...controls('throw')}>
           <div><small><Target size={15}/> Cel · {goal.label}</small><b>{focus?'Dostosuj cel':'Dotknij tarczy'}</b><span>{x01&&finish?'Zakończ na '+finish:'Przytrzymaj dla lupy'}</span></div>
           <canvas ref={grip} width="180" height="360"/>
-          <div><small><ArrowUp size={16}/> Rzut</small><b>{warning||(preview?'Lot · '+preview.hit.label:'Przesuń w górę')}</b><span>{precise?(preview?'Puść, by rzucić':'Ustaw złoty punkt'):last?(Math.abs(last.errorX)>Math.max(9,Math.abs(last.errorY))?'Rzuć prościej':last.errorY>10?'Rzuć szybciej':last.errorY< -10?'Rzuć wolniej':'Utrzymaj tempo'):'Zacznij tutaj'}</span></div>
+          <div><small><ArrowUp size={16}/> Rzut</small><b>{warning||(drawing?'Zgraj okręgi':'Przesuń w górę')}</b><span>{precise?(drawing?'Siła na środku':'Zgraj okręgi i puść'):last?(Math.abs(last.errorX)>Math.max(9,Math.abs(last.errorY))?'Rzuć prościej':last.errorY>10?'Rzuć szybciej':last.errorY< -10?'Rzuć wolniej':'Utrzymaj tempo'):'Zacznij tutaj'}</span></div>
         </div></>}
       </div>
     </div>
@@ -185,7 +209,7 @@ export default function Darts({close}){
       <small>Hitsteriada Darts</small><h2>Nowa rozgrywka</h2>
       <p>Dotknij tarczy i przesuń palec, żeby wycelować z lupą. Rzut zacznij na panelu z lotką.</p>
       <p><b>Gest</b> - przesuń palec w górę i puść w ruchu. Szybszy gest podnosi tor lotu. Celownik odpowiada prędkości 9,4 m/s.</p>
-      <p><b>Precyzja</b> - przeciągnij lotkę w górę. Możesz się zatrzymać i skorygować kierunek. Złoty punkt pokazuje miejsce trafienia. Puść palec, żeby rzucić, lub wróć do początku gestu, żeby anulować.</p>
+      <p><b>Precyzja</b> - przeciągnij prosto w górę, aż wskaźnik siły znajdzie się na środku paska. Puść, gdy złoty okrąg pokryje się z błękitnym. Ruch na bok zmienia kierunek rzutu. Po chwili ręka zaczyna drżeć mocniej. Wróć do początku gestu, żeby anulować.</p>
       <p>W 301 i 501 zejdź dokładnie do zera, kończąc na podwójnym polu lub czerwonym środku. Przekroczenie zera, pozostawienie 1 lub złe zakończenie anuluje całą serię.</p>
       <p>W trybie 15 lotek zdobądź jak najwięcej punktów. Trening trwa bez limitu.</p>
       <div>{['training','high','301','501'].map(id=><button key={id} onClick={()=>reset(id)}>{modes[id]}</button>)}</div>

@@ -109,7 +109,7 @@ test('Camera follows live tip, holds at scored location and resets without chang
 })
 
 import {reaction} from './game.js'
-import {fineAim,measuredStroke} from './flight.js'
+import {fineAim,measuredStroke,handOffset} from './flight.js'
 
 test('Fine aim keeps the first tap, scales corrections and respects the board limit',()=>{
   const a={x:0,y:-103}
@@ -118,15 +118,33 @@ test('Fine aim keeps the first tap, scales corrections and respects the board li
   const p=fineAim(a,{x:1000,y:-900})
   assert.ok(Math.hypot(p.x,p.y)<=198.00001)
 })
-test('Measured throw ignores timing, cancels near origin and preserves direction',()=>{
-  for(const up of [-100,0,31])assert.equal(measuredStroke(40,up),null)
+test('Precision cancels near origin and keeps directional and power control',()=>{
+  for(const up of [-100,0,31])assert.equal(measuredStroke(40,up,500,0),null)
   const shot=(dx,up)=>{
-    const m=measuredStroke(dx,up)
+    const m=measuredStroke(dx,up,500,0)
     return launch({x:0,y:-103},m.pace,m.slope)
   }
   assert.equal(shot(0,105).hit.label,'T20')
   assert.ok(shot(-20,105).x<0&&shot(20,105).x>0)
   assert.ok(shot(0,70).y>-103&&shot(0,140).y< -103)
+})
+test('Gold ring is repeatable and offers a playable release window on each dart',()=>{
+  let hits=0,attempts=0
+  for(let n=0;n<60;n++){
+    let streak=0,longest=0
+    for(let ms=400;ms<1600;ms+=10){
+      const {pace,slope,offset}=measuredStroke(0,105,ms,n)
+      assert.deepEqual(offset,handOffset(ms,n))
+      const d=launch({x:offset.x,y:offset.y-103},pace,slope)
+      attempts++
+      if(d.hit.label==='T20'){streak+=10;hits++}
+      else streak=0
+      longest=Math.max(longest,streak)
+    }
+    assert.ok(longest>=80)
+  }
+  assert.ok(hits/attempts>.12&&hits/attempts<.35)
+  assert.notDeepEqual(handOffset(500,1),handOffset(500,2))
 })
 test('Small pace deviations stay within a treble, larger errors still miss',()=>{
   for(const ratio of [.9,1.1]){

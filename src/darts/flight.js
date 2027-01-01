@@ -96,10 +96,23 @@ export function view(shot,elapsed,reduce=false){
   return {reduce,f,age,zoom,panX,panY,tip,pose,done:age>=(reduce?110:600)}
 }
 
-// Same launch model, but map travel instead of velocity so the player can pause.
-export function measuredStroke(dx,up){
+// Precision uses draw length for power. A visible, continuous sway shifts
+// the launch axis. It depends only on elapsed time and the visit's dart count.
+export const drawLength=105
+export function handOffset(ms,count){
+  const t=Math.max(0,ms)/1000
+  const phase=t*4.85+1.23+count*2.4
+  const amplitude=1+.64*(1-smooth(t/.48))+.85*smooth((t-1.6)/1.8)
+  const breath=Math.sin(phase)
+  return {
+    x:amplitude*(10*breath+2.6*Math.sin(2.13*phase)),
+    y:amplitude*(12*breath+2.8*Math.sin(phase*1.83+.4))
+  }
+}
+export function measuredStroke(dx,up,ms,count){
   if(up<32)return null
-  return {pace:.96*up/105,slope:dx/up}
+  const offset=handOffset(ms,count)
+  return {pace:.96*(up/drawLength)**1.85,slope:1.55*dx/up,offset}
 }
 export function fineAim(anchor,point){
   const x=anchor.x+.38*(point.x-anchor.x),y=anchor.y+.38*(point.y-anchor.y)

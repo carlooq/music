@@ -77,3 +77,8 @@
 @keyframes dtPop{from{transform:translateY(7px) scale(.9);opacity:.2}35%{transform:scale(1.09);opacity:1}to{transform:none}}
 @media(prefers-reduced-motion:reduce){.dtHit{animation:none}}
 @media(max-height:700px){.dtFlick span{font-size:10px}.dtFlick>div{gap:1px}}
+.dtHand{position:absolute;width:4.166667%;aspect-ratio:1;border:2px solid #ffdc76;border-radius:50%;box-shadow:0 0 0 1px #492301,0 0 7px #ffcf52aa,inset 0 0 0 1px #492301;pointer-events:none;will-change:transform}
+.dtPower{position:absolute;pointer-events:none;bottom:2%;left:50%;transform:translateX(-50%);width:min(58%,260px);background:#05132df5;padding:6px 16px 10px;text-align:center;border-radius:12px;border:1px solid #5685af}
+.dtPower.dtAbove{bottom:auto;top:2%}
+.dtPower>div{position:relative;height:7px;border-radius:8px;margin-top:6px;background:linear-gradient(90deg,#284570,#608ab2 45%,#52e7ff 45% 55%,#608ab2 55%,#da7658)}
+.dtPower i{position:absolute;top:-4px;transform:translateX(-50%);width:4px;height:15px;border-radius:3px;background:#ffe182;box-shadow:0 0 0 1px #563800,0 0 6px #ffb620}

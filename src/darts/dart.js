@@ -40,7 +40,7 @@ export function dart(c,x,y,scale,angle,depth,spin,shade=false){
   c.restore()
 }
 
-export function paintDarts(canvas,turn,aim,view,preview){
+export function paintDarts(canvas,turn,aim,view){
   const c=canvas.getContext('2d')
   // Render in screen space so the flights can cross the edge of the
   // magnified board and remain sharp while the camera moves.
@@ -97,14 +97,6 @@ export function paintDarts(canvas,turn,aim,view,preview){
     c.restore()
   }
   c.restore()
-  if(preview){
-    c.save()
-    c.strokeStyle='#ffdc76';c.lineWidth=1.5;c.setLineDash([3,3])
-    c.beginPath();c.moveTo(aim.x,aim.y);c.lineTo(preview.x,preview.y);c.stroke()
-    c.setLineDash([]);c.lineWidth=2;c.strokeStyle='#302009';c.fillStyle='#ffdc76'
-    c.beginPath();c.arc(preview.x,preview.y,4,0,2*Math.PI);c.stroke();c.fill()
-    c.restore()
-  }
 }
 
 function illuminate(c,d,age,kind){
