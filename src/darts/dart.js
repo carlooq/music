@@ -39,23 +39,39 @@ export function dart(c,x,y,scale,angle,depth,spin,shade=false){
   c.restore()
 }
 
-export function paintDarts(canvas,turn,aim,flight,f,age){
+export function paintDarts(canvas,turn,aim,view){
   const c=canvas.getContext('2d')
+  // Render in screen space so the flights can cross the edge of the
+  // magnified board and remain sharp while the camera moves.
   const s=canvas.width/480
   c.setTransform(s,0,0,s,240*s,240*s)
   c.clearRect(-240,-240,480,480)
+  c.save()
+  const {zoom=1,panX=0,panY=0}=view||{}
+  c.translate(panX,panY);c.scale(zoom,zoom)
+  const flying=view&&view.f<1
   turn.forEach((d,i)=>{
-    const swing=i===turn.length-1 ? .17*Math.exp(-age/80)*Math.sin(age/17):0
-    const theta=-.65+d.y*.001+swing
-    const spin=i*1.3+d.speed
-    c.save();c.globalAlpha=.38
-    dart(c,d.x,d.y+1,1,theta+.78,.42,spin,true)
+    const age=view&&!flying&&i===turn.length-1?view.age:1000
+    const {angle,depth,spin}=d.pose(1)
+    const swing=.13*Math.exp(-age/86)*Math.sin(age/16)
+    c.save();c.globalAlpha=.28
+    dart(c,d.x,d.y+1,1,angle+.78,.42,spin,true)
     c.restore()
-    dart(c,d.x,d.y,1,theta,.34+d.x*.00054,spin)
+    dart(c,d.x,d.y,1,angle+swing,depth,spin)
+    if(age<320){
+      c.strokeStyle='rgba(180,240,255,'+.8*(1-age/320)+')'
+      c.lineWidth=.85
+      c.beginPath();c.arc(d.x,d.y,3+age*.042,0,2*Math.PI);c.stroke()
+    }
   })
-  if(flight){
-    const {x,y,scale}=flight.position(f)
-    dart(c,x,y,scale,-.65+flight.y*.001+(1-f)*1.45,.34+flight.x*.00054+.34*(1-f),flight.speed+turn.length*1.3+(1-f)*2)
+  if(flying){
+    const {tip:{x,y,scale},pose:{angle,depth,spin},f}=view
+    if(f>.8){
+      c.save();c.globalAlpha=.28*((f-.8)*5)**2
+      dart(c,x,y+1+135*(1-f),1,angle+.78,.42,spin,true)
+      c.restore()
+    }
+    dart(c,x,y,scale,angle,depth,spin)
   }else if(aim){
     c.save();c.translate(aim.x,aim.y)
     for(const [w,color] of [[3.5,'#021126'],[1.65,'#5cf5ff']]){
@@ -69,4 +85,5 @@ export function paintDarts(canvas,turn,aim,flight,f,age){
     c.fillStyle='white';c.beginPath();c.arc(0,0,1.9,0,Math.PI*2);c.fill()
     c.restore()
   }
+  c.restore()
 }

@@ -1,3 +1,4 @@
+import {trajectory} from './flight.js'
 // Millimetres on the board, positive Y down. Shared by artwork and scoring.
 export const sectors=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5]
 export const rings=[6.35,15.9,99,107,162,170]
@@ -12,23 +13,9 @@ export function score(x,y){
   return {label:['','','D','T'][factor]+n,points:n*factor,double:factor===2}
 }
 
-// A straight stroke spanning 32% of the board diameter in 160 ms
-// corresponds to the sight's calibration. No RNG or snapping to a ring.
-export function launch(aim,dx,up,ms){
-  const pace=up/Math.max(45,ms)
-  const speed=9.4+3.1*Math.tanh((pace-.96)*.72)
-  const distance=2.37-.5 // release ahead of the throw line
-  const time=distance/speed, reference=distance/9.4
-  const gravity=9810
-  const x=aim.x+Math.max(-160,Math.min(160,dx/up*115))
-  const y=aim.y+gravity*(time*time-reference*reference)/2
-  // Project from behind the throwing hand. The tip follows a parabola.
-  function position(f){
-    const scale=2.37/(.5+distance*f)
-    const drop=gravity*time*time/2
-    return {x:(52*(1-f)+x*f)*scale,y:(86*(1-f)+y*f-drop*f*(1-f))*scale,scale}
-  }
-  return {x,y,errorY:y-aim.y,time,speed,position,hit:score(x,y)}
+export function launch(aim,pace,slope){
+  const shot=trajectory(aim,pace,slope)
+  return {...shot,hit:score(shot.x,shot.y)}
 }
 export const modes={training:'Trening',high:'15 lotek',301:'301',501:'501'}
 export function fresh(mode){

@@ -18,15 +18,15 @@ test('All 20 wedges and both narrow rings agree with their radii',()=>{
 })
 test('Same throw repeats and hits the sight at reference speed. Stronger throws land higher',()=>{
   const aim={x:-40,y:20}
-  const shot=launch(aim,0,144,150)
+  const shot=launch(aim,.96,0)
   assert.equal(shot.y,20)
   assert.deepEqual(shot.position(1),{...aim,scale:1})
   assert.equal(shot.hit.points,score(aim.x,aim.y).points)
-  assert.ok(launch(aim,10,144,100).x>shot.x)
-  assert.ok(launch(aim,-10,144,100).x<shot.x)
-  assert.ok(launch(aim,0,144,100).y<shot.y)
-  assert.ok(launch(aim,0,144,200).y>shot.y)
-  assert.deepEqual(launch(aim,0,144,150).position(.65),shot.position(.65))
+  assert.ok(launch(aim,1.44,.07).x>shot.x)
+  assert.ok(launch(aim,1.44,-.07).x<shot.x)
+  assert.ok(launch(aim,1.44,0).y<shot.y)
+  assert.ok(launch(aim,.72,0).y>shot.y)
+  assert.deepEqual(launch(aim,.96,0).position(.65),shot.position(.65))
 })
 const dart=points=>({hit:{points}})
 const t20={hit:score(0,-103)}
@@ -63,4 +63,47 @@ test('501 in nine darts, D12 checkout, and bull checkout',()=>{
   assert.ok(g.over)
   const bull=record({...fresh('301'),total:251,remaining:50},{hit:score(0,0)})
   assert.ok(bull.over)
+})
+
+import {stroke,view} from './flight.js'
+function swipe(n,path){
+  return Array.from({length:n+1},(_,i)=>({t:160*i/n,...path(i/n)}))
+}
+test('Steady gesture is independent of sample rate, time held before motion and duplicate events',()=>{
+  for(const n of [4,10,20,40]){
+    const a=swipe(n,t=>({x:t*5,y:-153.6*t}))
+    const v=stroke([{x:0,y:0,t:-700},...a,...a.slice(-1)])
+    assert.ok(Math.abs(v.pace-.96)<1e-8)
+    assert.ok(Math.abs(v.slope-5/153.6)<1e-8)
+  }
+})
+test('Velocity and direction of release matter even with identical endpoints',()=>{
+  const fast=stroke(swipe(16,t=>({x:40*t*(t-1),y:-154*t*t})))
+  const slow=stroke(swipe(16,t=>({x:40*t*(1-t),y:-154*t*(2-t)})))
+  assert.ok(fast.pace>slow.pace)
+  assert.ok(fast.slope>0&&slow.slope<0)
+  const aim={x:0,y:0}
+  assert.ok(launch(aim,fast.pace,fast.slope).y<launch(aim,slow.pace,slow.slope).y)
+})
+test('Taps, reverse motion, stalled strokes and too short flicks do not spend a dart',()=>{
+  const start={x:0,y:0,t:0}
+  for(const y of [0,80,-25])assert.equal(stroke([start,{x:10,y,t:60}]),null)
+  assert.equal(stroke([start,{x:0,y:-140,t:130},{x:0,y:-140,t:300}]),null)
+})
+test('Camera follows live tip, holds at scored location and resets without changing impact',()=>{
+  for(const n of sectors.keys())for(const pace of [.3,.96,2]){
+    const a=n*Math.PI/10
+    const s=launch({x:166*Math.sin(a),y:-166*Math.cos(a)},pace,0)
+    const duration=s.time*3300
+    const mid=view(s,duration*.5)
+    assert.ok(mid.zoom>2)
+    const tail=mid.tip.x*mid.zoom+mid.panX+mid.pose.depth*157*mid.tip.scale*mid.zoom*Math.cos(mid.pose.angle)
+    assert.ok(Math.abs(tail)<235)
+    const v=view(s,duration+100)
+    assert.deepEqual(v.tip,{x:s.x,y:s.y,scale:1})
+    assert.ok(Math.abs(v.tip.x*v.zoom+v.panX)<.01&&Math.abs(v.tip.y*v.zoom+v.panY)<.01)
+    assert.equal(view(s,duration+601).zoom,1)
+    assert.equal(view(s,duration+601).done,true)
+    assert.equal(view(s,s.time*500,true).zoom,1)
+  }
 })
