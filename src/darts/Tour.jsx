@@ -1,3 +1,4 @@
+import {preview} from './preview.js'
 import {Reports,Stats} from './Stats.jsx'
 import React,{useEffect,useState} from 'react'
 import {X,Trophy,ChevronRight} from 'lucide-react'
@@ -71,10 +72,9 @@ function Calendar({s,home,advance}){
 }
 function game(s){
   const r=s.run,e=schedule[s.index]
-  const ranks=standings(s)
   const decider=r.score.map((n,i)=>n===r.target-1&&(!r.set||r.legs[i]===r.set-1))
-  return {round:r.title,opener:!r.legCount&&!r.match.human.count,
-    ranks:[0,r.opponent].map(id=>ranks.find(p=>p.id===id)?.rank),
+  const opener=!r.legCount&&!r.match.human.count
+  return {opener,preview:opener?preview(s):null,
     tension:decider.every(Boolean)?'Decydujący leg':decider[0]?'Grasz o mecz':decider[1]?'Rywal gra o mecz':'',
     games:r.reports?.length||0,key:[s.year,s.index,r.rounds.length,r.opponent,r.legCount].join('-'),match:r.match,playerIndex:r.opponent,player:players[r.opponent],
     event:e.art,name:e.name,stage:score(r),index:s.index,leg:r.legCount}
@@ -169,7 +169,7 @@ export default function Tour({back,renderMatch,enterArena,initialTab='tour'}){
               <p>501 · {run.set?'Do '+run.target+' setów, set do '+run.set+' wygranych legów':'Do '+run.target+' wygranych legów'}{e.type==='gp'?' · Zacznij i zakończ dublem':''}</p>
             </>:<><h2>{access}</h2><p>{e.rule}</p></>}
             {!confirm?<><button className="dtEnter" onClick={()=>{if(!run)return send(absent?'skip':'start');const session=game(s);if(session.opener)enterArena?.();play(session)}}>
-              {run?run.match.human.count?'Wznów leg':'Graj teraz':absent?'Symuluj turniej':'Losuj rywala'} <ChevronRight/></button>
+              {run?run.match.human.count?'Wznów leg':run.legCount?'Graj teraz':'Przed meczem':absent?'Symuluj turniej':'Losuj rywala'} <ChevronRight/></button>
               {!absent&&<button className="dtPass" onClick={()=>ask(true)}>{run?'Poddaj turniej':'Pomiń turniej'}</button>}</>:
               <><p>Rywalizacja potoczy się bez Ciebie. Nie można wrócić do tego turnieju.</p>
               <button onClick={()=>send(run?'concede':'skip')}>Potwierdź</button> <button onClick={()=>ask(false)}>Anuluj</button></>}

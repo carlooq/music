@@ -1,3 +1,4 @@
+import MatchIntro from './MatchIntro.jsx'
 import Profiles from './Profiles.jsx'
 import {MyCountry} from './MyCountry.jsx'
 import {named,flag} from './countries.js'
@@ -60,11 +61,6 @@ export function GuestDarts({close}){
 export default function Darts({close,competition=null}){
   const inputs=useRef([]),rolls=useRef([])
   const [intro,present]=useState(!!competition?.opener)
-  useEffect(()=>{
-    if(!intro)return
-    const id=setTimeout(()=>present(false),2600)
-    return ()=>clearTimeout(id)
-  },[intro])
   const [sync,status]=useState('')
   const [home,setHome]=useState(!competition)
   const [kit,setKit]=useKit(competition?.kit)
@@ -307,13 +303,7 @@ export default function Darts({close,competition=null}){
       </div>
     </div>
     </div>
-    {intro&&<button className="dpIntro" onClick={()=>present(false)} aria-label="Pomiń prezentację">
-      <small>{competition.name} · {competition.round}</small>
-      <div className="dpVersus">{[country,competition.player.country].map((c,i)=><div key={i}>
-        <strong>{flag(c)}</strong><b>{i?competition.player.name:'Ty'}</b><span>{competition.ranks[i]?'#'+competition.ranks[i]+' na świecie':'Kwalifikant'}</span>
-      </div>)}<em>VS</em></div>
-      <span>Dotknij, aby pominąć</span>
-    </button>}
+    {intro&&<MatchIntro match={competition} country={country} start={()=>{audio.current?.enable();present(false)}}/>}
     {champion&&<div className="dtCeremony" role="dialog" aria-modal="true" aria-label="Wygrana">
       <div className="dtConfetti" aria-hidden="true">{Array.from({length:44},(_,i)=><i key={i} style={{left:(i*37%100)+'%',animationDelay:-(i%13)*.25+'s',animationDuration:2+i%5*.42+'s'}}/>)}</div>
       <div className="dtMedal"/>

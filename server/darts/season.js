@@ -29,6 +29,40 @@ function simulate(a,b,target,set,rng){
  return score
 }
 
+// In a live bracket every leg used for the preview is scored dart by dart.
+// Keep just the totals while the event is active. Skipped tournaments stay fast.
+function playBots(run,a,b,rng){
+ const bots=[a,b].map(id=>({...profile(players[id]),active:true,form:Math.floor(rng()*5)-2}))
+ const score=[0,0],legs=[0,0],totals=[combine(),combine()]
+ let starter=rng()<.5?0:1
+ while(Math.max(...score)<run.target){
+   for(const bot of bots)bot.game={...fresh('501'),doubleIn:run.type==='gp'}
+   let winner=-1
+   for(let visit=0;visit<200&&winner<0;visit++){
+     const side=(starter+visit)%2,bot=bots[side]
+     for(let i=0;i<3;i++){
+       bot.game=record(bot.game,computerShot(bot,bots[1-side].game.remaining,rng))
+       if(bot.game.over){winner=side;break}
+       if(bot.game.bust)break
+     }
+     bot.game=collect(bot.game)
+   }
+   if(winner<0)return simulate(a,b,run.target,run.set,rng)
+   for(let i=0;i<2;i++)totals[i]=combine(totals[i],line(bots[i].game))
+   starter=1-starter
+   if(++legs[winner]===(run.set||1)){
+     score[winner]++
+     legs.fill(0)
+   }
+ }
+ run.formBook??={}
+ for(const [i,id] of [a,b].entries()){
+   const prev=run.formBook[id]
+   run.formBook[id]={...combine(prev,totals[i]),matches:(prev?.matches||0)+1}
+ }
+ return score
+}
+
 function pay(run,id,n){
  if(n)run.pay.push(id,n)
  if(id===0)run.prize=n
@@ -141,7 +175,7 @@ function progress(s,rng){
        begin(r,a||b,rng)
        return
      }
-     result(r,a,b,simulate(a,b,r.target,r.set,rng))
+     result(r,a,b,r.quick?simulate(a,b,r.target,r.set,rng):playBots(r,a,b,rng))
    }
    if(r.phase==='groups'){groups(r,rng);continue}
    const won=[],lost=[]
@@ -169,7 +203,7 @@ export function start(s,skip,rng=Math.random){
  const e=schedule[s.index],direct=entrants(s)
  const pool=shuffle(ids.filter(i=>i&&!direct.includes(i)),rng)
  if(skip&&direct.includes(0))direct[direct.indexOf(0)]=pool.pop()
- const r=s.run={type:e.type,pay:[],rounds:[],direct,place:skip?'Pominięto':'Poza stawką'}
+ const r=s.run={quick:skip,type:e.type,pay:[],rounds:[],direct,place:skip?'Pominięto':'Poza stawką'}
  if(e.type==='wc'){
    const guests=pool.filter(i=>i>=128)
    direct.push(...[...guests,...pool.filter(i=>i<128)].slice(0,48))
@@ -195,10 +229,12 @@ export function finishLeg(s,won,rng){
    r.reports??=[]
    r.reports.push({id:r.opponent,title:r.title,score:r.score,pair:r.acc,nines:r.nines||0})
  }
+ if(!won&&r.phase!=='groups')r.quick=true
  result(r,0,r.opponent,r.score)
  progress(s,rng)
 }
 export function concede(s,rng){
+ s.run.quick=true
  const r=s.run
  do{
    result(r,0,r.opponent,[r.score[0],r.target])

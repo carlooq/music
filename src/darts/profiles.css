@@ -51,3 +51,34 @@
 .dpTension{left:50%;transform:translateX(-50%);white-space:nowrap}
 @keyframes dpPulse{from{opacity:.13}to{opacity:.34}}
 @media(prefers-reduced-motion:reduce){.dartLab[data-event] .dtField:before{animation:none}}
+.dartLab section.dpIntro{display:flex;align-items:center;justify-content:flex-start;overflow:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+section.dpIntro:before{inset:0;pointer-events:none}
+.diBody{width:min(100%,560px);margin:auto;display:grid;grid-template-columns:100%;gap:clamp(7px,1.8dvh,16px)}
+.diBody h2{color:#fff;font:italic 1000 clamp(22px,4dvh,36px)/1 Arial;letter-spacing:-.03em;text-transform:uppercase;margin:4px 0}
+.diBody .dpVersus>div{padding:10px 12px;gap:2px;box-shadow:inset 0 1px 3px #ffffff38,0 6px 20px #0005}
+.diBody .dpVersus strong{font-size:clamp(23px,5dvh,39px);line-height:1}
+.diBody .dpVersus b{font-size:clamp(17px,4.7vw,23px)}
+.diBody .dpVersus span{font-size:11px;color:#cddcff}
+.diStats{border-radius:16px;background:linear-gradient(100deg,#0d234cf5,#080a22f7 45%,#270e30f5);border:1px solid #e6deff42;padding:10px 12px;box-shadow:0 12px 38px #0007}
+.diStats h3{margin:0 0 6px;font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:#fff4d8}
+.diLine{display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;border-top:1px solid #ffffff19;min-height:clamp(28px,4.4dvh,40px);animation:diShow .45s both}
+.diLine:nth-child(3){animation-delay:.08s}
+.diLine:nth-child(n+4){animation-delay:.16s}
+.diLine b{font-size:clamp(14px,2.4dvh,19px);color:#89efff;font-weight:950}
+.diLine b:last-child{color:#ffa3dc}
+.diLine span,.diLast span{font-size:12px;color:#caccdf}
+.diLast{border-top:1px solid #ffffff29;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:7px}
+.diStats p{font-size:10px;color:#b9b8cb;margin:2px 0}
+.diBody footer{display:grid;gap:4px;background:#060822dc;border-radius:16px;padding:10px}
+.diBody footer b{color:#ffdc7f;font-size:14px}
+.diBody footer button{font-size:17px;font-weight:950;color:#0e0a21;min-height:46px;border-radius:11px;background:linear-gradient(105deg,#fff,var(--tour));margin-top:5px}
+@keyframes diShow{from{opacity:0;transform:translateY(7px)}}
+@media(min-aspect-ratio:6/5) and (min-width:610px){
+.diBody{width:min(100%,940px);grid-template-columns:1fr 1fr;align-items:center;gap:9px 16px}
+.diStats{grid-column:2;grid-row:1/4;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.diLine{flex:1;max-height:46px}
+.diBody .dpVersus b{font-size:18px}
+.diBody .dpVersus>div{padding:7px}
+.diBody footer{padding:6px;gap:0}
+}
+@media(prefers-reduced-motion:reduce){.diLine{animation:none}}
