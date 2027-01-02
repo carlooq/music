@@ -12,6 +12,7 @@ import Roster from './Roster.jsx'
 import Workshop from './Workshop.jsx'
 import {colors,restoreStyle,saveStyle} from './style.js'
 import './darts.css'
+import './career.css'
 
 import {createFeedback} from './feedback.js'
 
@@ -211,11 +212,11 @@ export default function Darts({close,competition=null}){
   const goal=score(aim.x,aim.y)
   const finish=g.remaining===50?'BULL':g.remaining<=40&&g.remaining%2===0?'D'+g.remaining/2:null
   const soundButton=<button aria-label={mute?'Włącz dźwięk':'Wycisz'} onClick={()=>{audio.current?.mute(!mute);silence(!mute)}}>{mute?<VolumeX/>:<Volume2/>}</button>
-  return <div className="dartLab" style={{'--glow':colors[look.color][2]+'55','--ink':colors[look.color][1]}} role="dialog" aria-modal="true" aria-label="Hitsteriada Darts" onContextMenu={e=>e.preventDefault()}>
+  return <div className="dartLab" data-event={competition?.event} style={{'--glow':colors[look.color][2]+'55','--ink':colors[look.color][1]}} role="dialog" aria-modal="true" aria-label="Hitsteriada Darts" onContextMenu={e=>e.preventDefault()}>
     <div className="dtPlayArea" hidden={home} inert={menu?'':undefined}>
     <div className="dtBar">
-      <div className="dtBrand">HITSTERIADA <em>DARTS</em></div>
-      {competition?<small>{g.mode} · Puchar</small>:<button className="dtMode" aria-label="Zasady i tryby gry" disabled={busy} onClick={()=>{cancel();show(true)}}>{modes[g.mode]} <ChevronDown size={16}/></button>}
+      <div className="dtBrand">{competition?<em>{competition.name}</em>:<>HITSTERIADA <em>DARTS</em></>}</div>
+      {competition?<small>{competition.stage}</small>:<button className="dtMode" aria-label="Zasady i tryby gry" disabled={busy} onClick={()=>{cancel();show(true)}}>{modes[g.mode]} <ChevronDown size={16}/></button>}
       {!competition&&<button className="dtLooks" disabled={busy} onClick={()=>{cancel();show('looks')}}><Palette/>Lotki</button>}
       {soundButton}
       <button aria-label="Menu główne" disabled={busy||sync==='saving'} onClick={returnHome}><Home/></button>
@@ -267,6 +268,15 @@ export default function Darts({close,competition=null}){
       </div>
     </div>
     </div>
+    {competition?.champion&&sync==='saved'&&!busy&&<div className="dtCeremony" role="dialog" aria-modal="true" aria-label="Wygrana">
+      <div className="dtConfetti" aria-hidden="true">{Array.from({length:44},(_,i)=><i key={i} style={{left:(i*37%100)+'%',animationDelay:-(i%13)*.25+'s',animationDuration:2+i%5*.42+'s'}}/>)}</div>
+      <div className="dtMedal"/>
+      <div><small>{competition.name} · 5 zwycięstw</small>
+        <h1>Wygrywasz<br/>turniej!</h1>
+        <b>+{competition.prize.toLocaleString('pl-PL')} H£</b>
+        <button autoFocus onClick={close}>Wróć do kariery</button>
+      </div>
+    </div>}
     {home&&<Lobby covered={!!menu} face={face} look={look} close={stop} audio={soundButton}
       resume={(g.count||g.mode!=='training')&&!g.over?g.mode:null}
       play={()=>{if(g.over)reset('training');else setHome(false)}}

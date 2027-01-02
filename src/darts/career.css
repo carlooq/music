@@ -1,0 +1,45 @@
+.dtExtra{display:flex;align-items:center;justify-content:space-around;font-size:13px;color:#b8aed5}
+.dtCircuit{background:radial-gradient(at 20% 5%,#302062,#090821 56%,#120c26)}
+.dtCircuit .dtTour{width:min(100%,900px);height:100%;padding:0;border:0;background:none;gap:6px}
+.dtTour header strong{margin-right:auto;text-transform:uppercase;font:italic 950 clamp(16px,5vw,25px)/1 Arial}
+.dtTour header em{color:#65eeff}
+.dtCircuit header b{margin:0;font-size:16px}
+.dtCircuit article{scrollbar-width:thin;padding-bottom:24px}
+.dtRecord,.dtSteps{display:flex;justify-content:space-between;text-align:center;padding:12px 0}
+.dtRecord span{font-size:11px;color:#b3b0d7;flex:auto;border-right:1px solid #ffffff25}
+.dtRecord span:last-child{border:0}
+.dtRecord b{display:block;color:white;font-size:clamp(15px,4.2vw,21px)}
+.dtRecord span:nth-child(2) b{color:#ffda75}
+.dtSteps span{width:19%;font-size:12px;border-top:4px solid #ffffff32;padding-top:5px}
+.dtSteps .cleared{border-color:#62ffd5;color:#62ffd5}
+.dtSteps .current{border-color:var(--tour);font-weight:900;color:var(--tour)}
+.dtGuide{font-size:14px;color:#c9c6ed;margin-bottom:6px}
+.dtEvents{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;align-items:start}
+.dartLab[data-event=local],.dtTour [data-event=local]{--tour:#77ffd1;--venue:url('./local.webp')}
+.dartLab[data-event=open],.dtTour [data-event=open]{--tour:#ff919c;--venue:url('./open.webp')}
+.dartLab[data-event=masters],.dtTour [data-event=masters]{--tour:#f794ff;--venue:url('./masters.webp')}
+.dartLab[data-event=world],.dtTour [data-event=world]{--tour:#ffda75;--venue:url('./world.webp')}
+.dartLab[data-event] .dtBrand em{color:var(--tour);text-transform:uppercase}
+.dartLab[data-event] .dtBar{border-color:var(--tour);box-shadow:0 -9px 22px var(--tour)}
+.dartLab[data-event]:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 12vw var(--tour);opacity:.2}
+.dtCircuit section[data-event]{margin:0;overflow:hidden;padding:0 12px 10px;border-color:color-mix(in srgb,var(--tour) 50%,transparent);background:linear-gradient(130deg,#17152f,#0e0e26)}
+.dtVenue{background:linear-gradient(90deg,#05061aef,#07071e99 45%,transparent 80%),linear-gradient(transparent 65%,#13112b),var(--venue) right center/cover;margin:0 -12px;padding:12px 15px;display:flex;flex-direction:column;justify-content:center;aspect-ratio:2.08;max-height:210px;width:calc(100% + 24px);text-shadow:0 2px 6px #030211}
+.dtVenue small,.dtCeremony small{color:var(--tour);font-weight:900;font-size:11px;letter-spacing:1.6px;text-transform:uppercase}
+.dtVenue h2,.dtCeremony h1{font:italic 1000 clamp(23px,7vw,34px)/.98 Arial;letter-spacing:-.05em;text-transform:uppercase;margin:8px 0 12px;max-width:70%;text-wrap:balance}
+.dtVenue b{color:#ffdb70;font-size:20px}
+.dtVenue span{font-size:12px;font-weight:800}
+.dtTicket summary{font-size:13px;color:#d4cbeb}
+.dtCircuit [data-event] .dtEnter,.dtCeremony button{margin:2px 0;background:linear-gradient(110deg,#fff,var(--tour) 75%);color:#110f38;font-weight:900;font-size:15px;border-radius:12px;min-height:44px}
+.dtCeremony{position:absolute;inset:0;z-index:10;background:radial-gradient(at 50% 20%,#463154,#0c0a23 65%);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden}
+.dtMedal{height:42%;width:100%;background:var(--venue) right center/auto 100% no-repeat;max-width:42dvh;mask-image:radial-gradient(ellipse,#000 38%,transparent 72%);animation:dtCup .8s both}
+.dtCeremony h1{max-width:none;font-size:min(14vw,8dvh);text-shadow:0 4px #925724,0 0 30px #ffcd6155}
+.dtCeremony b{display:block;font-size:min(9vw,6dvh);color:#ffd86a}
+.dtCeremony button{margin-top:3dvh;padding:0 34px}
+.dtConfetti{position:absolute;inset:0;pointer-events:none}
+.dtConfetti i{position:absolute;top:-12px;width:6px;height:12px;background:var(--tour);animation:dtShower linear infinite}
+.dtConfetti i:nth-child(odd){background:#ffc852}
+@keyframes dtShower{to{transform:translate(4vw,110dvh) rotate(560deg) rotateY(715deg)}}
+@keyframes dtCup{from{transform:scale(.6);opacity:0}}
+@media(min-width:680px){.dtTree .dtVenue{background-size:cover,cover,auto 100%;background-repeat:no-repeat}}
+@media(orientation:landscape){.dtCeremony{flex-direction:row}.dtMedal{height:85%;max-width:44vw}.dtCeremony h1{font-size:min(7vw,12dvh)}}
+@media(prefers-reduced-motion:reduce){.dtMedal,.dtConfetti i{animation:none}}

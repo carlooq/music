@@ -72,15 +72,15 @@ export default function Lobby({covered,face,look,close,workshop,tour,players,pla
     <div className="dtChoices">
       <button className="dtStart" onClick={play}><Play fill="currentColor"/>{resume?'Wznów · '+modes[resume]:'Trening'}</button>
       <div className="dtFuture">
-        <button className="dtPlayers" onClick={players}><UserRound/><b>1 gracz</b><small>Sparing <ChevronRight/></small></button>
-        <button className="dtPlayers" onClick={tour}><Trophy/><b>Turnieje</b><small>HitPounds <ChevronRight/></small></button>
+        <button className="dtPlayers" onClick={players}><UserRound/><b>Sparing</b><small>Wybierz rywala <ChevronRight/></small></button>
+        <button className="dtPlayers" onClick={tour}><Trophy/><b>Kariera</b><small>1 gracz <ChevronRight/></small></button>
       </div>
       <button className="dtCustomize" onClick={workshop}>
         <canvas width="330" height="120" ref={preview}/>
         <span><b><Palette size={17}/>Moje lotki</b><span>{[colors[look.color][0],patterns[look.pattern],metals[look.metal][0]].join(' · ')}</span></span>
         <ChevronRight/>
       </button>
-      <button className="dtRules" onClick={options}>Zasady i warianty treningu <ChevronRight size={16}/></button>
+      <div className="dtExtra"><button className="dtRules" onClick={options}>Zasady <ChevronRight size={16}/></button><span>Online · wkrótce</span></div>
     </div>
   </section>
 }

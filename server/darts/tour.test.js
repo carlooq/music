@@ -1,3 +1,5 @@
+import {career} from '../../src/darts/career.js'
+import {roster} from '../../src/darts/roster.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {applyTour,calendar,initial} from './tour.js'
@@ -96,4 +98,36 @@ test('Quarterfinal loss completes the bracket and pays once',()=>{
   assert.equal(next.run.rounds.length,5)
   assert.ok(next.run.rounds.at(-1).winners[0].name)
   assert.equal(applyTour(next,input,now),null)
+})
+
+test('Solo ranks, ties, qualification, title and separate rival prizes',()=>{
+  let data=initial()
+  const world={...enter,event:'world'}
+  assert.equal(applyTour(data,world,now),null)
+  data=applyTour(data,{...enter,event:'local'},now).data
+  while(data.run.match)data=applyTour(data,visit(data),now).data
+  assert.equal(data.total,500)
+  assert.equal(Object.keys(data.rivals).length,7)
+  assert.equal(Object.values(data.rivals).reduce((a,b)=>a+b),650)
+  assert.equal(career(data).titles,1)
+  assert.ok(applyTour(data,{...world,version:data.version},now))
+  for(const id of Object.keys(data.rivals))data.rivals[id]=500
+  assert.equal(career(data).me.rank,1)
+  data.rivals[data.run.rounds[2].bracket[1].id]=501
+  assert.equal(career(data).me.rank,2)
+})
+
+test('World Finals requires both a final and rank 16 or better',()=>{
+  const data={...initial(),total:250}
+  const world={...enter,event:'world'}
+  assert.equal(applyTour(data,world,now),null)
+  data.history.push({stage:4,withdrawn:true})
+  assert.equal(applyTour(data,world,now),null)
+  data.history.push({stage:4})
+  data.rivals=Object.fromEntries(roster.slice(0,16).map(p=>[p.id,500]))
+  assert.equal(career(data).me.rank,17)
+  assert.equal(applyTour(data,world,now),null)
+  delete data.rivals[roster[0].id]
+  assert.equal(career(data).me.rank,16)
+  assert.ok(applyTour(data,world,now))
 })

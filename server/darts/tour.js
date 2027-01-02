@@ -1,3 +1,4 @@
+import {career} from '../../src/darts/career.js'
 import {shop} from '../../src/darts/style.js'
 import {fresh,collect,record,launch} from '../../src/darts/game.js'
 import {stroke} from '../../src/darts/flight.js'
@@ -5,8 +6,10 @@ import {startOpponent,computerShot,profile} from '../../src/darts/opponent.js'
 import {roster} from '../../src/darts/roster.js'
 
 export const events=[
+  {id:'local',name:'Pub Cup',prizes:[0,0,50,100,250,500]},
   {id:'open',name:'Polish Open',prizes:[0,0,250,600,1200,2500]},
-  {id:'masters',name:'Neon Masters',prizes:[0,0,500,1250,2500,5000]}
+  {id:'masters',name:'Neon Masters',prizes:[0,0,500,1250,2500,5000]},
+  {id:'world',name:'World Finals',prizes:[0,0,1500,3000,6000,12000]}
 ]
 export function calendar(now){
   const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw'}).format(now)
@@ -25,7 +28,7 @@ function qualifiers(rng){
   })
 }
 function draw(event,rng){
-  const pool=event.id==='open'?roster.filter(p=>p.polish):roster.slice(0,48)
+  const pool=event.id==='local'?roster.slice(96,128):event.id==='world'?roster.slice(0,16):event.id==='open'?roster.filter(p=>p.polish):roster.slice(0,48)
   return Array.from({length:7},()=>pick(pool,rng))
 }
 function round(run,opponents,rng){
@@ -70,6 +73,19 @@ function finishMatch(data,won,rng){
       field=results
     }
   }
+  // Award each CPU entrant once, at elimination or as champion.
+  data.rivals??={}
+  for(const [index,r] of run.rounds.entries()){
+    if(index<2)continue
+    for(const p of r.bracket){
+      if(!p)continue
+      const advanced=r.winners.some(w=>w?.id===p.id)
+      if(!advanced||index===4){
+        const amount=event.prizes[advanced?5:index]
+        data.rivals[p.id]=(data.rivals[p.id]||0)+amount
+      }
+    }
+  }
   run.match=null
   const prize=event.prizes[run.stage]
   data.wallet+=prize
@@ -92,6 +108,7 @@ export function applyTour(data,input,now,rng=Math.random){
     next.owned.push(item.pattern)
   }else if(input.action==='enter'){
     const event=events.find(e=>e.id===input.event)
+    if(event?.id==='world'&&!career(data).qualified)return null
     if(!event||run?.match||data.history.some(h=>h.week===week&&h.event===event.id))return null
     next.run={event:event.id,week,season,stage:0,rounds:[]}
     round(next.run,qualifiers(rng),rng)
