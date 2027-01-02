@@ -1,6 +1,7 @@
 import React,{useLayoutEffect,useEffect,useRef,useState} from 'react'
 import {ArrowUp,RotateCcw,Volume2,VolumeX,X,Home,Palette,ChevronDown,Target} from 'lucide-react'
-import {collect,record,launch,modes,fresh,turnSum,score,reaction} from './game.js'
+import {collect,record,launch,modes,fresh,score,reaction} from './game.js'
+import {scoreboard} from './scoreboard.js'
 import {stroke,view,fineAim} from './flight.js'
 import {board} from './board.js'
 import {paintDarts,dart,loupe} from './dart.js'
@@ -36,7 +37,8 @@ export default function Darts({close}){
   const [menu,show]=useState(false),[mute,silence]=useState(false),[warning,warn]=useState('')
   const face=useRef(),overlay=useRef(),grip=useRef(),camera=useRef(),gesture=useRef(),raf=useRef(),audio=useRef()
   useLayoutEffect(()=>{board(face.current.getContext("2d"))},[])
-  const last=g.turn.at(-1),waiting=g.bust||g.turn.length===3||g.over
+  const last=g.turn.at(-1)
+  const {label,value,visit,ended:waiting,kind,headline}=scoreboard(g)
   const x01=!!Number(g.mode)
   function reset(mode){
     cancel();audio.current?.stop()
@@ -170,20 +172,26 @@ export default function Darts({close}){
         <div ref={camera}><canvas ref={face} width="1440" height="1440"/></div><canvas ref={overlay} width="1200" height="1200"/>
         {focus&&<canvas ref={lens} className={'dtLens '+focus} width="260" height="260"/>}
       </div>
-      {last&&impact&&<div className="dtHit" data-kind={impact} key={g.count}>{g.bust?'Spalona seria':impact==='maximum'?'180!':impact==='checkout'?'Koniec · '+last.hit.label:last.hit.label}{!g.bust&&impact!=='maximum'&&last.hit.points>0&&<b> +{last.hit.points} pkt</b>}</div>}
+      {last&&impact&&!waiting&&<div className="dtHit" data-kind={impact} key={g.count}>{last.hit.label}{last.hit.points>0&&<b> +{last.hit.points} pkt</b>}</div>}
+      {waiting&&!busy&&<div className="dtCall" key={g.count} data-kind={kind} role="status">
+        <div className="dtBanner">
+          <span>{headline}</span>
+          <b>{visit}{visit===180?'!':''}</b>
+          <span>{g.bust?'Wynik przywrócony':g.turn.map(d=>d.hit.label).join(' · ')}</span>
+        </div>
+      </div>}
     </div>
     <div className="dtDock">
       <div className="dtScore" aria-live="polite">
-        <div className="dtMain"><small>{x01?'Pozostało':'Wynik'}</small><b>{x01?g.remaining:g.total}</b></div>
+        <div className="dtMain"><small>{label}</small><b key={value}>{value}</b></div>
         <div className="dtVisit">
-          <div><small>{last&&g.mode==='training'?'Od celu '+Math.round(Math.hypot(last.errorX,last.errorY))+' mm':g.mode==='high'?g.count+' / 15 lotek':'Seria '+(Math.floor((g.count-g.turn.length)/3)+1)}</small><strong>{g.bust?'BUST':turnSum(g)+' pkt'}</strong></div>
+          <div><small>{last&&g.mode==='training'?'Od celu '+Math.round(Math.hypot(last.errorX,last.errorY))+' mm':g.mode==='high'?'Suma '+g.total:'Runda '+(Math.floor((g.count-g.turn.length)/3)+1)}</small><strong>{g.bust?'0 pkt':'Seria +'+visit}</strong></div>
           <div>{[0,1,2].map(i=><span key={i} className={g.turn[i]?'dtFilled'+(impact&&i===g.turn.length-1?' dtLatest':''):''}>{g.turn[i]?.hit.label||'–'}</span>)}</div>
         </div>
-        <div className="dtStat"><small>{last?'Prędkość':'Śr. na 3'}</small><b>{last?last.speed.toFixed(1).replace('.',','):(g.count?g.total*3/g.count:0).toFixed(1).replace('.',',')}</b>{last&&<small>m/s</small>}</div>
       </div>
       <div className="dtPad">
         {waiting?<div className="dtCollect">
-          <strong>{g.over?'Koniec • '+g.total+' pkt w '+g.count+' rzutach':g.bust?'Spalona seria • wynik przywrócony':turnSum(g)===180?'180!':turnSum(g)+' punktów'}</strong>
+          <strong>{g.over?'Koniec • '+g.total+' pkt w '+g.count+' rzutach':g.bust?'Spalona seria • wynik przywrócony':g.mode==='high'?'Łącznie '+g.total+' pkt':'Seria · '+visit+' pkt'}</strong>
           <small>Najlepsza seria {g.best} · Średnia na 3 lotki {(g.total*3/g.count).toFixed(1)}</small>
           <button disabled={busy} onClick={()=>g.over?reset(g.mode):set(collect(g))}><RotateCcw size={17}/>{g.over?'Zagraj ponownie':'Zbierz lotki'}</button>
         </div>:<div className="dtFlick" {...controls('throw')}>
@@ -207,7 +215,7 @@ export default function Darts({close}){
       <button aria-label="Wróć" onClick={()=>show(false)}><X/></button>
       <small>Hitsteriada Darts</small><h2>Warianty treningu</h2>
       <p>Dotknij tarczy i przesuń palec, żeby wycelować z lupą. Rzut zacznij na panelu z lotką.</p>
-      <p><b>Gest</b> - przesuń palec w górę i puść w ruchu. Szybszy gest podnosi tor lotu. Celownik odpowiada prędkości 9,4 m/s. Zacznij od ruchu na około ⅓ szerokości tarczy. Aby anulować rzut, cofnij palec do początku gestu.</p>
+      <p><b>Gest</b> - przesuń palec w górę i puść w ruchu. Szybszy gest podnosi tor lotu. Zacznij od ruchu na około ⅓ szerokości tarczy. Aby anulować rzut, cofnij palec do początku gestu.</p>
       <p>W 301 i 501 zejdź dokładnie do zera, kończąc na podwójnym polu lub środku tarczy. Przekroczenie zera, pozostawienie 1 lub złe zakończenie anuluje całą serię.</p>
       <p>W treningu błękitny znacznik po rzucie pokazuje, gdzie celowałeś. Odległość od celu zobaczysz w milimetrach.</p>
       <p>W trybie 15 lotek zdobądź jak najwięcej punktów. Trening trwa bez limitu.</p>
