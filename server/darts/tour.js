@@ -1,0 +1,128 @@
+import {shop} from '../../src/darts/style.js'
+import {fresh,collect,record,launch} from '../../src/darts/game.js'
+import {stroke} from '../../src/darts/flight.js'
+import {startOpponent,computerShot,profile} from '../../src/darts/opponent.js'
+import {roster} from '../../src/darts/roster.js'
+
+export const events=[
+  {id:'open',name:'Polish Open',prizes:[0,0,250,600,1200,2500]},
+  {id:'masters',name:'Neon Masters',prizes:[0,0,500,1250,2500,5000]}
+]
+export function calendar(now){
+  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw'}).format(now)
+  const date=new Date(day)
+  date.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7)
+  return {week:date.toISOString().slice(0,10),season:day.slice(0,4)+' Q'+Math.ceil(Number(day.slice(5,7))/3)}
+}
+
+function pick(pool,rng){return pool.splice(Math.floor(rng()*pool.length),1)[0]}
+function qualifiers(rng){
+  const first=['Igor','Damian','Daniel','Oskar','Patryk','Antoni','Tomasz','Jan','Bartosz','Piotr','Adam','Jakub']
+  const last=['Wysocki','Leśny','Tomczyk','Kowal','Zimny','Pawlik','Sikora','Janik','Nowicki','Wrona','Król','Michalski']
+  return Array.from({length:3},()=>{
+    const name=pick(first,rng)+' '+pick(last,rng)
+    return {name,id:'rookie-'+name,rookie:true}
+  })
+}
+function draw(event,rng){
+  const pool=event.id==='open'?roster.filter(p=>p.polish):roster.slice(0,48)
+  return Array.from({length:7},()=>pick(pool,rng))
+}
+function round(run,opponents,rng){
+  const bracket=[null,...opponents]
+  run.rounds.push({bracket,winners:[]})
+  const mode=run.stage<2?'301':'501'
+  const bot=startOpponent(opponents[0],mode,rng)
+  run.match={human:fresh(mode),computer:bot.game,form:bot.form}
+}
+// Simulate the other matches using the same dart rules and individual ratings.
+function simulate(a,b,mode,rng){
+  const bots=[a,b].map(p=>({...startOpponent(p,mode,rng),active:true}))
+  for(let turn=0;turn<200;turn++){
+    const bot=bots[turn%2]
+    for(let i=0;i<3;i++){
+      bot.game=record(bot.game,computerShot(bot,bots[1-turn%2].game.remaining,rng))
+      if(bot.game.over)return bot.player
+      if(bot.game.bust)break
+    }
+    bot.game=collect(bot.game)
+  }
+  return bots[0].game.remaining<=bots[1].game.remaining?a:b
+}
+
+function finishMatch(data,won,rng){
+  const run=data.run,event=events.find(e=>e.id===run.event)
+  const current=run.rounds.at(-1),{bracket,winners}=current
+  winners.push(won?null:bracket[1])
+  for(let i=2;i<bracket.length;i+=2)winners.push(simulate(bracket[i],bracket[i+1],run.match.human.mode,rng))
+  if(won)run.stage++
+  if(won&&run.stage<5){
+    round(run,run.stage===2?draw(event,rng):winners.slice(1),rng)
+    return
+  }
+  // Complete the rest of the main draw even if the player was eliminated.
+  if(!won&&run.stage>=2){
+    let field=winners
+    while(field.length>1){
+      const results=[]
+      for(let j=0;j<field.length;j+=2)results.push(simulate(field[j],field[j+1],'501',rng))
+      run.rounds.push({bracket:field,winners:results})
+      field=results
+    }
+  }
+  run.match=null
+  const prize=event.prizes[run.stage]
+  data.wallet+=prize
+  data.total+=prize
+  data.seasons[run.season]=(data.seasons[run.season]||0)+prize
+  data.history.unshift({week:run.week,season:run.season,event:event.id,stage:run.stage,prize})
+}
+
+export const initial=()=>({version:0,owned:[],wallet:0,total:0,seasons:{},history:[],run:null})
+export function applyTour(data,input,now,rng=Math.random){
+  if(data.version!==input.version)return null
+  const next=structuredClone(data)
+  const {week,season}=calendar(now)
+  const run=next.run
+  let rolls=[]
+  if(input.action==='buy'){
+    const item=shop.find(i=>i.pattern===input.pattern)
+    if(!item||next.owned.includes(item.pattern)||next.wallet<item.price)return null
+    next.wallet-=item.price
+    next.owned.push(item.pattern)
+  }else if(input.action==='enter'){
+    const event=events.find(e=>e.id===input.event)
+    if(!event||run?.match||data.history.some(h=>h.week===week&&h.event===event.id))return null
+    next.run={event:event.id,week,season,stage:0,rounds:[]}
+    round(next.run,qualifiers(rng),rng)
+  }else if(input.action==='withdraw'&&run?.match){
+    run.match=null
+    run.withdrawn=true
+    next.history.unshift({week:run.week,season:run.season,event:run.event,stage:run.stage,prize:0,withdrawn:true})
+  }else if(input.action==='visit'&&run?.match){
+    const m=run.match
+    if(!Array.isArray(input.darts)||!input.darts.length||input.darts.length>3)return null
+    for(const d of input.darts){
+      if(m.human.bust||m.human.over||!Number.isFinite(d?.x)||!Number.isFinite(d?.y)||Math.hypot(d.x,d.y)>198.001)return null
+      if(!Array.isArray(d.samples)||d.samples.length>2048||!d.samples.every((p,i)=>Number.isFinite(p?.t)&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(!i||p.t>=d.samples[i-1].t)))return null
+      const f=stroke(d.samples)
+      if(!f||!Number.isFinite(f.pace)||!Number.isFinite(f.slope))return null
+      m.human=record(m.human,launch({x:d.x,y:d.y},f.pace,f.slope))
+    }
+    if(m.human.over)finishMatch(next,true,rng)
+    else{
+      if(!m.human.bust&&m.human.turn.length!==3)return null
+      m.human=collect(m.human)
+      const bot={...profile(run.rounds.at(-1).bracket[1]),game:m.computer,form:m.form,active:true}
+      while(!bot.game.over&&!bot.game.bust&&bot.game.turn.length<3){
+        const values=Array.from({length:4},rng)
+        rolls.push([...values])
+        bot.game=record(bot.game,computerShot(bot,m.human.remaining,()=>values.shift()))
+      }
+      if(bot.game.over)finishMatch(next,false,rng)
+      else m.computer=collect(bot.game)
+    }
+  }else return null
+  next.version++
+  return {data:next,rolls}
+}

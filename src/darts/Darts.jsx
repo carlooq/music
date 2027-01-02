@@ -6,6 +6,7 @@ import {scoreboard} from './scoreboard.js'
 import {stroke,view,fineAim} from './flight.js'
 import {board} from './board.js'
 import {paintDarts,dart,loupe} from './dart.js'
+import Tour from './Tour.jsx'
 import Lobby from './Lobby.jsx'
 import Roster from './Roster.jsx'
 import Workshop from './Workshop.jsx'
@@ -28,26 +29,42 @@ function correction({errorX:x,errorY:y}){
   return y>0?'Trochę szybciej':'Trochę wolniej'
 }
 const center={x:0,y:0}
-export default function Darts({close}){
-
-  const [home,setHome]=useState(true)
+export default function Darts({close,competition=null}){
+  const inputs=useRef([]),rolls=useRef([])
+  const [sync,status]=useState('')
+  const [home,setHome]=useState(!competition)
   const [look,setLook]=useState(restoreStyle)
-  const [bot,changeBot]=useState(null)
+  const [bot,changeBot]=useState(()=>competition?{
+    ...startOpponent(competition.player,competition.match.human.mode),
+    game:competition.match.computer,form:competition.match.form
+  }:null)
   const [fast,speedUp]=useState(false)
-  const [human,set]=useState(()=>fresh('training'))
+  const [human,set]=useState(()=>competition?.match.human||fresh('training'))
   const cpu=!!bot?.active
   const g=cpu?bot.game:human
   const [aim,place]=useState(center),[busy,lock]=useState(false)
   const skin=cpu?bot.look:look
   const [focus,inspect]=useState(null),lens=useRef()
   const [impact,mark]=useState(false)
-  const [menu,show]=useState(false),[mute,silence]=useState(false),[warning,warn]=useState('')
+  const [menu,show]=useState(false),[mute,silence]=useState(competition?.muted||false),[warning,warn]=useState('')
   const face=useRef(),overlay=useRef(),grip=useRef(),camera=useRef(),gesture=useRef(),raf=useRef(),audio=useRef()
   useLayoutEffect(()=>{board(face.current.getContext("2d"))},[])
   const last=g.turn.at(-1)
   const {label,value,visit,ended:waiting,kind,headline}=scoreboard(g)
   const x01=!!Number(g.mode)
+  async function submitVisit(){
+    status('saving')
+    try{
+      rolls.current=await competition.submit(inputs.current)
+      inputs.current=[]
+      status('saved')
+    }catch(e){status(e.message==='conflict'?'conflict':'error')}
+  }
+  useEffect(()=>{
+    if(competition&&!cpu&&waiting&&!busy&&!sync)submitVisit()
+  },[waiting,busy,cpu,sync])
   function advance(){
+    status('')
     if(!bot){set(collect(g));return}
     const next=passTurn(human,bot)
     set(next.human);changeBot(next.bot)
@@ -61,6 +78,7 @@ export default function Darts({close}){
     setHome(false);set(fresh(mode));place(center);lock(false);warn('');show(false)
   }
   function returnHome(){
+    if(competition){close();return}
     cancel();audio.current?.stop()
     setHome(true)
   }
@@ -73,6 +91,7 @@ export default function Darts({close}){
     const prev=document.body.style.overflow
     document.body.style.overflow='hidden'
     audio.current=createFeedback()
+    if(competition?.muted)audio.current.mute(true)
     return ()=>{
       document.body.style.overflow=prev
       cancelAnimationFrame(raf.current)
@@ -81,7 +100,8 @@ export default function Darts({close}){
   },[])
   useEffect(()=>{
     const key=e=>{
-      if(e.key!=='Escape')return
+      if(e.key!=='Escape'||sync==='saving')return
+      if(menu==='tour'){if(!document.querySelector('.dartLab .dartLab'))show(false);return}
       e.stopPropagation()
       if(menu)show(false)
       else if(home)stop()
@@ -89,7 +109,7 @@ export default function Darts({close}){
     }
     window.addEventListener('keydown',key,true)
     return ()=>window.removeEventListener('keydown',key,true)
-  },[menu,home,busy])
+  },[menu,home,busy,sync])
   useEffect(()=>{
     if(!busy)paintDarts(overlay.current,g.turn,waiting||cpu?null:aim,null,skin)
     if(focus)loupe(lens.current,face.current,aim)
@@ -105,7 +125,11 @@ export default function Darts({close}){
     if(!cpu||home||menu||busy||g.over)return
     const timer=setTimeout(()=>{
       if(waiting)advance()
-      else animate(computerShot(bot,human.remaining))
+      else if(competition){
+        const values=rolls.current.shift()
+        if(!values){close();return}
+        animate(computerShot(bot,human.remaining,()=>values.shift()))
+      }else animate(computerShot(bot,human.remaining))
     },waiting?(fast?650:1800):(fast?160:720))
     return ()=>clearTimeout(timer)
   },[bot,human,busy,home,menu,waiting,fast])
@@ -146,6 +170,8 @@ export default function Darts({close}){
     sample(p,e)
     const flick=stroke(p.samples)
     if(!flick){warn('Puść w ruchu ↑');return}
+    if(competition&&p.samples.length>2048){warn('Skróć gest');return}
+    if(competition)inputs.current.push({...aim,samples:p.samples})
     const shot=launch(aim,flick.pace,flick.slope)
     animate(shot)
   }
@@ -189,10 +215,10 @@ export default function Darts({close}){
     <div className="dtPlayArea" hidden={home} inert={menu?'':undefined}>
     <div className="dtBar">
       <div className="dtBrand">HITSTERIADA <em>DARTS</em></div>
-      <button className="dtMode" aria-label="Zasady i tryby gry" disabled={busy} onClick={()=>{cancel();show(true)}}>{modes[g.mode]} <ChevronDown size={16}/></button>
-      <button className="dtLooks" disabled={busy} onClick={()=>{cancel();show('looks')}}><Palette/>Lotki</button>
+      {competition?<small>{g.mode} · Puchar</small>:<button className="dtMode" aria-label="Zasady i tryby gry" disabled={busy} onClick={()=>{cancel();show(true)}}>{modes[g.mode]} <ChevronDown size={16}/></button>}
+      {!competition&&<button className="dtLooks" disabled={busy} onClick={()=>{cancel();show('looks')}}><Palette/>Lotki</button>}
       {soundButton}
-      <button aria-label="Menu główne" disabled={busy} onClick={returnHome}><Home/></button>
+      <button aria-label="Menu główne" disabled={busy||sync==='saving'} onClick={returnHome}><Home/></button>
     </div>
     <div className="dtField">
       <div className="dtBoard" {...controls('aim')}>
@@ -227,7 +253,12 @@ export default function Darts({close}){
         </div>:waiting?<div className="dtCollect">
           <strong>{bot&&g.over?(cpu?'Wygrywa '+bot.player.name:'Wygrywasz!'):g.over?'Koniec • '+g.total+' pkt w '+g.count+' rzutach':g.bust?'Spalona seria • wynik przywrócony':g.mode==='high'?'Łącznie '+g.total+' pkt':'Seria · '+visit+' pkt'}</strong>
           {bot&&g.over?<small>Średnia na 3 lotki · Ty {(human.total*3/human.count).toFixed(1)} · Rywal {bot.game.count?(bot.game.total*3/bot.game.count).toFixed(1):'–'}</small>:<small>Najlepsza seria {g.best} · Średnia na 3 lotki {(g.total*3/g.count).toFixed(1)}</small>}
-          <button disabled={busy} onClick={()=>g.over?reset(g.mode,bot?.player):advance()}><RotateCcw size={17}/>{g.over?(bot?'Rewanż':'Zagraj ponownie'):bot?'Ruch rywala':'Zbierz lotki'}</button>
+          {competition?<button disabled={busy||(!cpu&&(!sync||sync==='saving'))} onClick={()=>{
+            if(sync==='error')submitVisit()
+            else if(g.over||sync==='conflict')close()
+            else advance()
+          }}>{sync==='error'?'Ponów zapis':sync==='conflict'?'Odśwież drabinkę':sync==='saving'?'Zapisywanie…':g.over?'Drabinka':'Ruch rywala'}</button>:
+          <button disabled={busy} onClick={()=>g.over?reset(g.mode,bot?.player):advance()}><RotateCcw size={17}/>{g.over?(bot?'Rewanż':'Zagraj ponownie'):bot?'Ruch rywala':'Zbierz lotki'}</button>}
         </div>:<div className="dtFlick" {...controls('throw')}>
           <div><small><Target size={15}/> Cel · {goal.label}</small><b>{focus?'Dostosuj cel':'Dotknij tarczy'}</b><span>{x01&&finish?'Zakończ na '+finish:'Przytrzymaj dla lupy'}</span></div>
           <canvas ref={grip} width="180" height="360"/>
@@ -239,7 +270,8 @@ export default function Darts({close}){
     {home&&<Lobby covered={!!menu} face={face} look={look} close={stop} audio={soundButton}
       resume={(g.count||g.mode!=='training')&&!g.over?g.mode:null}
       play={()=>{if(g.over)reset('training');else setHome(false)}}
-      players={()=>show('players')} workshop={()=>show('looks')} options={()=>show(true)}/>}
+      tour={()=>show('tour')} players={()=>show('players')} workshop={()=>show('looks')} options={()=>show(true)}/>}
+    {menu==='tour'&&<Tour look={look} equip={s=>{setLook(s);saveStyle(s)}} back={()=>show(false)} renderMatch={session=><Darts competition={{...session,muted:mute}} close={session.leave}/>}/>}
     {menu==='players'&&<Roster ongoing={(human.count>0||!!bot)&&!g.over} start={reset} back={()=>show(false)}/>}
     {menu==='looks'&&<Workshop initial={look} onCancel={()=>show(false)} onApply={value=>{
       setLook(value)

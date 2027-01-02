@@ -11,7 +11,8 @@ export const metals=[
   ['Złoto','#efac39','#fff9c9','#85440b'],
   ['Grafit','#243551','#8895af','#090f1c']
 ]
-export const patterns=['Piorun','Pasy','Diament']
+export const patterns=['Piorun','Pasy','Diament','Puls','Korona','Supernova']
+export const shop=[{pattern:3,price:250},{pattern:4,price:600},{pattern:5,price:1200}]
 export const standard={color:0,metal:0,pattern:0}
 const key='hitsteriada.darts.look.v1'
 export function restoreStyle(){

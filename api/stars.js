@@ -1,3 +1,4 @@
+import {tourRequest} from "../server/darts/api.js";
 import {replay,HZ,rank} from "../src/pinball/physics.js";
 import {readFileSync} from "node:fs";
 import {signer} from "../server/stars/keys.js";
@@ -52,6 +53,7 @@ export function createHandler(keys){
       if(!user?.email || !user.localId)return send(401,{});
       const uid=user.localId;
       const input=req.body||{};
+      if(input.game==="darts")return await tourRequest({database,headers,uid,keys,input,send,now:receivedAt});
       const pinball=input.game==="pinball";
       const field=pinball?pin:stars;
       if(input.action==="top")return send(200,{ranked,rows:ranked?await leaders(headers,field):[]});

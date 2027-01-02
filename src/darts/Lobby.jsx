@@ -1,5 +1,5 @@
 import React,{useEffect,useRef} from 'react'
-import {ChevronRight,Globe2,Lock,Palette,Play,UserRound,X} from 'lucide-react'
+import {ChevronRight,Trophy,Palette,Play,UserRound,X} from 'lucide-react'
 import logo from '../assets/logo-v2.png'
 import {dart} from './dart.js'
 import {colors,patterns,metals} from './style.js'
@@ -55,7 +55,7 @@ export function paintTitle(canvas,face,look){
   c.restore()
 }
 
-export default function Lobby({covered,face,look,close,workshop,players,play,options,resume,audio}){
+export default function Lobby({covered,face,look,close,workshop,tour,players,play,options,resume,audio}){
   const title=useRef(),preview=useRef()
   useEffect(()=>{
     paintTitle(title.current,face.current,look)
@@ -73,7 +73,7 @@ export default function Lobby({covered,face,look,close,workshop,players,play,opt
       <button className="dtStart" onClick={play}><Play fill="currentColor"/>{resume?'Wznów · '+modes[resume]:'Trening'}</button>
       <div className="dtFuture">
         <button className="dtPlayers" onClick={players}><UserRound/><b>1 gracz</b><small>Sparing <ChevronRight/></small></button>
-        <button disabled><Globe2/><b>Online</b><small><Lock/>Wkrótce</small></button>
+        <button className="dtPlayers" onClick={tour}><Trophy/><b>Turnieje</b><small>HitPounds <ChevronRight/></small></button>
       </div>
       <button className="dtCustomize" onClick={workshop}>
         <canvas width="330" height="120" ref={preview}/>

@@ -1,10 +1,15 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Check,X} from 'lucide-react'
+import {tourRequest} from './Tour.jsx'
 import {dart} from './dart.js'
 import {colors,metals,patterns} from './style.js'
 
 export default function Workshop({initial,onCancel,onApply}){
   const [look,setLook]=useState(initial)
+  const [owned,unlock]=useState([])
+  useEffect(()=>{
+    tourRequest('load').then(({data})=>unlock(data.owned)).catch(()=>{})
+  },[])
   const preview=useRef()
   const [,light,mid]=colors[look.color]
   useEffect(()=>{
@@ -28,7 +33,7 @@ export default function Workshop({initial,onCancel,onApply}){
         </button>)}
       </fieldset>
       <fieldset><legend>Wzór piórek</legend>
-        {patterns.map((name,i)=><button key={name} {...option('pattern',i)}>{name}</button>)}
+        {patterns.map((name,i)=>(i<3||owned.includes(i)||initial.pattern===i)&&<button key={name} {...option('pattern',i)}>{name}</button>)}
       </fieldset>
       <fieldset><legend>Korpus</legend>
         {metals.map(([name,base,hi,lo],i)=><button key={name} {...option('metal',i)}>

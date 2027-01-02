@@ -213,3 +213,27 @@
 .dtDuel b{font-size:min(54cqh,12cqw)}
 .dtDuel+.dtVisit span{font-size:min(3.55cqw,18px)}
 .dtDuel+.dtVisit small{font-size:min(2.6cqw,12px)}
+.dtFuture .dtPlayers+.dtPlayers{background:linear-gradient(130deg,#792354,#401355);border-color:#ff73c8}
+.dtTour{display:flex;flex-direction:column;gap:12px;width:min(510px,96vw);height:min(100%,810px);min-height:0;border-radius:20px;padding:14px;background:linear-gradient(145deg,#18193e,#08081d 60%,#230c36);border:1px solid #985cff88}
+.dtTour header,.dtTour nav,.dtPay,.dtPair{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.dtTour header b{margin-right:auto;color:#ffdd7d;font-size:21px}
+.dtTour button{font-size:13px;font-weight:800;border-radius:10px}
+.dtTour nav button{flex:1;background:#261e49}
+.dtTour nav button[aria-pressed=true],.dtTour .dtEnter{background:linear-gradient(120deg,#84fdff,#67afff);color:#110f38}
+.dtTour .dtEnter{width:100%;margin:12px 0 4px;font-size:15px}
+.dtTour article{overflow-y:auto;overscroll-behavior:contain}
+.dtTour section{background:#12112e;border:1px solid #9473ff55;padding:14px;border-radius:16px;margin:12px 0}
+.dtTour section.dtTree{background:linear-gradient(140deg,#142c53,#2a1447);border-color:#65e8ff80;margin-top:0}
+.dtTour h2{font-size:21px;font-weight:900}
+.dtTour p{color:#c1caec;font-size:14px;margin:6px 0 12px}
+.dtPay,.dtPair{font-size:14px;padding:6px 0;border-bottom:1px solid #ffffff15}
+.dtPay b,.dtTree>b{color:#ffdc81;white-space:nowrap}
+.dtTour summary{padding:10px 0;cursor:pointer;font-weight:800}
+.dtPair span{flex:1}
+.dtPair span+span{text-align:right}
+.dtPair .won{color:#72f9ec;font-weight:900}
+.dtTour article nav{margin:12px 0}
+.dtTour article canvas{width:100%;height:auto}
+.dtTour nav{gap:4px}
+.dtTour nav button{min-width:0;font-size:clamp(11px,3.2vw,14px)}
+@media(max-height:460px){.dtTour{padding:7px;gap:4px}.dtTour section{margin:5px 0}}

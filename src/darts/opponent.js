@@ -8,7 +8,7 @@ export function profile(player){
     seed=(Math.imul(seed,1664525)+1013904223)>>>0
     return Math.max(12,Math.min(99,Math.round(base+24*(seed/4294967296-.5))))
   }
-  const base=player.rank?94-64*((player.rank-1)/127)**.65:28
+  const base=player.rookie?13:player.rank?94-64*((player.rank-1)/127)**.65:28
   const accuracy=rating(base),doubles=rating(base),nerve=rating(30+.61*base)
   return {player,accuracy,doubles,nerve,look:{color:seed%6,metal:(seed>>>8)%3,pattern:(seed>>>16)%3}}
 }
@@ -68,7 +68,7 @@ export function targetFor(n,darts){
 export function spread(bot,target,otherLeft){
   const skill=target.factor===2?bot.doubles:bot.accuracy
   const pressure=(otherLeft<=100?1:0)+(bot.game.remaining<=50?1:0)
-  return (7+(100-skill)*.22)*(1-.075*bot.form)*(1+pressure*(100-bot.nerve)/360)
+  return (bot.player.rookie?1.12:1)*(7+(100-skill)*.22)*(1-.075*bot.form)*(1+pressure*(100-bot.nerve)/360)
 }
 export function computerShot(bot,otherLeft,rng=Math.random){
   const g=bot.game
