@@ -72,7 +72,7 @@ export default function Lobby({covered,face,look,close,workshop,players,play,opt
     <div className="dtChoices">
       <button className="dtStart" onClick={play}><Play fill="currentColor"/>{resume?'Wznów · '+modes[resume]:'Trening'}</button>
       <div className="dtFuture">
-        <button className="dtPlayers" onClick={players}><UserRound/><b>1 gracz</b><small>Zawodnicy <ChevronRight/></small></button>
+        <button className="dtPlayers" onClick={players}><UserRound/><b>1 gracz</b><small>Sparing <ChevronRight/></small></button>
         <button disabled><Globe2/><b>Online</b><small><Lock/>Wkrótce</small></button>
       </div>
       <button className="dtCustomize" onClick={workshop}>

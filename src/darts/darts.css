@@ -194,3 +194,22 @@
 .dtRoster li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 4px;border-bottom:1px solid #959ffe30;font-size:15px}
 .dtRoster li span{color:#84eaff;font-size:12px;white-space:nowrap}
 @media(max-height:440px){.dtRoster{padding:10px;gap:5px;width:min(94vw,660px)}.dtRoster header small{display:none}.dtRoster h2{font-size:18px}.dtRoster p{font-size:11px}}
+.dtRoster li{padding:0}
+.dtRoster li button{width:100%;text-align:left;min-height:48px}
+.dtRoster li button span{margin-left:auto}
+.dtRoster.dtOpponent{height:auto;max-height:100%;overflow:auto}
+.dtOpponent section{font-size:14px;font-weight:700}
+.dtOpponent section b{float:right;color:#75efff}
+.dtOpponent progress{display:block;width:100%;height:8px;margin-top:6px;accent-color:#58dffe;border:none;border-radius:5px;overflow:hidden}
+.dtOpponent progress::-webkit-progress-bar{background:#39335d}
+.dtOpponent progress::-webkit-progress-value{background:linear-gradient(90deg,#bd53ff,#5eefff)}
+.dtOpponent>div button{background:linear-gradient(140deg,#76f3ff,#6abaff);color:#110f38;min-height:46px}
+.dtScore .dtDuel{flex-direction:row;width:52%;gap:0}
+.dtScore .dtDuel+.dtVisit{width:48%;padding:0 2%}
+.dtDuel>div{width:50%;height:100%;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:6px;opacity:.78}
+.dtDuel .active{opacity:1;background:linear-gradient(140deg,#1354a1,#642495);box-shadow:inset 0 -3px #63eaff}
+.dtDuel .active:last-child{background:linear-gradient(140deg,#932169,#592890);box-shadow:inset 0 -3px #fd78df}
+.dtDuel small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtDuel b{font-size:min(54cqh,12cqw)}
+.dtDuel+.dtVisit span{font-size:min(3.55cqw,18px)}
+.dtDuel+.dtVisit small{font-size:min(2.6cqw,12px)}

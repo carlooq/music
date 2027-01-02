@@ -1,6 +1,7 @@
 import React,{useLayoutEffect,useEffect,useRef,useState} from 'react'
 import {ArrowUp,RotateCcw,Volume2,VolumeX,X,Home,Palette,ChevronDown,Target} from 'lucide-react'
 import {collect,record,launch,modes,fresh,score,reaction} from './game.js'
+import {startOpponent,passTurn,computerShot} from './opponent.js'
 import {scoreboard} from './scoreboard.js'
 import {stroke,view,fineAim} from './flight.js'
 import {board} from './board.js'
@@ -31,8 +32,13 @@ export default function Darts({close}){
 
   const [home,setHome]=useState(true)
   const [look,setLook]=useState(restoreStyle)
-  const [g,set]=useState(()=>fresh('training'))
+  const [bot,changeBot]=useState(null)
+  const [fast,speedUp]=useState(false)
+  const [human,set]=useState(()=>fresh('training'))
+  const cpu=!!bot?.active
+  const g=cpu?bot.game:human
   const [aim,place]=useState(center),[busy,lock]=useState(false)
+  const skin=cpu?bot.look:look
   const [focus,inspect]=useState(null),lens=useRef()
   const [impact,mark]=useState(false)
   const [menu,show]=useState(false),[mute,silence]=useState(false),[warning,warn]=useState('')
@@ -41,7 +47,13 @@ export default function Darts({close}){
   const last=g.turn.at(-1)
   const {label,value,visit,ended:waiting,kind,headline}=scoreboard(g)
   const x01=!!Number(g.mode)
-  function reset(mode){
+  function advance(){
+    if(!bot){set(collect(g));return}
+    const next=passTurn(human,bot)
+    set(next.human);changeBot(next.bot)
+  }
+  function reset(mode,player=null){
+    changeBot(player?startOpponent(player,mode):null)
     cancel();audio.current?.stop()
     cancelAnimationFrame(raf.current)
     camera.current.style.transform=''
@@ -79,18 +91,26 @@ export default function Darts({close}){
     return ()=>window.removeEventListener('keydown',key,true)
   },[menu,home,busy])
   useEffect(()=>{
-    if(!busy)paintDarts(overlay.current,g.turn,waiting?null:aim,null,look)
+    if(!busy)paintDarts(overlay.current,g.turn,waiting||cpu?null:aim,null,skin)
     if(focus)loupe(lens.current,face.current,aim)
-  },[aim,g,busy,focus,look])
+  },[aim,g,busy,focus,skin,cpu])
   useEffect(()=>{
     const c=grip.current?.getContext('2d')
     if(c){
       c.clearRect(0,0,180,360)
       dart(c,90,8,2.1,Math.PI/2,.99,.6,false,look)
     }
-  },[waiting,look])
+  },[waiting,look,cpu])
+  useEffect(()=>{
+    if(!cpu||home||menu||busy||g.over)return
+    const timer=setTimeout(()=>{
+      if(waiting)advance()
+      else animate(computerShot(bot,human.remaining))
+    },waiting?(fast?650:1800):(fast?160:720))
+    return ()=>clearTimeout(timer)
+  },[bot,human,busy,home,menu,waiting,fast])
   function down(e,kind){
-    if(home||busy||waiting||menu||gesture.current||e.button!==0||!e.isPrimary)return
+    if(cpu||home||busy||waiting||menu||gesture.current||e.button!==0||!e.isPrimary)return
     e.currentTarget.setPointerCapture(e.pointerId)
     gesture.current={kind,id:e.pointerId,x:e.clientX,y:e.clientY,scale:480/face.current.clientWidth,samples:[{x:0,y:0,t:e.timeStamp}]}
     warn('')
@@ -127,25 +147,31 @@ export default function Darts({close}){
     const flick=stroke(p.samples)
     if(!flick){warn('Puść w ruchu ↑');return}
     const shot=launch(aim,flick.pace,flick.slope)
+    animate(shot)
+  }
+  function animate(shot){
     const next=record(g,shot)
     lock(true)
     audio.current?.launch(shot.speed)
     const kind=reaction(next)
     const start=performance.now()
-    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduce=(cpu&&fast)||window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let landed=false
     function frame(t){
       const v=view(shot,t-start,reduce)
       v.kind=kind
       v.training=g.mode==='training'
       camera.current.style.transform='translate('+v.panX/4.8+'%,'+v.panY/4.8+'%) scale('+v.zoom+')'
-      if(v.f<1)paintDarts(overlay.current,g.turn,null,v,look)
+      if(v.f<1)paintDarts(overlay.current,g.turn,null,v,skin)
       else{
         if(!landed){
-          landed=true;set(next);mark(kind)
-          audio.current?.land(kind,shot.speed)
+          landed=true
+          if(cpu)changeBot({...bot,game:next})
+          else set(next)
+          mark(kind)
+          audio.current?.land(cpu&&next.over?'single':kind,shot.speed)
         }
-        paintDarts(overlay.current,next.turn,null,v,look)
+        paintDarts(overlay.current,next.turn,null,v,skin)
         if(v.done){
           camera.current.style.transform=''
           mark(false);lock(false);return
@@ -176,7 +202,7 @@ export default function Darts({close}){
       {last&&impact&&!waiting&&<div className="dtHit" data-kind={impact} key={g.count}>{last.hit.label}{last.hit.points>0&&<b> +{last.hit.points} pkt</b>}</div>}
       {waiting&&!busy&&<div className="dtCall" key={g.count} data-kind={kind} role="status">
         <div className="dtBanner">
-          <span>{headline}</span>
+          <span>{cpu&&g.over?'Rywal wygrywa':headline}</span>
           <b>{visit}{visit===180?'!':''}</b>
           <span>{g.bust?'Wynik przywrócony':g.turn.map(d=>d.hit.label).join(' · ')}</span>
         </div>
@@ -184,17 +210,24 @@ export default function Darts({close}){
     </div>
     <div className="dtDock">
       <div className="dtScore" aria-live="polite">
-        <div className="dtMain"><small>{label}</small><b key={value}>{value}</b></div>
+        {bot?<div className="dtDuel">
+          <div className={!cpu?'active':''}><small>Ty</small><b>{human.remaining}</b></div>
+          <div className={cpu?'active':''}><small>{bot.player.name.split(' ').slice(1).join(' ')}</small><b>{bot.game.remaining}</b></div>
+        </div>:<div className="dtMain"><small>{label}</small><b key={value}>{value}</b></div>}
         <div className="dtVisit">
-          <div><small>{last&&g.mode==='training'?'Od celu '+Math.round(Math.hypot(last.errorX,last.errorY))+' mm':g.mode==='high'?'Suma '+g.total:'Runda '+(Math.floor((g.count-g.turn.length)/3)+1)}</small><strong>{g.bust?'0 pkt':'Seria +'+visit}</strong></div>
+          <div><small>{bot?(cpu?'Rywal':'Twój ruch'):last&&g.mode==='training'?'Od celu '+Math.round(Math.hypot(last.errorX,last.errorY))+' mm':g.mode==='high'?'Suma '+g.total:'Runda '+(Math.floor((g.count-g.turn.length)/3)+1)}</small><strong>{g.bust?'0 pkt':'Seria +'+visit}</strong></div>
           <div>{[0,1,2].map(i=><span key={i} className={g.turn[i]?'dtFilled'+(impact&&i===g.turn.length-1?' dtLatest':''):''}>{g.turn[i]?.hit.label||'–'}</span>)}</div>
         </div>
       </div>
       <div className="dtPad">
-        {waiting?<div className="dtCollect">
-          <strong>{g.over?'Koniec • '+g.total+' pkt w '+g.count+' rzutach':g.bust?'Spalona seria • wynik przywrócony':g.mode==='high'?'Łącznie '+g.total+' pkt':'Seria · '+visit+' pkt'}</strong>
-          <small>Najlepsza seria {g.best} · Średnia na 3 lotki {(g.total*3/g.count).toFixed(1)}</small>
-          <button disabled={busy} onClick={()=>g.over?reset(g.mode):set(collect(g))}><RotateCcw size={17}/>{g.over?'Zagraj ponownie':'Zbierz lotki'}</button>
+        {cpu&&!g.over?<div className="dtCollect">
+          <strong>{bot.player.name}</strong><small>Forma · {['słaba','obniżona','normalna','dobra','świetna'][bot.form+2]}</small>
+          <small>{waiting?(g.bust?'Spalona seria':'Seria · '+visit+' pkt'):'Rzut '+(g.turn.length+1)+' z 3'}</small>
+          <button aria-pressed={fast} onClick={()=>speedUp(!fast)}>{fast?'Zwolnij rzuty':'Przyspiesz rzuty'}</button>
+        </div>:waiting?<div className="dtCollect">
+          <strong>{bot&&g.over?(cpu?'Wygrywa '+bot.player.name:'Wygrywasz!'):g.over?'Koniec • '+g.total+' pkt w '+g.count+' rzutach':g.bust?'Spalona seria • wynik przywrócony':g.mode==='high'?'Łącznie '+g.total+' pkt':'Seria · '+visit+' pkt'}</strong>
+          {bot&&g.over?<small>Średnia na 3 lotki · Ty {(human.total*3/human.count).toFixed(1)} · Rywal {bot.game.count?(bot.game.total*3/bot.game.count).toFixed(1):'–'}</small>:<small>Najlepsza seria {g.best} · Średnia na 3 lotki {(g.total*3/g.count).toFixed(1)}</small>}
+          <button disabled={busy} onClick={()=>g.over?reset(g.mode,bot?.player):advance()}><RotateCcw size={17}/>{g.over?(bot?'Rewanż':'Zagraj ponownie'):bot?'Ruch rywala':'Zbierz lotki'}</button>
         </div>:<div className="dtFlick" {...controls('throw')}>
           <div><small><Target size={15}/> Cel · {goal.label}</small><b>{focus?'Dostosuj cel':'Dotknij tarczy'}</b><span>{x01&&finish?'Zakończ na '+finish:'Przytrzymaj dla lupy'}</span></div>
           <canvas ref={grip} width="180" height="360"/>
@@ -207,7 +240,7 @@ export default function Darts({close}){
       resume={(g.count||g.mode!=='training')&&!g.over?g.mode:null}
       play={()=>{if(g.over)reset('training');else setHome(false)}}
       players={()=>show('players')} workshop={()=>show('looks')} options={()=>show(true)}/>}
-    {menu==='players'&&<Roster back={()=>show(false)}/>}
+    {menu==='players'&&<Roster ongoing={(human.count>0||!!bot)&&!g.over} start={reset} back={()=>show(false)}/>}
     {menu==='looks'&&<Workshop initial={look} onCancel={()=>show(false)} onApply={value=>{
       setLook(value)
       warn(saveStyle(value)?'':'Zapis niedostępny')
@@ -221,7 +254,7 @@ export default function Darts({close}){
       <p>W 301 i 501 zejdź dokładnie do zera, kończąc na podwójnym polu lub środku tarczy. Przekroczenie zera, pozostawienie 1 lub złe zakończenie anuluje całą serię.</p>
       <p>W treningu błękitny znacznik po rzucie pokazuje, gdzie celowałeś. Odległość od celu zobaczysz w milimetrach.</p>
       <p>W trybie 15 lotek zdobądź jak najwięcej punktów. Trening trwa bez limitu.</p>
-      {g.count>0&&!g.over&&<p>Wybór wariantu rozpocznie nową rozgrywkę.</p>}
+      {(human.count>0||bot)&&!g.over&&<p>Wybór wariantu rozpocznie nową rozgrywkę.</p>}
       <div>{['training','high','301','501'].map(id=><button key={id} onClick={()=>reset(id)}>{modes[id]}</button>)}</div>
     </div></div>}
   </div>
