@@ -86,3 +86,15 @@
 .dtStudio canvas{top:12px;align-self:start}
 .dtStudio .dtApply{grid-row:4;align-self:start}
 }
+.dtCircuit .dtGear{max-width:560px}
+.dtGear>canvas{width:100%;height:min(17dvh,130px);object-fit:contain;background:radial-gradient(ellipse at 75% 55%,color-mix(in srgb,var(--tint) 35%,transparent),transparent 65%),#080b24;border-radius:16px}
+.dtGear article{min-height:0;flex:1}
+.dtGear .dtPartTabs,.dtParts,.dtTour nav.dtKinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dtTour nav.dtKinds{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dtGear .dtParts button{flex-direction:column;min-width:0;background:#191942;border:1px solid #5f5190;padding:10px 0}
+.dtParts i{width:34px;height:34px;border-radius:50%;box-shadow:inset 2px 2px 3px #ffffff77}
+.dtParts small{display:flex;align-items:center;color:#ffdd79;gap:3px}
+.dtGear .dtParts button[aria-pressed=true]{background:#153552;border-color:#76efff}
+.dtGear select{color:white;background:#191942;border-radius:10px;padding:8px;max-width:100%;font-size:16px}
+.dtGear [role=status]{font-size:13px;text-align:center;color:#ffe395}
+@media(max-height:520px){.dtCircuit .dtGear{overflow:auto;display:block}.dtGear article{overflow:visible}.dtGear>canvas{position:sticky;top:0}}

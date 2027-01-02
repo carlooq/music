@@ -22,7 +22,7 @@ export async function tourRequest({database,headers,uid,keys,input,send,now}){
       const id=doc.name.split('/').pop()
       try{
         const data=read(doc,id)
-        if(data.total)rows.push({name:doc.fields.username?.stringValue||'Gracz',me:id===uid,total:data.total,season:data.seasons[season]||0})
+        if(data.total)rows.push({country:data.country||'PL',name:doc.fields.username?.stringValue||'Gracz',me:id===uid,total:data.total,season:data.seasons[season]||0})
       }catch{continue}
     }
     return send(200,{rows,season})
@@ -34,6 +34,7 @@ export async function tourRequest({database,headers,uid,keys,input,send,now}){
     const doc=await response.json()
     const data=read(doc,uid)
     const payload={week,season,events,data}
+    if(input.action==='kit')return send(200,{owned:data.owned,look:data.look,country:data.country||'PL'})
     if(input.action==='load')return send(200,payload)
     const update=applyTour(data,input,now)
     if(!update)return send(409,payload)

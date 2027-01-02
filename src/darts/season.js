@@ -3,7 +3,7 @@ import {roster} from './roster.js'
 // Index zero is always the user's Tour Card. Keep IDs stable across saves.
 export const players=[{name:'Ty',id:'me'},...roster,...Array.from({length:31},(_,i)=>({
   name:['Kamil','Tobias','Oscar','Max','Daniel','Alex'][i%6]+' '+['Winter','Fox','Keller','Silva','Brun','Marin'][Math.floor(i/6)],
-  id:'qualifier-'+i,rookie:true
+  country:['DE','ENG','NL','PT','FR','ES'][Math.floor(i/6)],id:'qualifier-'+i,rookie:true
 }))]
 export const cash=n=>n.toLocaleString('pl-PL')+' H£'
 export const stages={2:'Finał',4:'Półfinał',8:'Ćwierćfinał'}

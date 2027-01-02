@@ -1,3 +1,5 @@
+import {MyCountry} from './MyCountry.jsx'
+import {named,flag} from './countries.js'
 import Online from './Online.jsx'
 import {Stats} from './Stats.jsx'
 import {line} from './stats.js'
@@ -9,11 +11,11 @@ import {scoreboard} from './scoreboard.js'
 import {stroke,view,fineAim} from './flight.js'
 import {board} from './board.js'
 import {paintDarts,dart,loupe} from './dart.js'
-import Tour from './Tour.jsx'
+import Tour,{tourRequest} from './Tour.jsx'
 import Lobby from './Lobby.jsx'
 import Roster from './Roster.jsx'
 import Workshop from './Workshop.jsx'
-import {colors,restoreStyle,saveStyle} from './style.js'
+import {colors,equipped,standard} from './style.js'
 import './darts.css'
 import './career.css'
 
@@ -33,15 +35,29 @@ function correction({errorX:x,errorY:y}){
   return y>0?'Trochę szybciej':'Trochę wolniej'
 }
 const center={x:0,y:0}
+function useKit(inherited){
+  const [kit,setKit]=useState(null)
+  useEffect(()=>{
+    if(inherited)return
+    let cancelled=false
+    tourRequest('kit').then(data=>{
+      if(!cancelled)setKit(current=>current||{look:equipped(data),country:data.country})
+    }).catch(()=>{})
+    return ()=>{cancelled=true}
+  },[inherited])
+  return [inherited||kit||{look:standard,country:'PL'},setKit]
+}
 export function GuestDarts({close}){
-  return <div className="dartLab"><Online guest back={close} renderMatch={session=><Darts key={session.key} competition={session} close={close}/>}/></div>
+  const [kit]=useKit()
+  return <div className="dartLab"><Online country={kit.country} guest back={close} renderMatch={session=><Darts key={session.key} competition={{...session,kit}} close={close}/>}/></div>
 }
 
 export default function Darts({close,competition=null}){
   const inputs=useRef([]),rolls=useRef([])
   const [sync,status]=useState('')
   const [home,setHome]=useState(!competition)
-  const [look,setLook]=useState(restoreStyle)
+  const [kit,setKit]=useKit(competition?.kit)
+  const {look,country}=kit
   const [bot,changeBot]=useState(()=>competition?{
     ...startOpponent(competition.player,competition.match.human.mode),
     game:competition.match.computer,form:competition.match.form
@@ -245,8 +261,8 @@ export default function Darts({close,competition=null}){
     <div className="dtDock">
       <div className="dtScore" aria-live="polite">
         {bot?<div className="dtDuel">
-          <div className={!cpu?'active':''}><small>Ty</small><b>{human.remaining}</b></div>
-          <div className={cpu?'active':''}><small>{competition?.online?bot.player.name:bot.player.name.split(' ').slice(1).join(' ')}</small><b>{bot.game.remaining}</b></div>
+          <div className={!cpu?'active':''}><small>{flag(country)} Ty</small><b>{human.remaining}</b></div>
+          <div className={cpu?'active':''}><small>{flag(bot.player.country)} {competition?.online?bot.player.name:bot.player.name.split(' ').slice(1).join(' ')}</small><b>{bot.game.remaining}</b></div>
         </div>:<div className="dtMain"><small>{label}</small><b key={value}>{value}</b></div>}
         <div className="dtVisit">
           <div><small>{bot?(cpu?'Rywal':'Twój ruch'):last&&g.mode==='training'?'Od celu '+Math.round(Math.hypot(last.errorX,last.errorY))+' mm':g.mode==='high'?'Suma '+g.total:'Runda '+(Math.floor((g.count-g.turn.length)/3)+1)}</small><strong>{g.bust?'0 pkt':'Seria +'+visit}</strong></div>
@@ -255,11 +271,11 @@ export default function Darts({close,competition=null}){
       </div>
       <div className="dtPad">
         {cpu&&!g.over?<div className="dtCollect">
-          <strong>{bot.player.name}</strong><small>Forma · {['słaba','obniżona','normalna','dobra','świetna'][bot.form+2]}</small>
+          <strong>{named(bot.player)}</strong><small>Forma · {['słaba','obniżona','normalna','dobra','świetna'][bot.form+2]}</small>
           <small>{waiting?(g.bust?'Spalona seria':'Seria · '+visit+' pkt'):'Rzut '+(g.turn.length+1)+' z 3'}</small>
           <button aria-pressed={fast} onClick={()=>speedUp(!fast)}>{fast?'Zwolnij rzuty':'Przyspiesz rzuty'}</button>
         </div>:waiting?<div className="dtCollect">
-          <strong>{bot&&g.over?(cpu?'Leg dla '+bot.player.name:'Wygrywasz leg!'):g.over?'Koniec • '+g.total+' pkt w '+g.count+' rzutach':g.bust?'Spalona seria • wynik przywrócony':g.mode==='high'?'Łącznie '+g.total+' pkt':'Seria · '+visit+' pkt'}</strong>
+          <strong>{bot&&g.over?(cpu?'Leg dla '+named(bot.player):'Wygrywasz leg!'):g.over?'Koniec • '+g.total+' pkt w '+g.count+' rzutach':g.bust?'Spalona seria • wynik przywrócony':g.mode==='high'?'Łącznie '+g.total+' pkt':'Seria · '+visit+' pkt'}</strong>
           {bot&&g.over?<small>Średnia na 3 lotki · Ty {(human.total*3/human.count).toFixed(1)} · Rywal {bot.game.count?(bot.game.total*3/bot.game.count).toFixed(1):'–'}</small>:<small>Najlepsza seria {g.best} · Średnia na 3 lotki {(g.total*3/g.count).toFixed(1)}</small>}
           {competition?<button disabled={busy||(!cpu&&(!sync||sync==='saving'))} onClick={()=>{
             if(sync==='error')submitVisit()
@@ -290,18 +306,17 @@ export default function Darts({close,competition=null}){
       resume={(g.count||g.mode!=='training')&&!g.over?g.mode:null}
       play={()=>{if(g.over)reset('training');else setHome(false)}}
       online={()=>show('online')} tour={()=>show('tour')} shop={()=>show('shop')} ranking={()=>show('ranking')} players={()=>show('players')} workshop={()=>show('looks')} options={()=>show(true)}/>}
-    {['tour','shop','ranking'].includes(menu)&&<Tour initialTab={menu} look={look} equip={s=>{setLook(s);saveStyle(s)}} back={()=>show(false)} renderMatch={session=><Darts key={session.key} competition={{...session,muted:mute}} close={session.leave}/>}/>}
-    {menu==='online'&&<Online back={()=>show(false)} renderMatch={session=><Darts key={session.key} competition={{...session,muted:mute}} close={session.leave}/>}/>}
+    {['tour','ranking'].includes(menu)&&<MyCountry.Provider value={country}><Tour initialTab={menu} back={()=>show(false)} renderMatch={session=><Darts key={session.key} competition={{...session,kit,muted:mute}} close={session.leave}/>}/></MyCountry.Provider>}
+    {menu==='online'&&<Online country={country} back={()=>show(false)} renderMatch={session=><Darts key={session.key} competition={{...session,kit,muted:mute}} close={session.leave}/>}/>}
     {!competition&&bot&&g.over&&!busy&&!home&&<div className="dtCurtain dtCircuit"><section className="dtTour dtRoom"><article><section>
-      <h2>{cpu?'Wygrywa '+bot.player.name:'Wygrywasz!'}</h2>
-      <Stats pair={[line(human),line(bot.game)]} names={['Ty',bot.player.name]}/>
+      <h2>{cpu?'Wygrywa '+named(bot.player):'Wygrywasz!'}</h2>
+      <Stats pair={[line(human),line(bot.game)]} names={[flag(country)+' Ty',named(bot.player)]}/>
       <button className="dtEnter" onClick={()=>reset(g.mode,bot.player)}>Rewanż</button>
       <button onClick={returnHome}>Menu główne</button>
     </section></article></section></div>}
     {menu==='players'&&<Roster ongoing={(human.count>0||!!bot)&&!g.over} start={reset} back={()=>show(false)}/>}
-    {menu==='looks'&&<Workshop initial={look} onCancel={()=>show(false)} onApply={value=>{
-      setLook(value)
-      warn(saveStyle(value)?'':'Zapis niedostępny')
+    {['looks','shop'].includes(menu)&&<Workshop store={menu==='shop'} onCancel={()=>show(false)} onApply={(look,country)=>{
+      setKit({look,country})
       show(false)
     }}/>}
     {menu===true&&<div className="dtCurtain"><div className="dtMenu">

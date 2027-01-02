@@ -1,3 +1,5 @@
+import {MyCountry} from './MyCountry.jsx'
+import {named,flag} from './countries.js'
 import React from 'react'
 import {combine} from './stats.js'
 import {players} from './season.js'
@@ -17,13 +19,14 @@ export function Stats({pair,names}){
   </div>
 }
 export function Reports({reports}){
+  const me=flag(React.useContext(MyCountry))+' Ty'
   if(!reports?.length)return null
   return <details className="dtReports">
     <summary>Statystyki turnieju · {reports.length}</summary>
-    <Stats names={['Ty','Rywale']} pair={[0,1].map(i=>combine(...reports.map(r=>r.pair[i])))}/>
+    <Stats names={[me,'Rywale']} pair={[0,1].map(i=>combine(...reports.map(r=>r.pair[i])))}/>
     {reports.slice().reverse().map(({title,id,score,pair},i)=><details key={i}>
-      <summary>{title} · {players[id].name} · {score.join('–')}</summary>
-      <Stats names={['Ty',players[id].name]} pair={pair}/>
+      <summary>{title} · {named(players[id])} · {score.join('–')}</summary>
+      <Stats names={[me,named(players[id])]} pair={pair}/>
     </details>)}
   </details>
 }

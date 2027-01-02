@@ -1,3 +1,4 @@
+import {flag} from './countries.js'
 import React,{useEffect,useRef,useState} from 'react'
 import {doc,onSnapshot} from 'firebase/firestore'
 import {X} from 'lucide-react'
@@ -8,7 +9,7 @@ import {line} from './stats.js'
 
 const key=()=> 'hit.darts.room.'+auth.currentUser?.uid
 function savedCode(){try{return localStorage.getItem(key())||''}catch{return ''}}
-export default function Online({back,renderMatch,guest}){
+export default function Online({back,renderMatch,guest,country}){
   const [room,setRoom]=useState(null),[code,type]=useState(savedCode)
   const [error,warn]=useState(''),[busy,wait]=useState(false),[confirm,ask]=useState(false)
   const locked=useRef(false)
@@ -22,7 +23,7 @@ export default function Online({back,renderMatch,guest}){
   async function send(action){
     if(locked.current)return
     locked.current=true;wait(true)
-    try{update(await tourRequest(action,{code,online:true,version:room?.version}))}
+    try{update(await tourRequest(action,{country,code,online:true,version:room?.version}))}
     catch{warn('Nie udało się otworzyć pokoju. Sprawdź kod, połączenie i dostępność miejsca.')}
     finally{wait(false);locked.current=false}
   }
@@ -49,7 +50,7 @@ export default function Online({back,renderMatch,guest}){
     return renderMatch({
       online:true,key:room.code+'-'+room.version,name:'501 · '+room.code,
       stage:room.last?'Rywal · '+room.last.points+' pkt':'Twój ruch',
-      player:{name:room.names[other],id:'online'},
+      player:{name:room.names[other],country:room.countries?.[other]||'PL',id:'online'},
       match:{human:room.games[room.me],computer:room.games[other],form:0},
       async submit(darts){
         const next=await tourRequest('throw',{online:true,code,version:room.version,darts})
@@ -59,6 +60,7 @@ export default function Online({back,renderMatch,guest}){
       leave:back
     })
   }
+  const names=room?.names.map((name,i)=>flag(room.countries?.[i]||"PL")+" "+name)
   return <div className="dtCurtain dtCircuit">
     <section className="dtTour dtRoom" role="dialog" aria-label="Pojedynek online">
       <header><strong>Darts <em>Online</em></strong><button onClick={back} aria-label="Wyjdź"><X/></button></header>
@@ -74,11 +76,11 @@ export default function Online({back,renderMatch,guest}){
           {room.names.length<2?<><p>Przekaż znajomemu kod. W Hitsteriadzie wybiera Minigry → Darts → Dołącz. Ty zaczynasz po jego wejściu.</p>
             <button className="dtEnter" onClick={async()=>{try{await navigator.clipboard.writeText(code);warn('Skopiowano kod')}catch{warn('Przepisz kod widoczny powyżej.')}}}>Kopiuj kod</button>
           </>:<>
-            <h2>{room.winner==null?'Rzuca '+room.names[room.turn]:room.winner===room.me?'Wygrywasz!':'Wygrywa '+room.names[room.winner]}</h2>
+            <h2>{room.winner==null?'Rzuca '+names[room.turn]:room.winner===room.me?'Wygrywasz!':'Wygrywa '+names[room.winner]}</h2>
             {room.resigned&&<p>Mecz zakończony przez poddanie.</p>}
-            {room.last&&<p>{room.names[room.last.player]} · {room.last.labels.join(' / ')} · {room.last.bust?'Spalona seria':room.last.points+' pkt'}</p>}
+            {room.last&&<p>{names[room.last.player]} · {room.last.labels.join(' / ')} · {room.last.bust?'Spalona seria':room.last.points+' pkt'}</p>}
             <div className="dtPay">Pozostało<b>{room.games.map(g=>g.remaining).join(' – ')}</b></div>
-            <Stats pair={room.games.map(line)} names={room.names}/>
+            <Stats pair={room.games.map(line)} names={names}/>
           </>}
           {room.winner==null?<><button disabled={busy} onClick={()=>send('read')}>Odśwież</button>
             {room.names.length===2&&<button disabled={busy} onClick={()=>confirm?send('resign'):ask(true)}>{confirm?'Potwierdź poddanie':'Poddaj mecz'}</button>}</>:

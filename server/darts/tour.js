@@ -1,7 +1,8 @@
+import {countries} from '../../src/darts/countries.js'
 import {newSeason,start,finishLeg,concede} from './season.js'
 import {schedule,entry,players} from '../../src/darts/season.js'
 import {career} from '../../src/darts/career.js'
-import {shop} from '../../src/darts/style.js'
+import {shop,inventory,standard} from '../../src/darts/style.js'
 import {fresh,collect,record} from '../../src/darts/game.js'
 import {visit} from './visit.js'
 import {startOpponent,computerShot,profile} from '../../src/darts/opponent.js'
@@ -107,10 +108,16 @@ export function applyTour(data,input,now,rng=Math.random){
   let rolls=[]
   const endLeg=won=>s?finishLeg(s,won,rng):finishMatch(next,won,rng)
   if(input.action==='buy'){
-    const item=shop.find(i=>i.pattern===input.pattern)
-    if(!item||next.owned.includes(item.pattern)||next.wallet<item.price)return null
+    const item=shop.find(i=>i.id===(input.item??input.pattern))
+    if(!item||next.owned.includes(item.id)||next.wallet<item.price)return null
     next.wallet-=item.price
-    next.owned.push(item.pattern)
+    next.owned.push(item.id)
+  }else if(input.action==='equip'){
+    const available=inventory(next)
+    if(!Object.keys(standard).every(field=>available.some(p=>p.field===field&&p.index===input.look?.[field])))return null
+    if(typeof input.country!=='string'||!Object.hasOwn(countries,input.country))return null
+    next.look=Object.fromEntries(Object.keys(standard).map(k=>[k,input.look[k]]))
+    next.country=input.country
   }else if(input.action==='career'){
     if(s||run?.match)return null
     next.circuit=newSeason()

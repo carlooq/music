@@ -1,3 +1,4 @@
+import {named} from './countries.js'
 import React,{useState,useRef} from 'react'
 import {profile} from './opponent.js'
 import {Search,X,ChevronRight} from 'lucide-react'
@@ -14,7 +15,7 @@ export default function Roster({back,start,ongoing}){
       <section role="dialog" aria-modal="true" aria-label="Sparing" className="dtRoster dtOpponent">
         <header><button aria-label="Wróć do listy" onClick={()=>pick(null)}><X/></button>
           <small>Sparing · 1 leg</small>
-          <h2>{picked.name}</h2>
+          <h2>{named(picked)}</h2>
           <p>Parametry symulacji w grze (1–99)</p>
         </header>
         {[[stats.accuracy,'Celność'],[stats.doubles,'Pola podwójne'],[stats.nerve,'Odporność na presję']].map(([value,label])=>
@@ -36,7 +37,7 @@ export default function Roster({back,start,ongoing}){
       <label><Search size={18}/><input type="search" aria-label="Szukaj zawodnika" placeholder="Imię lub nazwisko" value={query} onChange={e=>{search(e.target.value);list.current.scrollTop=0}}/></label>
       <div>{['Wszyscy','Polska'].map((name,i)=><button key={name} aria-pressed={poland===!!i} onClick={()=>{filter(!!i);list.current.scrollTop=0}}>{name} · {i?roster.filter(p=>p.polish).length:roster.length}</button>)}</div>
       <ul ref={list}>
-        {players.map(p=><li key={p.id}><button onClick={()=>pick(p)}><b>{p.name}{p.polish&&' 🇵🇱'}</b><span>{p.rank?'PDC #'+p.rank:'Polska'}</span><ChevronRight size={15}/></button></li>)}
+        {players.map(p=><li key={p.id}><button onClick={()=>pick(p)}><b>{named(p)}</b><span>{p.rank?'PDC #'+p.rank:'Polska'}</span><ChevronRight size={15}/></button></li>)}
         {!players.length&&<li>Brak wyników</li>}
       </ul>
     </section>

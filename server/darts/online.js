@@ -1,3 +1,4 @@
+import {countries} from '../../src/darts/countries.js'
 import {randomInt} from 'node:crypto'
 import {fresh,collect,turnSum} from '../../src/darts/game.js'
 import {visit} from './visit.js'
@@ -6,14 +7,15 @@ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const codeForRoom=()=>Array.from({length:7},()=>alphabet[randomInt(alphabet.length)]).join('')
 const ttl=24*3600000
 export function changeRoom(room,input,uid,name,now){
+  const country=typeof input.country==='string'&&Object.hasOwn(countries,input.country)?input.country:'PL'
   if(!room){
     if(input.action!=='create')return null
-    return {users:[uid],names:[name],games:[fresh('501'),fresh('501')],version:1,turn:0,expires:now+ttl}
+    return {users:[uid],countries:[country],names:[name],games:[fresh('501'),fresh('501')],version:1,turn:0,expires:now+ttl}
   }
   if(room.expires<=now)return null
   const i=room.users.indexOf(uid)
   if(input.action==='join'&&i<0&&room.users.length===1&&room.winner==null){
-    return {...room,users:[...room.users,uid],names:[...room.names,name],version:room.version+1}
+    return {...room,users:[...room.users,uid],countries:[room.countries?.[0]||'PL',country],names:[...room.names,name],version:room.version+1}
   }
   if(i<0)return null
   if(['join','read'].includes(input.action))return room

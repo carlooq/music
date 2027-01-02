@@ -1,34 +1,48 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {colors,metals,patterns,standard,saveStyle,restoreStyle} from './style.js'
+import {parts,shop,inventory,equipped,standard} from './style.js'
+import {players} from './season.js'
+import {countries,flag} from './countries.js'
+import {applyTour,initial} from '../../server/darts/tour.js'
 
-test('Dart combinations survive a reload, invalid preferences fall back safely',t=>{
-  let stored
-  const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
-  t.after(()=>{
-    if(previous)Object.defineProperty(globalThis,'localStorage',previous)
-    else delete globalThis.localStorage
-  })
-  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
-    setItem(key,value){stored={key,value}},
-    getItem(key){return stored?.key===key?stored.value:null}
-  }})
-  assert.deepEqual(restoreStyle(),standard)
-  for(const color of colors.keys())for(const metal of metals.keys())for(const pattern of patterns.keys()){
-    const style={color,metal,pattern}
-    assert.ok(saveStyle(style))
-    assert.deepEqual(restoreStyle(),style)
+test('One free starter per category and no unowned or invalid parts after reload',()=>{
+  const data=initial()
+  assert.equal(inventory(data).length,6)
+  assert.equal(shop.length,45)
+  assert.equal(new Set(parts.map(p=>p.id)).size,parts.length)
+  assert.deepEqual(equipped(data),standard)
+  assert.deepEqual(equipped({...data,look:{color:0,pattern:0,metal:0,shaft:1,grip:-1,shape:2}}),standard)
+  assert.ok(shop.every(p=>Number.isInteger(p.price)&&p.price>0))
+})
+
+test('All accessories require a server-priced purchase and persist on the account',()=>{
+  const act=(data,body)=>applyTour(data,{version:data.version,...body},Date.now())?.data
+  let data={...initial(),wallet:200000,total:200000}
+  for(const p of shop){
+    const outfit={...equipped(data),[p.field]:p.index}
+    const equip={action:'equip',look:outfit,country:'PL'}
+    const buy={action:'buy',item:p.id,price:0}
+    assert.equal(act(data,equip),undefined)
+    assert.equal(act({...data,wallet:p.price-1},buy),undefined)
+    const balance=data.wallet
+    data=act(data,buy)
+    assert.equal(data.wallet,balance-p.price)
+    assert.equal(data.total,200000)
+    assert.equal(act(data,buy),undefined)
+    data=JSON.parse(JSON.stringify(act(data,equip)))
+    assert.deepEqual(equipped(data),outfit)
   }
-  const custom={color:11,metal:4,pattern:10,grip:2,shape:2,shaft:9}
-  assert.ok(saveStyle(custom))
-  assert.deepEqual(restoreStyle(),custom)
-  assert.ok(saveStyle({...standard,grip:4,shape:-1,shaft:99}))
-  assert.deepEqual(restoreStyle(),standard)
-  for(const value of ['{','null','{"metal":2,"pattern":0,"color":-1}','{"color":1,"metal":1,"pattern":100}']){
-    stored.value=value
-    assert.deepEqual(restoreStyle(),standard)
+  assert.equal(act(data,{action:'buy',item:'color-12'}),undefined)
+  assert.equal(act(data,{action:'equip',look:standard,country:'invalid'}),undefined)
+  const legacy={...initial(),owned:[3,4,5,8,9,10]}
+  assert.equal(inventory(legacy).length,12)
+  assert.equal(act(legacy,{action:'equip',country:'NL',look:{...standard,pattern:4}}).look.pattern,4)
+})
+
+test('Every real and synthetic opponent represents a country',()=>{
+  for(const p of players.slice(1)){
+    assert.ok(countries[p.country],p.name)
+    assert.ok(flag(p.country),p.name)
   }
-  Object.defineProperty(globalThis,'localStorage',{get(){throw Error('disabled')}})
-  assert.equal(saveStyle(standard),false)
-  assert.deepEqual(restoreStyle(),standard)
+  assert.deepEqual(players.slice(1,6).map(p=>p.country),['ENG','NL','WLS','ENG','WLS'])
 })

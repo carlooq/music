@@ -1,8 +1,8 @@
 import {Reports,Stats} from './Stats.jsx'
 import React,{useEffect,useState} from 'react'
 import {X,Trophy,ChevronRight} from 'lucide-react'
-import {shop,patterns} from './style.js'
-import {dart} from './dart.js'
+import {flag,named} from './countries.js'
+import {MyCountry} from './MyCountry.jsx'
 import {players,schedule,entry,day,standings,roundName} from "./season.js"
 import {auth} from '../firebase-config.js'
 
@@ -18,10 +18,11 @@ export async function tourRequest(action,body={}){
   return res.json()
 }
 
-const player=id=>players[id].name
+function MyName(){return <>{flag(React.useContext(MyCountry))} Ty</>}
+const player=id=>id===0?<MyName/>:named(players[id])
 const score=r=>r.set?'Sety '+r.score.join('–')+' · Legi '+r.legs.join('–'):'Legi '+r.score.join('–')
 const tabs={tour:'Sezon',calendar:'Kalendarz',ranking:'Ranking',history:'Historia'}
-const kinds={world:'Świat',pro:'ProTour',pc:'PC',et:'Europa'}
+const kinds={world:'Świat',pro:'ProTour',pc:'Players Championship',et:'European Tour'}
 function Draw({rounds}){
   if(!rounds?.length)return null
   return <details><summary>Drabinka i wyniki</summary>
@@ -39,8 +40,8 @@ function Board({s}){
   const rows=standings(s,kind)
   const me=rows.find(p=>!p.id)
   return <>
-    <nav>{Object.entries(kinds).map(([id,title])=><button key={id} aria-pressed={kind===id} onClick={()=>pick(id)}>{title}</button>)}</nav>
-    <p>{{world:'Order of Merit · dwa ostatnie sezony krocząco. Wcześniejsze wyniki rywali są symulowane.',pro:'Ostatnie 12 miesięcy · Players Championship i European Tour.',pc:'Players Championship · TOP 64 sezonu gra w finałach.',et:'European Tour · TOP 32 sezonu gra w Dortmundzie.'}[kind]}</p>
+    <nav className="dtKinds">{Object.entries(kinds).map(([id,title])=><button key={id} aria-pressed={kind===id} onClick={()=>pick(id)}>{title}</button>)}</nav>
+    <p>{{world:'Order of Merit · dwa ostatnie sezony krocząco. Wcześniejsze wyniki rywali są symulowane.',pro:'Ostatnie 12 miesięcy · Players Championship i European Tour.',pc:'Liczą się wyłącznie nagrody z 34 turniejów Players Championship w tym sezonie. TOP 64 awansuje do Players Championship Finals.',et:'Liczą się wyłącznie nagrody z 15 turniejów European Tour w tym sezonie. TOP 32 awansuje do European Championship w Dortmundzie.'}[kind]}</p>
     <div className="dtPay dtMine">Twoja pozycja {me.money?'#'+me.rank:'· bez nagród'}<b>{cash(me.money)}</b></div>
     {rows.filter(p=>p.money||!p.id).map(({id,rank,money},i)=>{
       const move=kind==='world'&&s.moves[i]
@@ -53,7 +54,7 @@ function Calendar({s,home}){
     const row=i<s.index?s.results.at(i-s.index):null
     return <details className={'dtDate '+(i===s.index?'dtMine':'')} key={i}>
       <summary><small>{day(e)}</small> {e.name}
-        <span>{row?'🏆 '+player(row.winner)+' · '+row.place:i===s.index?'Teraz · '+entry(s):e.size+' zawodników'}</span>
+        <span>{row?<>🏆 {player(row.winner)} · {row.place}</>:i===s.index?'Teraz · '+entry(s):e.size+' zawodników'}</span>
       </summary>
       <p>{e.rule}</p>
       <div className="dtPay">Zwycięzca<b>{cash(e.prizes.at(-1))}</b></div>
@@ -69,7 +70,7 @@ function game(s){
     event:e.art,name:e.name,stage:score(r),index:s.index,leg:r.legCount}
 }
 
-export default function Tour({back,renderMatch,look,equip,initialTab='tour'}){
+export default function Tour({back,renderMatch,initialTab='tour'}){
   const [state,set]=useState(null),[pending,wait]=useState(true),[error,fail]=useState('')
   const [tab,select]=useState(initialTab),[session,play]=useState(null)
   const [report,showReport]=useState(null)
@@ -114,7 +115,7 @@ export default function Tour({back,renderMatch,look,equip,initialTab='tour'}){
   }
   if(report)return <div className="dtCurtain dtCircuit"><section className="dtTour"><article>
     <section><small>{report.title} · Wynik meczu</small><h2>{report.score.join(' – ')}</h2>
-    <Stats pair={report.pair} names={['Ty',player(report.id)]}/>
+    <Stats pair={report.pair} names={[player(0),player(report.id)]}/>
     <button className="dtEnter" onClick={()=>showReport(null)}>Dalej</button></section>
   </article></section></div>
   const previous=run?.rounds.flatMap(r=>r.games).filter(([a,b])=>!a||!b).at(-1)
@@ -123,11 +124,11 @@ export default function Tour({back,renderMatch,look,equip,initialTab='tour'}){
   const legacy=data?.run
   return <div className="dtCurtain dtCircuit">
     <section className="dtTour" role="dialog" aria-modal="true" aria-label="Darts">
-      <header><strong>{tab==='shop'?'Sklep':<>Kariera <em>solo</em></>}</strong><Trophy color="#ffdb75"/><b>{data?cash(data.wallet):'HitPounds'}</b><button aria-label="Wróć" onClick={back}><X/></button></header>
-      {tab!=='shop'&&<nav>{Object.entries(tabs).map(([id,label])=><button key={id} aria-pressed={tab===id} disabled={pending} onClick={()=>{ask(false);select(id)}}>{label}</button>)}</nav>}
+      <header><strong>Kariera <em>solo</em></strong><Trophy color="#ffdb75"/><b>{data?cash(data.wallet):'HitPounds'}</b><button aria-label="Wróć" onClick={back}><X/></button></header>
+      {<nav>{Object.entries(tabs).map(([id,label])=><button key={id} aria-pressed={tab===id} disabled={pending} onClick={()=>{ask(false);select(id)}}>{label}</button>)}</nav>}
       <article key={tab+'-'+s?.index+'-'+pending}>
       {pending?<p>Ładowanie…</p>:error?<><p>{error}</p><button onClick={()=>send('load')}>Odśwież</button></>:state&&<>
-        {!s&&tab!=='shop'&&tab!=='history'&&(legacy?.match?<section>
+        {!s&&tab!=='history'&&(legacy?.match?<section>
           <h2>{name(legacy.event)}</h2><p>Dokończ rozpoczęty turniej przed debiutem w sezonie.</p>
           <button className="dtEnter" onClick={()=>play({match:legacy.match,player:legacy.rounds.at(-1).bracket[1],stage:stages[legacy.stage],event:legacy.event,name:name(legacy.event)})}>Wznów mecz</button>
           <button onClick={()=>confirm?send('withdraw'):ask(true)}>{confirm?'Potwierdź rezygnację':'Wycofaj się'}</button>
@@ -152,7 +153,7 @@ export default function Tour({back,renderMatch,look,equip,initialTab='tour'}){
               <h2>{e.name}</h2><b>{cash(e.prizes.at(-1))}</b><span>Za zwycięstwo</span>
             </div>
             {run?<><div className="dtPay">{run.title}<b>{score(run)}</b></div>
-              <h2>Ty <em>vs</em> {player(run.opponent)}</h2>
+              <h2>{player(0)} <em>vs</em> {player(run.opponent)}</h2>
               {run.legCount%2===1&&run.match.human.count===0&&<p>Rywal rozpoczął leg serią za {run.match.computer.total} pkt.</p>}
               <p>501 · {run.set?'Do '+run.target+' setów, set do '+run.set+' wygranych legów':'Do '+run.target+' wygranych legów'}{e.type==='gp'?' · Zacznij i zakończ dublem':''}</p>
             </>:<><h2>{access}</h2><p>{e.rule}</p></>}
@@ -189,23 +190,8 @@ export default function Tour({back,renderMatch,look,equip,initialTab='tour'}){
           <small>Porównanie karier solo · wygrane turniejowe</small>
           <nav><button aria-pressed={!all} onClick={()=>history(false)}>Order of Merit · {leaders?.season}</button><button aria-pressed={all} onClick={()=>history(true)}>Hall of Fame</button></nav>
           {!rows.length&&<p>Brak nagród w tej klasyfikacji.</p>}
-          {rows.map((r,i)=><div className="dtPay" key={i}>{i+1}. {r.name}{r.me?' (Ty)':''}<b>{cash(all?r.total:r.season)}</b></div>)}
+          {rows.map((r,i)=><div className="dtPay" key={i}>{i+1}. {flag(r.country||'PL')} {r.name}{r.me?' (Ty)':''}<b>{cash(all?r.total:r.season)}</b></div>)}
           </>}</>}
-        {tab==='shop'&&<>
-          <small>Wzory piórek · HitPounds</small>
-          <p>Zakupy zmniejszają saldo portfela. Zarobki w rankingu zostają bez zmian.</p>
-          {shop.map(({pattern,price})=><section key={pattern}>
-            <div className="dtPay">{patterns[pattern]}<b>{cash(price)}</b></div>
-            <canvas width="820" height="210" ref={canvas=>{
-              if(!canvas)return
-              const c=canvas.getContext('2d')
-              c.clearRect(0,0,820,210)
-              dart(c,25,130,4.9,-.055,.99,.54,false,{...look,pattern})
-            }}/>
-            {data.owned.includes(pattern)?<button className="dtEnter" disabled={look.pattern===pattern} onClick={()=>equip({...look,pattern})}>{look.pattern===pattern?'Założono':'Załóż'}</button>:
-              <button className="dtEnter" disabled={data.wallet<price} onClick={()=>send('buy',{pattern})}>Kup za {cash(price)}</button>}
-          </section>)}
-        </>}
       </>}
       </article>
     </section>

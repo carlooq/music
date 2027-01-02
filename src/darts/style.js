@@ -11,7 +11,7 @@ export const colors=[
   ['Kobalt','#91bcff','#4141ff','#170844'],
   ['Róża','#ffe2d6','#f8829f','#852c67'],
   ['Grafit','#b6c5e1','#52607b','#101325'],
-
+  ['Biały','#ffffff','#e3e8ef','#778397']
 ]
 export const metals=[
   ['Tytan','#8597ae','#ffffff','#374965'],
@@ -19,27 +19,30 @@ export const metals=[
   ['Grafit','#243551','#8895af','#090f1c'],
   ['Miedź','#c5592c','#ffe5bb','#502217'],
   ['Chrom','#9ebbe2','#ffffff','#203960'],
-  ['Irys','#7548bd','#bffffc','#481947']
+  ['Irys','#7548bd','#bffffc','#481947'],
+  ['Stal','#87929d','#dce2e7','#454f5e']
 ]
 export const grips=['Pierścienie','Sekcje','Spirala']
 export const shapes=['Klasyczne','Smukłe','Kite']
-export const patterns=['Piorun','Pasy','Diament','Puls','Korona','Supernova','Szachy','Fala','Orion','Rotor','Żar']
-export const shop=[{pattern:3,price:250},{pattern:4,price:600},{pattern:5,price:1200},{pattern:8,price:5000},{pattern:9,price:12500},{pattern:10,price:25000}]
-export const standard={color:0,metal:0,pattern:0}
-const key='hitsteriada.darts.look.v1'
-export function restoreStyle(){
-  try{
-    const s=JSON.parse(localStorage.getItem(key))
-    const valid=(i,choices)=>Number.isInteger(i)&&i>=0&&i<choices.length
-    if(valid(s?.color,colors)&&valid(s.metal,metals)&&valid(s.pattern,patterns))return {
-      color:s.color,metal:s.metal,pattern:s.pattern,
-      ...(valid(s.shape,shapes)?{shape:s.shape}:{}),
-      ...(valid(s.grip,grips)?{grip:s.grip}:{}),
-      ...(valid(s.shaft,colors)?{shaft:s.shaft}:{})
-    }
-  }catch{}
-  return standard
+export const patterns=['Piorun','Pasy','Diament','Puls','Korona','Supernova','Szachy','Fala','Orion','Rotor','Żar','Gładkie']
+export const standard={color:12,shaft:12,metal:6,pattern:11,grip:0,shape:0}
+export const categories={
+  color:['Piórka',colors.map(c=>c[0]),[250,250,250,250,500,500,500,500,750,750,750,750,0]],
+  shaft:['Trzonek',colors.map(c=>c[0]),[150,150,150,150,300,300,300,300,450,450,450,450,0]],
+  metal:['Korpus',metals.map(c=>c[0]),[1000,5000,1500,2000,3000,7500,0]],
+  pattern:['Wzór',patterns,[250,250,500,250,600,1200,1000,1500,5000,12500,25000,0]],
+  shape:['Profil',shapes,[0,1000,2000]],
+  grip:['Chwyt',grips,[0,1250,2500]]
 }
-export function saveStyle(s){
-  try{localStorage.setItem(key,JSON.stringify(s));return true}catch{return false}
+// Keep numeric IDs for previously purchased patterns.
+export const parts=Object.entries(categories).flatMap(([field,[,names,prices]])=>
+  names.map((name,index)=>({field,index,name,price:prices[index],id:field==='pattern'?index:field+'-'+index})))
+export const shop=parts.filter(p=>p.price>0)
+export function inventory(data){
+  return parts.filter(p=>!p.price||data.owned.includes(p.id))
+}
+export function equipped(data){
+  const look={...standard}
+  for(const p of inventory(data))if(data.look?.[p.field]===p.index)look[p.field]=p.index
+  return look
 }

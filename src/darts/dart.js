@@ -84,7 +84,7 @@ export function dart(c,x,y,scale,angle,depth,spin,shade=false,style=standard){
     }else if(style.pattern===5){
       fin([[116,.09],[131,.3],[127,.74],[135,.44],[147,.78],[140,.36],[153,.14],[136,.21],[131,.06]],'#fff')
       fin([[130,.28],[135,.4],[140,.3],[135,.19]],dark)
-    }else{
+    }else if(style.pattern===2){
       fin([[120,.14],[133,.76],[148,.36],[137,.08]],'#fff')
       fin([[128,.22],[134,.57],[142,.34],[136,.18]],dark)
     }
