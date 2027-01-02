@@ -107,3 +107,55 @@
 .dtVisit span.dtFilled{background:linear-gradient(150deg,#1963a6,#143d70)}
 .dtFlick{background:radial-gradient(ellipse at 50% 95%,var(--glow),transparent 52%),linear-gradient(120deg,#13294a,#09162e);border-color:#6495cb63}
 .dtBar .dtLooks{color:var(--ink)}
+
+/* Hitsteriada arena */
+.dtPlayArea:not([hidden]){display:contents}
+.dartLab{background-color:#030512}
+.dartLab:before{background:radial-gradient(ellipse at 85% 32%,#e925c523,transparent 58%),linear-gradient(180deg,#05082070,#1705254d 50%,#030512 86%)}
+.dtBar{background:linear-gradient(110deg,#05071b,#200d37de);border-color:#ad68ff50}
+.dtBrand em,.dtFlick small,.dtVisit strong{color:#5ddfff}
+.dtBar .dtMode,.dtMenu,.dtStudio{background:linear-gradient(150deg,#161836,#09091d 54%,#280e3d);border-color:#935eff70}
+.dtScore,.dtFlick,.dtCollect{background:linear-gradient(120deg,#101730,#171132 58%,#280e3c);border-color:#976cff66}
+.dtFlick{background:radial-gradient(ellipse at 50% 95%,var(--glow),transparent 54%),linear-gradient(115deg,#101330,#200d37)}
+.dtMain,.dtVisit span.dtFilled{background:linear-gradient(135deg,#22489a,#6821ae 75%,#942aa5)}
+.dtMenu>div button,.dtCollect button{background:linear-gradient(120deg,#81f8ff,#52ccff)}
+.dtBoard{filter:drop-shadow(0 6px 12px #020314) drop-shadow(0 0 8px #9f40ff80)}
+.dtLobby{position:absolute;inset:0;display:grid;grid-template-rows:minmax(210px,1fr) auto;justify-items:center;isolation:isolate;overflow:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 8px) max(env(safe-area-inset-right),6%) calc(env(safe-area-inset-bottom) + 8px) max(env(safe-area-inset-left),6%);background:radial-gradient(ellipse at 82% 32%,#fa0a9d55,transparent 44%),radial-gradient(ellipse at 16% 26%,#007cfe61,transparent 46%),linear-gradient(#04041944,#19084375 38%,#07041a 80%),url('./portrait.webp') center top/100% 80% no-repeat,#04051a}
+.dtTools{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:max(12px,env(safe-area-inset-right));left:max(12px,env(safe-area-inset-left));display:flex;justify-content:space-between;pointer-events:none;z-index:2}
+.dtTools button{pointer-events:auto;background:#070a27ba;border:1px solid #afaaff66;border-radius:50%;width:42px;height:42px}
+.dtHero{width:100%;height:100%;position:relative;min-height:0}
+.dtHero img,.dtHero canvas{position:absolute;left:50%;transform:translateX(-50%);object-fit:contain;pointer-events:none}
+.dtHero img{height:44%;width:64%;top:-5%;filter:drop-shadow(0 4px 8px #010219)}
+.dtHero canvas{height:75%;width:109%;bottom:-1%;filter:drop-shadow(0 7px 12px #130023)}
+.dtChoices{align-self:center;display:grid;gap:clamp(10px,1.8dvh,19px);width:min(100%,410px);min-width:0}
+.dtChoices button{font-weight:900;border-radius:18px}
+.dtChoices .dtStart{min-height:clamp(56px,8.5dvh,82px);font:italic 1000 clamp(21px,3.8dvh,34px)/1 Arial,sans-serif;text-transform:uppercase;letter-spacing:-.04em;color:#081138;background:linear-gradient(#b3ffff,#3ee5ff 55%,#34beff);box-shadow:inset 0 2px 0 #fff,0 5px 0 #0060bf,0 8px 26px #229cff66;gap:12px;position:relative;overflow:hidden}
+.dtStart:before{content:'';position:absolute;inset:0;background:linear-gradient(112deg,transparent 39%,#fff6 49%,transparent 59%);transform:translateX(-110%);animation:dtShine 5s infinite}
+@keyframes dtShine{70%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
+.dtStart:active,.dtCustomize:active{transform:translateY(3px)}
+.dtFuture{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:3px}
+.dtFuture button:disabled{opacity:1;cursor:default;display:grid;grid-template-columns:auto auto;gap:5px 9px;padding:12px 4px;color:#f5edff;border:1px solid #a87dff7d;background:linear-gradient(130deg,#45318b,#1b113d);box-shadow:inset 0 2px #eee2,0 4px #10092c;font-size:clamp(16px,2.4dvh,22px)}
+.dtFuture button:disabled+button{background:linear-gradient(130deg,#821465,#351237);border-color:#ff66d261}
+.dtFuture small{grid-column:span 2;display:flex;align-items:center;justify-content:center;gap:5px;color:#e3defb}
+.dtFuture small svg{width:12px;height:12px}
+.dtChoices .dtCustomize{justify-content:space-between;text-align:left;padding:10px 12px;background:linear-gradient(105deg,var(--glow),#16152d 48%,#261339);border:1px solid #979aff69;min-height:clamp(68px,10dvh,92px)}
+.dtCustomize canvas{width:32%;min-width:0;filter:drop-shadow(0 3px 4px #020516)}
+.dtCustomize>span{flex:1}
+.dtCustomize b{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:clamp(16px,2.25dvh,22px)}
+.dtCustomize span span{display:block;color:#dbddff;font-size:clamp(11px,2.9vw,13px);font-weight:600}
+.dtChoices .dtRules{font-size:14px;color:#cdc6ec;font-weight:700}
+.dtCurtain{padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+@media(orientation:landscape) and (min-aspect-ratio:6/5){
+.dtLobby{grid-template-columns:1fr 1fr;grid-template-rows:minmax(285px,1fr);gap:4%;padding-inline:max(7%,env(safe-area-inset-left),env(safe-area-inset-right));background-image:radial-gradient(ellipse at 20% 45%,#0891ff42,transparent 45%),radial-gradient(ellipse at 76% 57%,#d614a84a,transparent 48%),linear-gradient(#04041955,#0c0622bd),url('./arena.webp');background-size:cover}
+.dtHero{max-height:47vw;align-self:center}
+.dtChoices{width:min(100%,430px)}
+.dtTools{left:5px;right:5px}
+}
+@media(max-height:500px){
+.dtChoices{gap:9px}
+.dtChoices .dtStart{min-height:49px}
+.dtFuture button:disabled{padding:7px 3px}
+.dtChoices .dtCustomize{min-height:55px;padding:6px}
+.dtChoices .dtRules{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.dtStart:before{animation:none}}

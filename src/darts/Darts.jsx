@@ -1,9 +1,10 @@
-import React,{useEffect,useRef,useState} from 'react'
-import {ArrowUp,RotateCcw,Volume2,VolumeX,X,Palette,ChevronDown,Target} from 'lucide-react'
+import React,{useLayoutEffect,useEffect,useRef,useState} from 'react'
+import {ArrowUp,RotateCcw,Volume2,VolumeX,X,Home,Palette,ChevronDown,Target} from 'lucide-react'
 import {collect,record,launch,modes,fresh,turnSum,score,reaction} from './game.js'
 import {stroke,view,fineAim} from './flight.js'
 import {board} from './board.js'
 import {paintDarts,dart,loupe} from './dart.js'
+import Lobby from './Lobby.jsx'
 import Workshop from './Workshop.jsx'
 import {colors,restoreStyle,saveStyle} from './style.js'
 import './darts.css'
@@ -25,6 +26,8 @@ function correction({errorX:x,errorY:y}){
 }
 const center={x:0,y:0}
 export default function Darts({close}){
+
+  const [home,setHome]=useState(true)
   const [look,setLook]=useState(restoreStyle)
   const [g,set]=useState(()=>fresh('training'))
   const [aim,place]=useState(center),[busy,lock]=useState(false)
@@ -32,6 +35,7 @@ export default function Darts({close}){
   const [impact,mark]=useState(false)
   const [menu,show]=useState(false),[mute,silence]=useState(false),[warning,warn]=useState('')
   const face=useRef(),overlay=useRef(),grip=useRef(),camera=useRef(),gesture=useRef(),raf=useRef(),audio=useRef()
+  useLayoutEffect(()=>{board(face.current.getContext("2d"))},[])
   const last=g.turn.at(-1),waiting=g.bust||g.turn.length===3||g.over
   const x01=!!Number(g.mode)
   function reset(mode){
@@ -39,7 +43,11 @@ export default function Darts({close}){
     cancelAnimationFrame(raf.current)
     camera.current.style.transform=''
     mark(false)
-    set(fresh(mode));place(center);lock(false);warn('');show(false)
+    setHome(false);set(fresh(mode));place(center);lock(false);warn('');show(false)
+  }
+  function returnHome(){
+    cancel();audio.current?.stop()
+    setHome(true)
   }
   function stop(){
     cancel();audio.current?.stop()
@@ -50,21 +58,23 @@ export default function Darts({close}){
     const prev=document.body.style.overflow
     document.body.style.overflow='hidden'
     audio.current=createFeedback()
-    board(face.current.getContext('2d'))
-    const key=e=>{
-      if(e.key!=='Escape')return
-      e.stopPropagation()
-      if(document.querySelector('.dartLab .dtCurtain'))show(false)
-      else stop()
-    }
-    window.addEventListener('keydown',key,true)
     return ()=>{
       document.body.style.overflow=prev
       cancelAnimationFrame(raf.current)
-      window.removeEventListener('keydown',key,true)
       audio.current?.close()
     }
   },[])
+  useEffect(()=>{
+    const key=e=>{
+      if(e.key!=='Escape')return
+      e.stopPropagation()
+      if(menu)show(false)
+      else if(home)stop()
+      else if(!busy)returnHome()
+    }
+    window.addEventListener('keydown',key,true)
+    return ()=>window.removeEventListener('keydown',key,true)
+  },[menu,home,busy])
   useEffect(()=>{
     if(!busy)paintDarts(overlay.current,g.turn,waiting?null:aim,null,look)
     if(focus)loupe(lens.current,face.current,aim)
@@ -77,7 +87,7 @@ export default function Darts({close}){
     }
   },[waiting,look])
   function down(e,kind){
-    if(busy||waiting||menu||gesture.current||e.button!==0||!e.isPrimary)return
+    if(home||busy||waiting||menu||gesture.current||e.button!==0||!e.isPrimary)return
     e.currentTarget.setPointerCapture(e.pointerId)
     gesture.current={kind,id:e.pointerId,x:e.clientX,y:e.clientY,scale:480/face.current.clientWidth,samples:[{x:0,y:0,t:e.timeStamp}]}
     warn('')
@@ -145,13 +155,15 @@ export default function Darts({close}){
   const controls=kind=>({onPointerDown:e=>down(e,kind),onPointerMove:move,onPointerUp:release,onLostPointerCapture:e=>{if(gesture.current?.id===e.pointerId)cancel()},onPointerCancel:e=>{if(gesture.current?.id===e.pointerId)cancel()}})
   const goal=score(aim.x,aim.y)
   const finish=g.remaining===50?'BULL':g.remaining<=40&&g.remaining%2===0?'D'+g.remaining/2:null
+  const soundButton=<button aria-label={mute?'Włącz dźwięk':'Wycisz'} onClick={()=>{audio.current?.mute(!mute);silence(!mute)}}>{mute?<VolumeX/>:<Volume2/>}</button>
   return <div className="dartLab" style={{'--glow':colors[look.color][2]+'55','--ink':colors[look.color][1]}} role="dialog" aria-modal="true" aria-label="Hitsteriada Darts" onContextMenu={e=>e.preventDefault()}>
+    <div className="dtPlayArea" hidden={home} inert={menu?'':undefined}>
     <div className="dtBar">
       <div className="dtBrand">HITSTERIADA <em>DARTS</em></div>
       <button className="dtMode" aria-label="Zasady i tryby gry" disabled={busy} onClick={()=>{cancel();show(true)}}>{modes[g.mode]} <ChevronDown size={16}/></button>
       <button className="dtLooks" disabled={busy} onClick={()=>{cancel();show('looks')}}><Palette/>Lotki</button>
-      <button aria-label={mute?'Włącz dźwięk':'Wycisz'} onClick={()=>{audio.current?.mute(!mute);silence(!mute)}}>{mute?<VolumeX/>:<Volume2/>}</button>
-      <button aria-label="Zamknij" onClick={stop}><X/></button>
+      {soundButton}
+      <button aria-label="Menu główne" disabled={busy} onClick={returnHome}><Home/></button>
     </div>
     <div className="dtField">
       <div className="dtBoard" {...controls('aim')}>
@@ -181,6 +193,11 @@ export default function Darts({close}){
         </div>}
       </div>
     </div>
+    </div>
+    {home&&<Lobby covered={!!menu} face={face} look={look} close={stop} audio={soundButton}
+      resume={(g.count||g.mode!=='training')&&!g.over?g.mode:null}
+      play={()=>{if(g.over)reset('training');else setHome(false)}}
+      workshop={()=>show('looks')} options={()=>show(true)}/>}
     {menu==='looks'&&<Workshop initial={look} onCancel={()=>show(false)} onApply={value=>{
       setLook(value)
       warn(saveStyle(value)?'':'Zapis niedostępny')
@@ -188,12 +205,13 @@ export default function Darts({close}){
     }}/>}
     {menu===true&&<div className="dtCurtain"><div className="dtMenu">
       <button aria-label="Wróć" onClick={()=>show(false)}><X/></button>
-      <small>Hitsteriada Darts</small><h2>Nowa rozgrywka</h2>
+      <small>Hitsteriada Darts</small><h2>Warianty treningu</h2>
       <p>Dotknij tarczy i przesuń palec, żeby wycelować z lupą. Rzut zacznij na panelu z lotką.</p>
       <p><b>Gest</b> - przesuń palec w górę i puść w ruchu. Szybszy gest podnosi tor lotu. Celownik odpowiada prędkości 9,4 m/s. Zacznij od ruchu na około ⅓ szerokości tarczy. Aby anulować rzut, cofnij palec do początku gestu.</p>
-      <p>W 301 i 501 zejdź dokładnie do zera, kończąc na podwójnym polu lub czerwonym środku. Przekroczenie zera, pozostawienie 1 lub złe zakończenie anuluje całą serię.</p>
+      <p>W 301 i 501 zejdź dokładnie do zera, kończąc na podwójnym polu lub środku tarczy. Przekroczenie zera, pozostawienie 1 lub złe zakończenie anuluje całą serię.</p>
       <p>W treningu błękitny znacznik po rzucie pokazuje, gdzie celowałeś. Odległość od celu zobaczysz w milimetrach.</p>
       <p>W trybie 15 lotek zdobądź jak najwięcej punktów. Trening trwa bez limitu.</p>
+      {g.count>0&&!g.over&&<p>Wybór wariantu rozpocznie nową rozgrywkę.</p>}
       <div>{['training','high','301','501'].map(id=><button key={id} onClick={()=>reset(id)}>{modes[id]}</button>)}</div>
     </div></div>}
   </div>

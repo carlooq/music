@@ -23,7 +23,7 @@ export function board(c){
   disc(c,215,'#060e22')
   for(let i=0;i<20;i++){
     const a=pi*(i-5.5)/10
-    const light=i%2?'#37f1d6':'#ff396e'
+    const light=i%2?'#45ecff':'#ff39ba'
     c.save()
     c.strokeStyle=light
     c.shadowColor=light;c.shadowBlur=size/55
@@ -42,8 +42,8 @@ export function board(c){
     colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v))
     return g
   }
-  const inlays=['#ff254f','#00d49b'].map((h,i)=>{
-    const rim=i?'#86ffda':'#ff9b86',low=i?'#008e78':'#bd0c40'
+  const inlays=['#ff2484','#09c0f7'].map((h,i)=>{
+    const rim=i?'#99fcff':'#ff9cdd',low=i?'#0871b2':'#ae0864'
     const tile=i?['#ffdda0','#fff3cf','#ffe6ab']:['#162447','#293d68','#111c36']
     return [radial(162,170,[low,h,rim,h,low]),radial(107,162,tile),
       radial(99,107,[low,h,rim,h,low]),radial(16,99,tile)]
@@ -56,8 +56,8 @@ export function board(c){
       c.fillStyle=color;c.fill()
     }
   }
-  disc(c,rings[1],radial(6,16,['#007968','#12efb3','#008471']))
-  disc(c,rings[0],gradient(c,0,-6,0,6,['#ffac80','#ff3155','#be0036']))
+  disc(c,rings[1],radial(6,16,['#0751b5','#12edff','#0772ae']))
+  disc(c,rings[0],gradient(c,0,-6,0,6,['#ffac80','#ff218a','#b50976']))
   // Fine cut sisal strands and speckle, seeded to keep the surface still.
   let seed=873
   function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
