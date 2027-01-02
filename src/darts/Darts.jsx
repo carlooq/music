@@ -6,6 +6,7 @@ import {stroke,view,fineAim} from './flight.js'
 import {board} from './board.js'
 import {paintDarts,dart,loupe} from './dart.js'
 import Lobby from './Lobby.jsx'
+import Roster from './Roster.jsx'
 import Workshop from './Workshop.jsx'
 import {colors,restoreStyle,saveStyle} from './style.js'
 import './darts.css'
@@ -205,7 +206,8 @@ export default function Darts({close}){
     {home&&<Lobby covered={!!menu} face={face} look={look} close={stop} audio={soundButton}
       resume={(g.count||g.mode!=='training')&&!g.over?g.mode:null}
       play={()=>{if(g.over)reset('training');else setHome(false)}}
-      workshop={()=>show('looks')} options={()=>show(true)}/>}
+      players={()=>show('players')} workshop={()=>show('looks')} options={()=>show(true)}/>}
+    {menu==='players'&&<Roster back={()=>show(false)}/>}
     {menu==='looks'&&<Workshop initial={look} onCancel={()=>show(false)} onApply={value=>{
       setLook(value)
       warn(saveStyle(value)?'':'Zapis niedostępny')

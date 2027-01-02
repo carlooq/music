@@ -132,8 +132,8 @@
 @keyframes dtShine{70%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
 .dtStart:active,.dtCustomize:active{transform:translateY(3px)}
 .dtFuture{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:3px}
-.dtFuture button:disabled{opacity:1;cursor:default;display:grid;grid-template-columns:auto auto;gap:5px 9px;padding:12px 4px;color:#f5edff;border:1px solid #a87dff7d;background:linear-gradient(130deg,#45318b,#1b113d);box-shadow:inset 0 2px #eee2,0 4px #10092c;font-size:clamp(16px,2.4dvh,22px)}
-.dtFuture button:disabled+button{background:linear-gradient(130deg,#821465,#351237);border-color:#ff66d261}
+.dtFuture button{opacity:1;cursor:default;display:grid;grid-template-columns:auto auto;gap:5px 9px;padding:12px 4px;color:#f5edff;border:1px solid #a87dff7d;background:linear-gradient(130deg,#45318b,#1b113d);box-shadow:inset 0 2px #eee2,0 4px #10092c;font-size:clamp(16px,2.4dvh,22px)}
+.dtFuture button+button:disabled{background:linear-gradient(130deg,#821465,#351237);border-color:#ff66d261}
 .dtFuture small{grid-column:span 2;display:flex;align-items:center;justify-content:center;gap:5px;color:#e3defb}
 .dtFuture small svg{width:12px;height:12px}
 .dtChoices .dtCustomize{justify-content:space-between;text-align:left;padding:10px 12px;background:linear-gradient(105deg,var(--glow),#16152d 48%,#261339);border:1px solid #979aff69;min-height:clamp(68px,10dvh,92px)}
@@ -152,7 +152,7 @@
 @media(max-height:500px){
 .dtChoices{gap:9px}
 .dtChoices .dtStart{min-height:49px}
-.dtFuture button:disabled{padding:7px 3px}
+.dtFuture button{padding:7px 3px}
 .dtChoices .dtCustomize{min-height:55px;padding:6px}
 .dtChoices .dtRules{font-size:12px}
 }
@@ -179,3 +179,18 @@
 @keyframes dtSlam{from{transform:rotate(-9deg) scale(.5);opacity:0}}
 @keyframes dtVanish{0%,80%{opacity:1}100%{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.dtBanner,.dtCall[data-kind=maximum]:before{animation:none}}
+.dtFuture .dtPlayers{cursor:pointer;border-color:#76edff}
+.dtPlayers small{color:#8efaff}
+.dtRoster{width:min(94vw,480px);height:min(100%,720px);display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:22px;border:1px solid #9568ff88;background:linear-gradient(145deg,#191840,#070b1f 65%,#241034)}
+.dtRoster header button{float:right}
+.dtRoster h2{font-weight:900;font-size:26px}
+.dtRoster p{font-size:13px;color:#c3caeb}
+.dtRoster label,.dtRoster>div{display:flex;gap:8px;align-items:center}
+.dtRoster label{border:1px solid #757baf75;border-radius:10px;padding:8px 12px;color:#78edff;background:#05091d}
+.dtRoster input{flex:1;min-width:0;background:transparent;color:white;font-size:16px}
+.dtRoster>div button{flex:1;border-radius:10px;font-weight:800;background:#28204b}
+.dtRoster button[aria-pressed=true]{color:#09112f;background:#6ce3ff}
+.dtRoster ul{min-height:0;overflow:auto;overscroll-behavior:contain}
+.dtRoster li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 4px;border-bottom:1px solid #959ffe30;font-size:15px}
+.dtRoster li span{color:#84eaff;font-size:12px;white-space:nowrap}
+@media(max-height:440px){.dtRoster{padding:10px;gap:5px;width:min(94vw,660px)}.dtRoster header small{display:none}.dtRoster h2{font-size:18px}.dtRoster p{font-size:11px}}
