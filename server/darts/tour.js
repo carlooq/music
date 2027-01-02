@@ -158,6 +158,7 @@ export function applyTour(data,input,now,rng=Math.random){
     const m=run.match
     const game=visit(m.human,input.darts)
     if(!game)return null
+    delete m.opening
     m.human=game
     if(m.human.over)endLeg(true)
     else{

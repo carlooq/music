@@ -8,7 +8,7 @@ import {line} from './stats.js'
 import React,{useLayoutEffect,useEffect,useRef,useState} from 'react'
 import {ArrowUp,RotateCcw,Volume2,VolumeX,X,Home,Palette,ChevronDown,Target} from 'lucide-react'
 import {collect,record,launch,modes,fresh,score,reaction} from './game.js'
-import {startOpponent,passTurn,computerShot} from './opponent.js'
+import {startOpponent,passTurn,computerShot,matchBot,replayOpening} from './opponent.js'
 import {scoreboard} from './scoreboard.js'
 import {stroke,view,fineAim} from './flight.js'
 import {board} from './board.js'
@@ -65,10 +65,7 @@ export default function Darts({close,competition=null}){
   const [home,setHome]=useState(!competition)
   const [kit,setKit]=useKit(competition?.kit)
   const {look,country}=kit
-  const [bot,changeBot]=useState(()=>competition?{
-    ...startOpponent(competition.player,competition.match.human.mode),
-    game:competition.match.computer,form:competition.match.form
-  }:null)
+  const [bot,changeBot]=useState(()=>competition?matchBot(competition.player,competition.match):null)
   const [fast,speedUp]=useState(false)
   const [human,set]=useState(()=>competition?.match.human||fresh('training'))
   const cpu=!!bot?.active
@@ -123,6 +120,7 @@ export default function Darts({close,competition=null}){
     document.body.style.overflow='hidden'
     audio.current=createFeedback()
     if(competition?.muted)audio.current.mute(true)
+    else if(competition?.match.opening)audio.current.enable()
     return ()=>{
       document.body.style.overflow=prev
       cancelAnimationFrame(raf.current)
@@ -153,17 +151,19 @@ export default function Darts({close,competition=null}){
     }
   },[waiting,look,cpu])
   useEffect(()=>{
-    if(!cpu||home||menu||busy||g.over)return
+    if(!cpu||home||menu||intro||busy||g.over)return
     const timer=setTimeout(()=>{
       if(waiting)advance()
-      else if(competition){
+      else if(competition?.match.opening?.[g.count]&&!human.count){
+        animate(replayOpening(competition.match.opening[g.count]))
+      }else if(competition){
         const values=rolls.current.shift()
         if(!values){close();return}
         animate(computerShot(bot,human.remaining,()=>values.shift()))
       }else animate(computerShot(bot,human.remaining))
     },waiting?(fast?650:1800):(fast?160:720))
     return ()=>clearTimeout(timer)
-  },[bot,human,busy,home,menu,waiting,fast])
+  },[bot,human,busy,home,menu,intro,waiting,fast])
   function down(e,kind){
     if(cpu||home||busy||waiting||menu||gesture.current||e.button!==0||!e.isPrimary)return
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -281,7 +281,7 @@ export default function Darts({close,competition=null}){
       </div>
       <div className="dtPad">
         {cpu&&!g.over?<div className="dtCollect">
-          <strong>{named(bot.player)}</strong><small>Forma · {['słaba','obniżona','normalna','dobra','świetna'][bot.form+2]}</small>
+          <strong>{named(bot.player)}</strong><small>{!human.count?'Rywal rozpoczyna leg':'Forma · '+['słaba','obniżona','normalna','dobra','świetna'][bot.form+2]}</small>
           <small>{waiting?(g.bust?'Spalona seria':'Seria · '+visit+' pkt'):'Rzut '+(g.turn.length+1)+' z 3'}</small>
           <button aria-pressed={fast} onClick={()=>speedUp(!fast)}>{fast?'Zwolnij rzuty':'Przyspiesz rzuty'}</button>
         </div>:waiting?<div className="dtCollect">

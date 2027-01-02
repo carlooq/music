@@ -80,3 +80,33 @@ test('All opponents can play both legs with scored physical throws',()=>{
     assert.ok(b.game.turn.at(-1).hit.double)
   }
 })
+
+test('501 duels track scoring and double benchmarks without forcing individual results',()=>{
+  let seed=812
+  const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  for(const id of ['luke-littler','tom-bissell','thibault-tricole','arno-merk']){
+    const p=roster.find(a=>a.id===id)
+    const {avg,pct}=profile(p)
+    let points=0,darts=0,attempts=0,outs=0
+    for(let i=0;i<500;i++){
+      const pair=[0,1].map(()=>({...startOpponent(p,'501',rng),active:true}))
+      for(let j=0;j<80;j++){
+        const b=pair[j%2]
+        do{
+          b.game=record(b.game,computerShot(b,pair[1-j%2].game.remaining,rng))
+        }while(!b.game.over&&!b.game.bust&&b.game.turn.length<3)
+        if(b.game.over)break
+        b.game=collect(b.game)
+      }
+      for(const {game:g} of pair){
+        points+=g.total
+        darts+=g.count
+        attempts+=g.stats.attempts||0
+        outs+=g.stats.outs||0
+      }
+    }
+    assert.equal(outs,500)
+    assert.ok(Math.abs(3*points/darts-avg)<2,id)
+    assert.ok(Math.abs(100*outs/attempts-pct)<4,id)
+  }
+})

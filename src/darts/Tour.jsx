@@ -165,7 +165,7 @@ export default function Tour({back,renderMatch,enterArena,initialTab='tour'}){
             </div>
             {run?<><div className="dtPay">{run.title}<b>{score(run)}</b></div>
               <h2>{player(0)} <em>vs</em> {player(run.opponent)}</h2>
-              {run.legCount%2===1&&run.match.human.count===0&&<p>Rywal rozpoczął leg serią za {run.match.computer.total} pkt.</p>}
+              {!run.match.human.count&&<p>{run.match.opening?'Rywal rozpoczyna leg':run.match.computer.count?'Rywal rozpoczął leg serią za '+run.match.computer.total+' pkt.':'Rozpoczynasz leg'}</p>}
               <p>501 · {run.set?'Do '+run.target+' setów, set do '+run.set+' wygranych legów':'Do '+run.target+' wygranych legów'}{e.type==='gp'?' · Zacznij i zakończ dublem':''}</p>
             </>:<><h2>{access}</h2><p>{e.rule}</p></>}
             {!confirm?<><button className="dtEnter" onClick={()=>{if(!run)return send(absent?'skip':'start');const session=game(s);if(session.opener)enterArena?.();play(session)}}>

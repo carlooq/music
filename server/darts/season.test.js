@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {applyTour,initial} from './tour.js'
 import {newSeason,start,finishLeg} from './season.js'
 import {players,standings,schedule,entry} from '../../src/darts/season.js'
-import {targetFor} from '../../src/darts/opponent.js'
+import {targetFor,matchBot,replayOpening,passTurn} from '../../src/darts/opponent.js'
 import {score,record,fresh} from '../../src/darts/game.js'
 
 function random(){
@@ -108,4 +108,30 @@ test('Grand Prix double-in',()=>{
  const open=record(game,{hit:score(0,-166)})
  assert.equal(open.remaining,461)
  assert.equal(open.doubleIn,false)
+})
+
+test('Replay CPU openers from 501, including a new set after an even number of legs',()=>{
+ const rng=random()
+ for(const type of ['pc','gp']){
+   const s=newSeason()
+   start(s,false,rng)
+   const r=s.run
+   Object.assign(r,{type,set:2,target:3})
+   for(const starts of [true,true,false]){
+     finishLeg(s,true,rng)
+     const m=JSON.parse(JSON.stringify(r.match))
+     const p=players[r.opponent],b=matchBot(p,m)
+     assert.equal(b.active,starts)
+     assert.equal(b.game.remaining,501)
+     if(!starts)continue
+     assert.equal(m.opening.length,3)
+     for(const flight of m.opening)b.game=record(b.game,replayOpening(flight))
+     const after=passTurn(m.human,b)
+     assert.equal(after.bot.active,false)
+     assert.deepEqual(after.bot.game,m.computer)
+     assert.equal(matchBot(p,{...m,human:{...m.human,count:3}}).active,false)
+     delete m.opening
+     assert.deepEqual(matchBot(p,m).game,m.computer)
+   }
+ }
 })

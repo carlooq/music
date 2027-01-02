@@ -13,13 +13,10 @@ function shuffle(ids,rng){
  return a
 }
 const ids=players.map((_,i)=>i)
-const ratings=players.map(p=>{
- const b=profile(p)
- return (b.accuracy*2+b.doubles+b.nerve)/4
-})
+const ratings=players.map(p=>profile(p).avg)
 // CPU-only matches sample individual legs; longer formats reward consistency.
 function simulate(a,b,target,set,rng){
- const chance=1/(1+Math.exp((ratings[b]-ratings[a])/39+(rng()-.5)*.4))
+ const chance=1/(1+Math.exp((ratings[b]-ratings[a])/10+(rng()-.5)*.4))
  const score=[0,0]
  do{
    const legs=[0,0]
@@ -34,8 +31,9 @@ function simulate(a,b,target,set,rng){
 function playBots(run,a,b,rng){
  const bots=[a,b].map(id=>({...profile(players[id]),active:true,form:Math.floor(rng()*5)-2}))
  const score=[0,0],legs=[0,0],totals=[combine(),combine()]
- let starter=rng()<.5?0:1
+ const first=rng()<.5?0:1
  while(Math.max(...score)<run.target){
+   const starter=(first+score[0]+score[1]+legs[0]+legs[1])%2
    for(const bot of bots)bot.game={...fresh('501'),doubleIn:run.type==='gp'}
    let winner=-1
    for(let visit=0;visit<200&&winner<0;visit++){
@@ -49,7 +47,6 @@ function playBots(run,a,b,rng){
    }
    if(winner<0)return simulate(a,b,run.target,run.set,rng)
    for(let i=0;i<2;i++)totals[i]=combine(totals[i],line(bots[i].game))
-   starter=1-starter
    if(++legs[winner]===(run.set||1)){
      score[winner]++
      legs.fill(0)
@@ -70,10 +67,11 @@ function pay(run,id,n){
 function leg(run,rng){
  const game=()=>({...fresh('501'),doubleIn:run.type==='gp'})
  const m=run.match={human:game(),computer:game(),form:run.form}
- // On alternate legs the opponent has already taken the opening visit.
- if(run.legCount%2){
+ // Alternate set openers independently from legs within each set.
+ if((run.score[0]+run.score[1]+run.legs[0]+run.legs[1])%2){
+   m.opening=[]
    const b={...profile(players[run.opponent]),form:m.form,game:m.computer,active:true}
-   for(let i=0;i<3;i++)b.game=record(b.game,computerShot(b,501,rng))
+   for(let i=0;i<3;i++)b.game=record(b.game,computerShot(b,501,rng,m.opening))
    m.computer=collect(b.game)
  }
 }

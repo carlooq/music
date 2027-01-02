@@ -1,6 +1,8 @@
 import {sectors,launch,fresh,collect} from './game.js'
 
-// Game ratings, not measured PDC statistics. Stable by player, independent of user skill.
+import {benchmarks} from './benchmarks.js'
+
+// Separate scoring and finishing. Stable estimates for players outside the published lists.
 export function profile(player){
   let seed=17
   for(const ch of player.id)seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0
@@ -8,9 +10,16 @@ export function profile(player){
     seed=(Math.imul(seed,1664525)+1013904223)>>>0
     return Math.max(12,Math.min(99,Math.round(base+24*(seed/4294967296-.5))))
   }
-  const base=player.rookie?13:player.rank?94-64*((player.rank-1)/127)**.65:28
-  const accuracy=rating(base),doubles=rating(base),nerve=rating(30+.61*base)
-  return {player,accuracy,doubles,nerve,look:{color:seed%6,metal:(seed>>>8)%3,pattern:(seed>>>16)%3}}
+  const [average,checkout]=benchmarks[player.id]||[]
+  const noise=rating(50)-50
+  const avg=average??(player.rookie?71+noise*.45:player.rank?89-Math.max(0,player.rank-60)*.055+noise*.15:81+noise*.38)
+  const finishingNoise=rating(50)-50
+  const pct=checkout??((player.rank?33:player.rookie?23:29)+finishingNoise*.16)
+  const clamp=n=>Math.min(99,Math.max(1,Math.round(n)))
+  const accuracy=clamp(75+(avg-90)*2-(pct-36)*.55)
+  const doubles=clamp(75+(pct-36)*3)
+  const nerve=rating(70+(avg-90)*1.2)
+  return {player,avg,pct,accuracy,doubles,nerve,look:{color:seed%6,metal:(seed>>>8)%3,pattern:(seed>>>16)%3}}
 }
 
 export function startOpponent(player,mode,rng=Math.random){
@@ -66,11 +75,14 @@ export function targetFor(n,darts){
 }
 
 export function spread(bot,target,otherLeft){
-  const skill=target.factor===2?bot.doubles:bot.accuracy
+  // Calibrated in complete 501 duels, including flight errors and busts.
+  const sigma=target.factor===2
+    ? 288/bot.pct+(75+3*(bot.pct-36)-bot.doubles)*.065
+    : 7.97+(93-bot.avg)/5.55+(bot.pct-37)*.045+Math.max(0,85-bot.avg)*.046
   const pressure=(otherLeft<=100?1:0)+(bot.game.remaining<=50?1:0)
-  return (bot.player.rookie?1.12:1)*(7+(100-skill)*.22)*(1-.075*bot.form)*(1+pressure*(100-bot.nerve)/360)
+  return sigma*(1-.028*bot.form)*(1+pressure*(100-bot.nerve)/2200)
 }
-export function computerShot(bot,otherLeft,rng=Math.random){
+export function computerShot(bot,otherLeft,rng=Math.random,replay){
   const g=bot.game
   if(!bot.active||g.over||g.bust||g.turn.length===3)return null
   const target=g.doubleIn?targetFor(40,1):targetFor(g.remaining,3-g.turn.length)
@@ -79,7 +91,19 @@ export function computerShot(bot,otherLeft,rng=Math.random){
   const radius=sigma*Math.sqrt(-2*Math.log(Math.max(1e-8,rng())))
   const angle=rng()*Math.PI*2
   const aim={x:target.x+radius*Math.cos(angle),y:target.y+radius*Math.sin(angle)}
-  const shot=launch(aim,.96*Math.exp((rng()-.5)*.19),(rng()-.5)*.065)
+  const pace=.96*Math.exp((rng()-.5)*.19),slope=(rng()-.5)*.065
+  const shot=launch(aim,pace,slope)
   shot.target={points:target.points,double:target.factor===2}
+  replay?.push({aim,pace,slope,target:shot.target})
   return shot
+}
+
+// Recreate the actual flight even if the simulator changes between sessions.
+export function replayOpening({aim,pace,slope,target}){
+  return {...launch(aim,pace,slope),target}
+}
+export function matchBot(player,match){
+  const opening=!!match.opening?.length&&!match.human.count
+  return {...profile(player),form:match.form,active:opening,
+    game:opening?{...fresh(match.human.mode),doubleIn:match.human.doubleIn}:match.computer}
 }
