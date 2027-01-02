@@ -1,3 +1,4 @@
+import Difficulty from './Difficulty.jsx'
 import MatchIntro from './MatchIntro.jsx'
 import Profiles from './Profiles.jsx'
 import {MyCountry} from './MyCountry.jsx'
@@ -44,7 +45,7 @@ function useKit(inherited){
     if(inherited)return
     let cancelled=false
     tourRequest('kit').then(data=>{
-      if(!cancelled)setKit(current=>current||{look:equipped(data),country:data.country})
+      if(!cancelled)setKit(current=>current||{look:equipped(data),country:data.country,level:data.level})
     }).catch(()=>{})
     return ()=>{cancelled=true}
   },[inherited])
@@ -98,7 +99,7 @@ export default function Darts({close,competition=null}){
     set(next.human);changeBot(next.bot)
   }
   function reset(mode,player=null){
-    changeBot(player?startOpponent(player,mode):null)
+    changeBot(player?startOpponent(player,mode,Math.random,kit.level):null)
     cancel();audio.current?.stop()
     cancelAnimationFrame(raf.current)
     camera.current.style.transform=''
@@ -316,8 +317,9 @@ export default function Darts({close,competition=null}){
     {home&&<Lobby covered={!!menu} face={face} look={look} close={stop} audio={soundButton}
       resume={(g.count||g.mode!=='training')&&!g.over?g.mode:null}
       play={()=>{if(g.over)reset('training');else setHome(false)}}
-      profiles={()=>show('profiles')} online={()=>show('online')} tour={()=>show('tour')} shop={()=>show('shop')} ranking={()=>show('ranking')} players={()=>show('players')} workshop={()=>show('looks')} options={()=>show(true)}/>}
+      profiles={()=>show('profiles')} online={()=>show('online')} tour={()=>show('tour')} shop={()=>show('shop')} ranking={()=>show('ranking')} players={()=>show('players')} workshop={()=>show('looks')} settings={()=>show('difficulty')} options={()=>show(true)}/>}
     {['tour','ranking'].includes(menu)&&<MyCountry.Provider value={country}><Tour enterArena={()=>audio.current?.enter()} initialTab={menu} back={()=>show(false)} renderMatch={session=><Darts key={session.key} competition={{...session,kit,muted:mute}} close={session.leave}/>}/></MyCountry.Provider>}
+    {menu==='difficulty'&&<Difficulty update={data=>setKit({look:equipped(data),country:data.country||'PL',level:data.level||'real'})} close={()=>show(false)}/>}
     {menu==='profiles'&&<Profiles back={()=>show(false)}/>}
     {menu==='online'&&<Online country={country} back={()=>show(false)} renderMatch={session=><Darts key={session.key} competition={{...session,kit,muted:mute}} close={session.leave}/>}/>}
     {!competition&&bot&&g.over&&!busy&&!home&&<div className="dtCurtain dtCircuit"><section className="dtTour dtRoom"><article><section>
@@ -326,9 +328,9 @@ export default function Darts({close,competition=null}){
       <button className="dtEnter" onClick={()=>reset(g.mode,bot.player)}>Rewanż</button>
       <button onClick={returnHome}>Menu główne</button>
     </section></article></section></div>}
-    {menu==='players'&&<Roster ongoing={(human.count>0||!!bot)&&!g.over} start={reset} back={()=>show(false)}/>}
+    {menu==='players'&&<Roster level={kit.level} ongoing={(human.count>0||!!bot)&&!g.over} start={reset} back={()=>show(false)}/>}
     {['looks','shop'].includes(menu)&&<Workshop store={menu==='shop'} onCancel={()=>show(false)} onApply={(look,country)=>{
-      setKit({look,country})
+      setKit({...kit,look,country})
       show(false)
     }}/>}
     {menu===true&&<div className="dtCurtain"><div className="dtMenu">

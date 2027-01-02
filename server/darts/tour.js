@@ -1,11 +1,11 @@
 import {countries} from '../../src/darts/countries.js'
 import {newSeason,start,finishLeg,concede} from './season.js'
-import {schedule,entry,players} from '../../src/darts/season.js'
+import {schedule,entry,players,standings} from '../../src/darts/season.js'
 import {career} from '../../src/darts/career.js'
 import {shop,inventory,standard} from '../../src/darts/style.js'
 import {fresh,collect,record} from '../../src/darts/game.js'
 import {visit} from './visit.js'
-import {startOpponent,computerShot,profile} from '../../src/darts/opponent.js'
+import {startOpponent,computerShot,opponentProfile,levels} from '../../src/darts/opponent.js'
 import {roster} from '../../src/darts/roster.js'
 
 export const events=[
@@ -107,7 +107,14 @@ export function applyTour(data,input,now,rng=Math.random){
   const index=s?.index
   let rolls=[]
   const endLeg=won=>s?finishLeg(s,won,rng):finishMatch(next,won,rng)
-  if(input.action==='buy'){
+  if(input.action==='difficulty'){
+    if(typeof input.level!=='string'||!Object.hasOwn(levels,input.level))return null
+    next.level=input.level
+    if(s?.run){
+      s.run.level=input.level
+      s.run.elite??=standings(s).slice(0,15).map(p=>p.id)
+    }
+  }else if(input.action==='buy'){
     const item=shop.find(i=>i.id===(input.item??input.pattern))
     if(!item||next.owned.includes(item.id)||next.wallet<item.price)return null
     next.wallet-=item.price
@@ -133,14 +140,14 @@ export function applyTour(data,input,now,rng=Math.random){
     if(!s||run||input.index!==index||!Number.isInteger(input.to)||input.to<=index||input.to>=schedule.length)return null
     while(s.index<input.to){
       const absent=entry(s)==='Bez kwalifikacji'
-      start(s,true,rng)
+      start(s,true,rng,next.level)
       if(absent)s.results.at(-1).place='Brak awansu'
     }
   }else if(input.action==='start'||input.action==='skip'){
     if(!s||run||!schedule[index]||input.index!==index)return null
     const absent=entry(s)==='Bez kwalifikacji'
     if(absent&&input.action==='start')return null
-    start(s,input.action==='skip',rng)
+    start(s,input.action==='skip',rng,next.level)
     if(absent)s.results.at(-1).place='Brak awansu'
   }else if(input.action==='concede'&&s?.run){
     concede(s,rng)
@@ -164,7 +171,7 @@ export function applyTour(data,input,now,rng=Math.random){
     else{
       if(!m.human.bust&&m.human.turn.length!==3)return null
       m.human=collect(m.human)
-      const bot={...profile(s?players[run.opponent]:run.rounds.at(-1).bracket[1]),game:m.computer,form:m.form,active:true}
+      const bot={...opponentProfile(s?players[run.opponent]:run.rounds.at(-1).bracket[1],m.level,m.elite),game:m.computer,form:m.form,active:true}
       while(!bot.game.over&&!bot.game.bust&&bot.game.turn.length<3){
         const values=Array.from({length:4},rng)
         rolls.push([...values])

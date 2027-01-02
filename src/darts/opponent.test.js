@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {roster} from './roster.js'
 import {score,record,collect,fresh} from './game.js'
-import {profile,targetFor,passTurn,computerShot,spread,startOpponent} from './opponent.js'
+import {matchBot,profile,targetFor,passTurn,computerShot,spread,startOpponent} from './opponent.js'
 
 test('All profiles are distinct, stable and bounded. Form and pressure affect aim',()=>{
   const keys=new Set()
@@ -109,4 +109,15 @@ test('501 duels track scoring and double benchmarks without forcing individual r
     assert.ok(Math.abs(3*points/darts-avg)<2,id)
     assert.ok(Math.abs(100*outs/attempts-pct)<4,id)
   }
+})
+
+test('Difficulty scales target average with a smaller reduction through rank 15',()=>{
+ for(const [level,regular,elite] of [['real',1,1],['hard',.95,.97],['medium',.85,.9],['easy',.75,.82]]){
+   for(const p of [roster[14],roster[15],roster[75]]){
+     const b=startOpponent(p,'501',Math.random,level)
+     assert.ok(Math.abs(b.avg-profile(p).avg*(p.rank<=15?elite:regular))<1e-8)
+     const match={computer:fresh('501'),human:fresh('501'),form:0,level,elite:p.rank>15}
+     assert.ok(Math.abs(matchBot(p,match).avg-profile(p).avg*(p.rank<=15?regular:elite))<1e-8)
+   }
+ }
 })

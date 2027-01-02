@@ -237,3 +237,17 @@
 .dtTour nav{gap:4px}
 .dtTour nav button{min-width:0;font-size:clamp(11px,3.2vw,14px)}
 @media(max-height:460px){.dtTour{padding:7px;gap:4px}.dtTour section{margin:5px 0}}
+
+.dtTools button.dtSettings{margin:0 auto 0 8px}
+.dtDifficulty>small{color:#81f8ff;font-weight:800}
+.dtDifficulty header,.dtDifficulty .dtLevel{display:grid;grid-template-columns:1.55fr 1fr 1fr;align-items:center;width:100%;padding:0 12px;text-align:center}
+.dtDifficulty header{font-size:12px;color:#c4c1df}
+.dtDifficulty header span:first-child{text-align:left}
+.dtDifficulty .dtLevel{min-height:50px;border-radius:13px;border:1px solid #9487da47;background:#ffffff08;margin:6px 0;font-variant-numeric:tabular-nums;font-weight:700;font-size:15px}
+.dtDifficulty .dtLevel strong,.dtDifficulty .dtLevel i{display:flex;align-items:center;gap:7px}
+.dtDifficulty .dtLevel i{width:18px;height:18px;border:1px solid #a088eb;border-radius:50%;justify-content:center}
+.dtDifficulty .dtLevel[aria-pressed=true]{border-color:#69f2ff;color:#98faff;background:linear-gradient(115deg,#14547888,#693dea55)}
+.dtDifficulty .dtLevel[aria-pressed=true] i,.dtDifficulty .dtSaveLevel{background:#78efff;color:#08102b}
+.dtDifficulty .dtLevel span:last-child{color:#ffdc88}
+.dtDifficulty .dtLevel+p{margin-top:14px;font-size:13px}
+.dtDifficulty .dtSaveLevel{width:100%;border-radius:14px;font-weight:900;min-height:46px}

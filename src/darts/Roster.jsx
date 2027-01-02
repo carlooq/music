@@ -1,24 +1,24 @@
 import {named} from './countries.js'
 import React,{useState,useRef} from 'react'
-import {profile} from './opponent.js'
+import {levels,opponentProfile} from './opponent.js'
 import {Search,X,ChevronRight} from 'lucide-react'
 import {roster,findPlayers} from './roster.js'
 
-export default function Roster({back,start,ongoing}){
+export default function Roster({level="real",back,start,ongoing}){
   const [query,search]=useState('')
   const [poland,filter]=useState(false)
   const list=useRef()
   const [picked,pick]=useState(null)
   if(picked){
-    const stats=profile(picked)
+    const stats=opponentProfile(picked,level)
     return <div className="dtCurtain">
       <section role="dialog" aria-modal="true" aria-label="Sparing" className="dtRoster dtOpponent">
         <header><button aria-label="Wróć do listy" onClick={()=>pick(null)}><X/></button>
-          <small>Sparing · 1 leg</small>
+          <small>Sparing · {levels[level].label} · 1 leg</small>
           <h2>{named(picked)}</h2>
-          <p>Parametry symulacji w grze (1–99)</p>
+          <p>Średnia docelowa · {stats.avg.toFixed(1).replace('.',',')} na 3 lotki</p>
         </header>
-        {[[stats.accuracy,'Celność'],[stats.doubles,'Pola podwójne'],[stats.nerve,'Odporność na presję']].map(([value,label])=>
+        {[[Math.max(1,Math.round(stats.accuracy*(1-(stats.reduction||0)))),'Celność'],[Math.max(1,Math.round(stats.doubles)),'Pola podwójne'],[stats.nerve,'Odporność na presję']].map(([value,label])=>
           <section key={label}><b>{value}</b>{label}<progress max="99" value={value}/></section>)}
         <p>Forma rywala jest losowana na każdy mecz. Ty zaczynasz. Zejdź do zera, kończąc na podwójnym polu lub na bullu (50 pkt).</p>
         {ongoing&&<p>Rozpoczęcie sparingu zakończy obecną grę.</p>}

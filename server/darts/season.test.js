@@ -135,3 +135,30 @@ test('Replay CPU openers from 501, including a new set after an even number of l
    }
  }
 })
+
+test('Difficulty follows live TOP 15, survives saves and is locked through the whole match',()=>{
+ const rng=random()
+ let d=initial()
+ const act=(action,level)=>applyTour(d,{action,level,index:d.circuit?.index,version:d.version},Date.now(),rng)
+ assert.equal(act('difficulty','invalid'),null)
+ assert.equal(act('difficulty','constructor'),null)
+ d=act('difficulty','medium').data
+ d=act('career').data
+ d=act('skip').data
+ d=act('start').data
+ const elite=standings(d.circuit).slice(0,15).map(p=>p.id)
+ assert.deepEqual(d.circuit.run.elite,elite)
+ d=JSON.parse(JSON.stringify(act('difficulty','easy').data))
+ const s=d.circuit,r=s.run
+ assert.equal(d.level,'easy')
+ assert.equal(r.match.elite,elite.includes(r.opponent))
+ assert.equal(r.match.level,'medium')
+ const opponent=r.opponent
+ for(let i=0;i<r.target&&r.opponent===opponent;i++){
+   assert.equal(r.match.level,'medium')
+   finishLeg(s,true,rng)
+ }
+ assert.notEqual(r.opponent,opponent)
+ assert.equal(r.match.level,'easy')
+ assert.equal(r.match.elite,elite.includes(r.opponent))
+})

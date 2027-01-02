@@ -1,5 +1,5 @@
 import React,{useEffect,useRef} from 'react'
-import {ChevronRight,Trophy,Palette,Play,UserRound,X} from 'lucide-react'
+import {Settings,ChevronRight,Trophy,Palette,Play,UserRound,X} from 'lucide-react'
 import logo from '../assets/logo-v2.png'
 import {dart} from './dart.js'
 import {colors,patterns,metals} from './style.js'
@@ -55,7 +55,7 @@ export function paintTitle(canvas,face,look){
   c.restore()
 }
 
-export default function Lobby({covered,face,look,close,workshop,tour,online,shop,ranking,profiles,players,play,options,resume,audio}){
+export default function Lobby({covered,face,look,close,workshop,tour,online,shop,ranking,profiles,players,play,settings,options,resume,audio}){
   const title=useRef(),preview=useRef()
   useEffect(()=>{
     paintTitle(title.current,face.current,look)
@@ -64,7 +64,7 @@ export default function Lobby({covered,face,look,close,workshop,tour,online,shop
     dart(c,10,88,1.96,-.18,.99,.54,false,look)
   },[look,face])
   return <section className="dtLobby" inert={covered?'':undefined} aria-label="Menu główne Darts">
-    <div className="dtTools">{audio}<button onClick={close} aria-label="Zamknij Darts"><X/></button></div>
+    <div className="dtTools">{audio}<button className="dtSettings" aria-label="Opcje · Poziom trudności" onClick={settings}><Settings/></button><button onClick={close} aria-label="Zamknij Darts"><X/></button></div>
     <div className="dtHero">
       <img src={logo} alt="Hitsteriada"/>
       <canvas ref={title} width="1000" height="760" role="img" aria-label="Darts"/>

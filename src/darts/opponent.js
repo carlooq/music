@@ -22,9 +22,24 @@ export function profile(player){
   return {player,avg,pct,accuracy,doubles,nerve,look:{color:seed%6,metal:(seed>>>8)%3,pattern:(seed>>>16)%3}}
 }
 
-export function startOpponent(player,mode,rng=Math.random){
+export const levels={
+  real:{label:'Realny',regular:0,elite:0},
+  hard:{label:'Trudny',regular:5,elite:3},
+  medium:{label:'Średni',regular:15,elite:10},
+  easy:{label:'Łatwy',regular:25,elite:18}
+}
+
+export function opponentProfile(player,level='real',elite=!!player.rank&&player.rank<=15){
+  const base=profile(player)
+  const reduction=levels[level][elite?'elite':'regular']/100
+  if(!reduction)return base
+  // Scale intended scoring pace, never the number of points awarded for a hit.
+  return {...base,avg:base.avg*(1-reduction),pct:base.pct*(1-reduction),doubles:base.doubles-3*base.pct*reduction,reduction}
+}
+
+export function startOpponent(player,mode,rng=Math.random,level='real'){
   const form=Math.floor(rng()*5)-2
-  return {...profile(player),form,game:fresh(mode),active:false}
+  return {...opponentProfile(player,level),form,game:fresh(mode),active:false}
 }
 
 export function passTurn(human,bot){
@@ -104,6 +119,6 @@ export function replayOpening({aim,pace,slope,target}){
 }
 export function matchBot(player,match){
   const opening=!!match.opening?.length&&!match.human.count
-  return {...profile(player),form:match.form,active:opening,
+  return {...opponentProfile(player,match.level,match.elite),form:match.form,active:opening,
     game:opening?{...fresh(match.human.mode),doubleIn:match.human.doubleIn}:match.computer}
 }

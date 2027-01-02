@@ -1,3 +1,4 @@
+import {levels} from './opponent.js'
 import {preview} from './preview.js'
 import {Reports,Stats} from './Stats.jsx'
 import React,{useEffect,useState} from 'react'
@@ -163,6 +164,8 @@ export default function Tour({back,renderMatch,enterArena,initialTab='tour'}){
               <small>{day(e)} · {e.size} zawodników</small>
               <h2>{e.name}</h2><b>{cash(e.prizes.at(-1))}</b><span>Za zwycięstwo</span>
             </div>
+            <div className="dtPay">Poziom trudności<b>{levels[(run?run.match.level:data.level)||'real'].label}{run?.match.elite?' · TOP 15':''}</b></div>
+            {run&&(run.match.level||'real')!==(data.level||'real')&&<p>Od kolejnego meczu · {levels[data.level||'real'].label}</p>}
             {run?<><div className="dtPay">{run.title}<b>{score(run)}</b></div>
               <h2>{player(0)} <em>vs</em> {player(run.opponent)}</h2>
               {!run.match.human.count&&<p>{run.match.opening?'Rywal rozpoczyna leg':run.match.computer.count?'Rywal rozpoczął leg serią za '+run.match.computer.total+' pkt.':'Rozpoczynasz leg'}</p>}

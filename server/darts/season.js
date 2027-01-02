@@ -1,7 +1,7 @@
 import {retire} from './profile.js'
 import {combine,line} from '../../src/darts/stats.js'
 import {players,schedule,standings,entrants,roundName} from '../../src/darts/season.js'
-import {profile,computerShot} from '../../src/darts/opponent.js'
+import {opponentProfile,computerShot} from '../../src/darts/opponent.js'
 import {fresh,collect,record} from '../../src/darts/game.js'
 
 function shuffle(ids,rng){
@@ -13,10 +13,12 @@ function shuffle(ids,rng){
  return a
 }
 const ids=players.map((_,i)=>i)
-const ratings=players.map(p=>profile(p).avg)
+function rival(run,id){
+ return opponentProfile(players[id],run.level,run.elite?.includes(id))
+}
 // CPU-only matches sample individual legs; longer formats reward consistency.
-function simulate(a,b,target,set,rng){
- const chance=1/(1+Math.exp((ratings[b]-ratings[a])/10+(rng()-.5)*.4))
+function simulate(run,a,b,target,set,rng){
+ const chance=1/(1+Math.exp((rival(run,b).avg-rival(run,a).avg)/10+(rng()-.5)*.4))
  const score=[0,0]
  do{
    const legs=[0,0]
@@ -29,7 +31,7 @@ function simulate(a,b,target,set,rng){
 // In a live bracket every leg used for the preview is scored dart by dart.
 // Keep just the totals while the event is active. Skipped tournaments stay fast.
 function playBots(run,a,b,rng){
- const bots=[a,b].map(id=>({...profile(players[id]),active:true,form:Math.floor(rng()*5)-2}))
+ const bots=[a,b].map(id=>({...rival(run,id),active:true,form:Math.floor(rng()*5)-2}))
  const score=[0,0],legs=[0,0],totals=[combine(),combine()]
  const first=rng()<.5?0:1
  while(Math.max(...score)<run.target){
@@ -45,7 +47,7 @@ function playBots(run,a,b,rng){
      }
      bot.game=collect(bot.game)
    }
-   if(winner<0)return simulate(a,b,run.target,run.set,rng)
+   if(winner<0)return simulate(run,a,b,run.target,run.set,rng)
    for(let i=0;i<2;i++)totals[i]=combine(totals[i],line(bots[i].game))
    if(++legs[winner]===(run.set||1)){
      score[winner]++
@@ -66,11 +68,11 @@ function pay(run,id,n){
 }
 function leg(run,rng){
  const game=()=>({...fresh('501'),doubleIn:run.type==='gp'})
- const m=run.match={human:game(),computer:game(),form:run.form}
+ const m=run.match={human:game(),computer:game(),form:run.form,level:run.matchLevel||'real',elite:!!run.elite?.includes(run.opponent)}
  // Alternate set openers independently from legs within each set.
  if((run.score[0]+run.score[1]+run.legs[0]+run.legs[1])%2){
    m.opening=[]
-   const b={...profile(players[run.opponent]),form:m.form,game:m.computer,active:true}
+   const b={...opponentProfile(players[run.opponent],m.level,m.elite),form:m.form,game:m.computer,active:true}
    for(let i=0;i<3;i++)b.game=record(b.game,computerShot(b,501,rng,m.opening))
    m.computer=collect(b.game)
  }
@@ -78,6 +80,7 @@ function leg(run,rng){
 function begin(run,id,rng){
  run.nines=0
  run.acc=[]
+ run.matchLevel=run.level||'real'
  run.opponent=id
  run.score=[0,0]
  run.legs=[0,0]
@@ -173,7 +176,7 @@ function progress(s,rng){
        begin(r,a||b,rng)
        return
      }
-     result(r,a,b,r.quick?simulate(a,b,r.target,r.set,rng):playBots(r,a,b,rng))
+     result(r,a,b,r.quick?simulate(r,a,b,r.target,r.set,rng):playBots(r,a,b,rng))
    }
    if(r.phase==='groups'){groups(r,rng);continue}
    const won=[],lost=[]
@@ -197,11 +200,11 @@ function progress(s,rng){
    matches(r,draw,roundName(draw.length+r.wait.flat().length),e.targets[r.step],e.set)
  }
 }
-export function start(s,skip,rng=Math.random){
+export function start(s,skip,rng=Math.random,level='real'){
  const e=schedule[s.index],direct=entrants(s)
  const pool=shuffle(ids.filter(i=>i&&!direct.includes(i)),rng)
  if(skip&&direct.includes(0))direct[direct.indexOf(0)]=pool.pop()
- const r=s.run={quick:skip,type:e.type,pay:[],rounds:[],direct,place:skip?'Pominięto':'Poza stawką'}
+ const r=s.run={level,elite:standings(s).slice(0,15).map(p=>p.id),quick:skip,type:e.type,pay:[],rounds:[],direct,place:skip?'Pominięto':'Poza stawką'}
  if(e.type==='wc'){
    const guests=pool.filter(i=>i>=128)
    direct.push(...[...guests,...pool.filter(i=>i<128)].slice(0,48))
