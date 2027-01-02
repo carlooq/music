@@ -9,34 +9,49 @@ export function stroke(samples){
     points.push(p)
   }
   if(points.length<2)return null
+  // Find the forward pass after a wind-up or a pause. A deliberate pull
+  // back cancels the throw, but ignore small rebounds as the finger lifts.
   let first=0
   for(let i=1;i<points.length;i++){
     if(points[i].y>=points[first].y)first=i
   }
-  const end=points.at(-1)
-  let last=points.length-1
-  while(last>first+1&&Math.hypot(end.x-points[last-1].x,end.y-points[last-1].y)<2)last--
-  if(end.t-points[last].t>105)return null
-  // Ignore a rest at the bottom, including a stationary finger with no move events.
-  if(last-first>=2&&points[first+1].t-points[first].t>90)first++
-  const start=points[first],duration=points[last].t-start.t
-  const up=start.y-end.y
-  if(duration<15||up<40||up/duration<.16)return null
-  const window=Math.min(88,duration)
-  let vx=0,vy=0,weight=0,i=first+1
-  for(let k=0;k<=10;k++){
-    const t=points[last].t-window*(1-k/10)
-    while(i<last&&points[i].t<t)i++
-    const a=points[i-1],b=points[i]
-    const f=(t-a.t)/(b.t-a.t)
-    vx+=(k-5)*(a.x+(b.x-a.x)*f)
-    vy-=(k-5)*(a.y+(b.y-a.y)*f)
-    weight+=(k-5)**2*window/10
+  let last=first
+  for(let i=first+1;i<points.length;i++){
+    if(points[i].y<points[last].y)last=i
   }
-  const pace=.65*vy/weight+.35*up/duration
-  if(pace<.18)return null
-  const slope=.35*vx/weight/Math.max(.35,vy/weight)+.65*(end.x-start.x)/up
-  return {pace,slope}
+  const end=points.at(-1)
+  if(end.y-points[last].y>12)return null
+  const peak=points[last]
+  while(last>first+1&&Math.hypot(points[last-1].x-peak.x,points[last-1].y-peak.y)<2)last--
+  if(end.t-points[last].t>105)return null
+  for(let i=first+1;i<last;i++){
+    if(points[i].t-points[i-1].t>100||points[i].y>points[i-1].y+12)first=i
+  }
+  const start=points[first],duration=points[last].t-start.t
+  const up=start.y-points[last].y
+  if(duration<15||up<40||up/duration<.16)return null
+
+  // Fit two time windows instead of aiming through the final touch point.
+  // Discard the lift-off fringe and give sustained acceleration some weight.
+  const until=points[last].t-Math.min(18,duration*.13)
+  function fit(span){
+    let vx=0,vy=0,weight=0,i=first+1
+    for(let k=0;k<=12;k++){
+      const t=until-span*(1-k/12)
+      while(i<last&&points[i].t<t)i++
+      const a=points[i-1],b=points[i]
+      const f=(t-a.t)/(b.t-a.t)
+      vx+=(k-6)*(a.x+(b.x-a.x)*f)
+      vy-=(k-6)*(a.y+(b.y-a.y)*f)
+      weight+=(k-6)**2*span/12
+    }
+    return {x:vx/weight,y:vy/weight}
+  }
+  const main=fit(Math.min(155,duration*.8))
+  const finish=fit(Math.min(72,duration*.45))
+  const pace=.65*main.y+.35*finish.y
+  if(pace<.18||finish.y<.08)return null
+  return {pace,slope:(.65*main.x+.35*finish.x)/pace}
 }
 
 // Linear drag, with analytic time to cross the board plane (no frame steps).
@@ -96,24 +111,6 @@ export function view(shot,elapsed,reduce=false){
   return {reduce,f,age,zoom,panX,panY,tip,pose,done:age>=(reduce?110:600)}
 }
 
-// Precision uses draw length for power. A visible, continuous sway shifts
-// the launch axis. It depends only on elapsed time and the visit's dart count.
-export const drawLength=105
-export function handOffset(ms,count){
-  const t=Math.max(0,ms)/1000
-  const phase=t*4.85+1.23+count*2.4
-  const amplitude=1+.64*(1-smooth(t/.48))+.85*smooth((t-1.6)/1.8)
-  const breath=Math.sin(phase)
-  return {
-    x:amplitude*(10*breath+2.6*Math.sin(2.13*phase)),
-    y:amplitude*(12*breath+2.8*Math.sin(phase*1.83+.4))
-  }
-}
-export function measuredStroke(dx,up,ms,count){
-  if(up<32)return null
-  const offset=handOffset(ms,count)
-  return {pace:.96*(up/drawLength)**1.85,slope:1.55*dx/up,offset}
-}
 export function fineAim(anchor,point){
   const x=anchor.x+.38*(point.x-anchor.x),y=anchor.y+.38*(point.y-anchor.y)
   const k=Math.min(1,198/Math.hypot(x,y))

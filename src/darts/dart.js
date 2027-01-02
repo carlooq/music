@@ -60,6 +60,21 @@ export function paintDarts(canvas,turn,aim,view){
     dart(c,d.x,d.y+1,1,angle+.78,.42,spin,true)
     c.restore()
     dart(c,d.x,d.y,1,angle+swing,depth,spin)
+    if(age<600&&view.training){
+      const x=d.x-d.errorX,y=d.y-d.errorY
+      c.save()
+      c.globalAlpha=Math.min(1,(600-age)/140)
+      for(const [color,width] of [['#041833',2.4],['#70f6ff',1.1]]){
+        c.strokeStyle=color;c.lineWidth=width
+        c.beginPath();c.arc(x,y,4,0,Math.PI*2);c.stroke()
+        if(Math.hypot(d.errorX,d.errorY)>5){
+          c.setLineDash([2,2])
+          c.beginPath();c.moveTo(x,y);c.lineTo(d.x,d.y);c.stroke()
+          c.setLineDash([])
+        }
+      }
+      c.restore()
+    }
     if(age<320&&!view.reduce){
       c.strokeStyle='rgba(180,240,255,'+.8*(1-age/320)+')'
       c.lineWidth=.85

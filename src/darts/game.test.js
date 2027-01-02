@@ -109,7 +109,7 @@ test('Camera follows live tip, holds at scored location and resets without chang
 })
 
 import {reaction} from './game.js'
-import {fineAim,measuredStroke,handOffset} from './flight.js'
+import {fineAim} from './flight.js'
 
 test('Fine aim keeps the first tap, scales corrections and respects the board limit',()=>{
   const a={x:0,y:-103}
@@ -117,34 +117,6 @@ test('Fine aim keeps the first tap, scales corrections and respects the board li
   assert.deepEqual(fineAim(a,{x:10,y:-103}),{x:3.8,y:-103})
   const p=fineAim(a,{x:1000,y:-900})
   assert.ok(Math.hypot(p.x,p.y)<=198.00001)
-})
-test('Precision cancels near origin and keeps directional and power control',()=>{
-  for(const up of [-100,0,31])assert.equal(measuredStroke(40,up,500,0),null)
-  const shot=(dx,up)=>{
-    const m=measuredStroke(dx,up,500,0)
-    return launch({x:0,y:-103},m.pace,m.slope)
-  }
-  assert.equal(shot(0,105).hit.label,'T20')
-  assert.ok(shot(-20,105).x<0&&shot(20,105).x>0)
-  assert.ok(shot(0,70).y>-103&&shot(0,140).y< -103)
-})
-test('Gold ring is repeatable and offers a playable release window on each dart',()=>{
-  let hits=0,attempts=0
-  for(let n=0;n<60;n++){
-    let streak=0,longest=0
-    for(let ms=400;ms<1600;ms+=10){
-      const {pace,slope,offset}=measuredStroke(0,105,ms,n)
-      assert.deepEqual(offset,handOffset(ms,n))
-      const d=launch({x:offset.x,y:offset.y-103},pace,slope)
-      attempts++
-      if(d.hit.label==='T20'){streak+=10;hits++}
-      else streak=0
-      longest=Math.max(longest,streak)
-    }
-    assert.ok(longest>=80)
-  }
-  assert.ok(hits/attempts>.12&&hits/attempts<.35)
-  assert.notDeepEqual(handOffset(500,1),handOffset(500,2))
 })
 test('Small pace deviations stay within a treble, larger errors still miss',()=>{
   for(const ratio of [.9,1.1]){
@@ -166,4 +138,27 @@ test('Feedback distinguishes winning doubles, 180 and void scores',()=>{
   const end={...fresh('301'),remaining:40,total:261}
   assert.equal(reaction(record(end,t20)),'bust')
   assert.equal(reaction(record(end,d)),'checkout')
+})
+test('Lift-off jitter is suppressed while sustained angles still move the dart',()=>{
+  for(const n of [5,10,20,40]){
+    const path=swipe(n,t=>({x:t===1?16:0,y:-153.6*t}))
+    const a=stroke(path)
+    assert.ok(Math.abs(launch({x:0,y:0},a.pace,a.slope).errorX)<2.2)
+    const b=stroke(swipe(n,t=>({x:16*t,y:-153.6*t})))
+    assert.ok(launch({x:0,y:0},b.pace,b.slope).errorX>5)
+  }
+})
+test('Lift rebound is ignored, but drawing back cancels the throw',()=>{
+  const a=swipe(10,t=>({x:0,y:-153.6*t}))
+  assert.deepEqual(stroke([...a,{x:4,y:-148,t:177}]),stroke(a))
+  assert.equal(stroke([...a,{x:4,y:-95,t:200}]),null)
+})
+test('A backswing and pause before a continuous throw do not change its direction',()=>{
+  const path=swipe(16,t=>({x:-10*t,y:-153.6*t}))
+  const v=stroke([{t:-500,x:8,y:-32},{t:-400,x:0,y:0},...path])
+  assert.deepEqual(v,stroke(path))
+})
+test('Acceleration along a straight diagonal preserves the release angle',()=>{
+  const v=stroke(swipe(16,t=>({x:15*t*t,y:-150*t*t})))
+  assert.ok(Math.abs(v.slope-.1)<1e-8)
 })
