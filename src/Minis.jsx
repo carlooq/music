@@ -6,6 +6,7 @@ import {Star,Heart,ChevronLeft,Trophy,X} from "lucide-react";
 import {auth} from "./firebase-config.js";
 import "./minis.css";
 
+const DartsProfiles=React.lazy(()=>import('./darts/Darts.jsx').then(m=>({default:m.GuestProfiles})))
 const GuestDarts=React.lazy(()=>import('./darts/Darts.jsx').then(m=>({default:m.GuestDarts})))
 const colors=["#69daf2","#ff9bb7","#b694ff","#ffe284","#70dfaa","#ffab72","#92afff","#e77fd7","#c3e879","#6fb5ab","#ef8580","#d2c2af"];
 const tiers=["Łatwy","Średni","Trudny","Ekspert"];
@@ -180,7 +181,7 @@ export default function Minis({legacy,user,onClose}){
   if(!open)return <button className="msLaunch" disabled={!user} onClick={()=>setOpen(true)}>★ MINIGRY</button>;
   const playing=page==="play"&&g?.phase==="playing";
   return createPortal(<dialog ref={dialog} className="ms" onCancel={e=>{e.preventDefault();if(choice!=="pin")back()}}>
-    {choice==="darts"?<React.Suspense fallback={<p>Ładowanie tarczy…</p>}><GuestDarts close={()=>choose(null)}/></React.Suspense>:choice==="pin"?<Pinball dialog={dialog} close={()=>choose(null)}/>:!choice?<main>
+    {choice==="profiles"?<React.Suspense fallback={<p>Ładowanie profili…</p>}><DartsProfiles close={()=>choose(null)}/></React.Suspense>:choice==="darts"?<React.Suspense fallback={<p>Ładowanie tarczy…</p>}><GuestDarts close={()=>choose(null)}/></React.Suspense>:choice==="pin"?<Pinball dialog={dialog} close={()=>choose(null)}/>:!choice?<main>
       <header><button aria-label="Wróć" onClick={back}><ChevronLeft/></button><h1>Minigry</h1><Trophy color="#ffd04f"/></header>
       <button className="pbSelect" onClick={()=>choose("pin")}>
         <Poster/><div><small>NOWOŚĆ · ARCADE</small><h2>Rockstar Pinball</h2><p>3 kulki · 6 misji · TOP 10</p></div><b>→</b>
@@ -192,6 +193,7 @@ export default function Minis({legacy,user,onClose}){
       <button className="pbSelect" onClick={()=>choose("darts")}>
         <span style={{fontSize:42}}>🎯</span><div><small>POJEDYNEK ONLINE</small><h2>Darts</h2><p>Dołącz kodem · 501</p></div><b>→</b>
       </button>
+      <button className="pbSelect" onClick={()=>choose("profiles")}><Trophy color="#ffdb75" size={38}/><div><small>HITSTERIADA DARTS</small><h2>Profile graczy</h2><p>Rekordy · Odznaki · Puchary</p></div><b>→</b></button>
     </main>:
     <main className={playing?"msPlaying":""}>
       <header><button aria-label="Wróć" onClick={back}><ChevronLeft/></button>

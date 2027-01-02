@@ -55,7 +55,7 @@ export function paintTitle(canvas,face,look){
   c.restore()
 }
 
-export default function Lobby({covered,face,look,close,workshop,tour,online,shop,ranking,players,play,options,resume,audio}){
+export default function Lobby({covered,face,look,close,workshop,tour,online,shop,ranking,profiles,players,play,options,resume,audio}){
   const title=useRef(),preview=useRef()
   useEffect(()=>{
     paintTitle(title.current,face.current,look)
@@ -75,7 +75,7 @@ export default function Lobby({covered,face,look,close,workshop,tour,online,shop
         <button className="dtPlayers" onClick={players}><UserRound/><b>Sparing</b><small>Wybierz rywala</small></button>
         <button className="dtPlayers" onClick={play}><Play/><b>{resume?'Wznów':'Trening'}</b><small>{resume?modes[resume]:'Rzuty do celu'}</small></button>
       </div>
-      <div className="dtLinks"><button onClick={ranking}>Ranking świata</button><button onClick={shop}>Sklep H£</button></div>
+      <div className="dtLinks"><button onClick={profiles}>Mój profil</button><button onClick={ranking}>Ranking</button><button onClick={shop}>Sklep H£</button></div>
       <button className="dtCustomize" onClick={workshop}>
         <canvas width="330" height="120" ref={preview}/>
         <span><b><Palette size={17}/>Moje lotki</b><span>{[colors[look.color][0],patterns[look.pattern],metals[look.metal][0]].join(' · ')}</span></span>

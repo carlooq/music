@@ -1,3 +1,4 @@
+import ovation from './ovation.mp3'
 import impact from './impact.mp3'
 import release from './throw.mp3'
 import accent from './double.mp3'
@@ -10,9 +11,9 @@ const patterns={
 }
 
 export function createFeedback(){
-  let ctx,muted=false,closed=false
+  let opening=false,ctx,muted=false,closed=false
   const samples={},playing=new Set()
-  const files=Object.entries({impact,release,accent,crowd}).map(([name,url])=>
+  const files=Object.entries({impact,release,accent,crowd,ovation}).map(([name,url])=>
     [name,fetch(url).then(r=>r.arrayBuffer()).catch(()=>null)])
   function enable(){
     if(muted||closed)return
@@ -21,6 +22,7 @@ export function createFeedback(){
         ctx=new (window.AudioContext||window.webkitAudioContext)()
         for(const [name,file] of files)file.then(async bytes=>{
           if(bytes&&!closed)samples[name]=await ctx.decodeAudioData(bytes)
+          if(name==='crowd'&&opening){opening=false;play('crowd',.5,.87)}
         }).catch(()=>{})
       }
       if(ctx.state!=='running')ctx.resume().catch(()=>{})
@@ -37,12 +39,15 @@ export function createFeedback(){
     node.start(ctx.currentTime+delay)
   }
   function stop(){
+    opening=false
     for(const node of playing)node.stop()
     playing.clear()
     try{if(navigator.vibrate)navigator.vibrate(0)}catch{}
   }
   return {
     enable,stop,
+    enter(){enable();opening=!samples.crowd&&!muted;play('crowd',.5,.87)},
+    trophy(){play('ovation',.8,1)},
     mute(value){muted=value;if(value)stop();else enable()},
     close(){closed=true;stop();ctx?.close().catch(()=>{})},
     launch(speed){play('release',.82,speed/10.8)},

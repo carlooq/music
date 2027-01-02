@@ -1,0 +1,53 @@
+.dtCircuit .dtTour.dpPanel{max-width:680px}
+.dpPanel article{min-height:0;flex:1}
+.dpHero,.dartLab .dpIntro{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,#050620a8,#11102a50 45%,#060827 100%),url('./stadium.webp') center/cover;text-align:center;color:#fff;text-shadow:0 3px 8px #000}
+.dpHero{border-radius:20px;padding:20px 10px 0;border:1px solid #625195}
+.dpHero h2,.dpIntro b{font:italic 950 clamp(22px,6vw,36px)/1.1 Arial,sans-serif;letter-spacing:-.04em;overflow-wrap:anywhere;margin:5px 0}
+.dpHero small,.dpIntro small,.dpTension{font-weight:900;letter-spacing:.13em;text-transform:uppercase;font-size:12px;color:#ffdf91}
+.dpPanel .dpHero canvas{height:clamp(62px,11dvh,106px);object-fit:contain;filter:drop-shadow(0 6px 6px #000)}
+.dpHero .dtRecord span{color:#e3e1ff}
+.dpResult{padding:22px 4px;margin-bottom:12px}
+.dpStats,.dpAwards,.dpCups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dpStats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dpStats div,.dpAwards>div,.dpEmpty{border-radius:14px;background:linear-gradient(130deg,#212046,#13142e);border:1px solid #967eff40;padding:13px 10px}
+.dpStats div{display:flex;flex-direction:column;justify-content:space-between;text-align:center}
+.dpStats b{font-size:clamp(16px,4.4vw,25px);color:#85f3ff}
+.dpPanel small{font-size:12px}
+.dpStats small,.dpAwards small{color:#c9c5e1;display:block}
+.dpAwards>div{display:flex;gap:12px;align-items:center}
+.dpAwards svg{flex:none;color:#b9b0d1}
+.dpAwards>div>div{flex:1}
+.dpAwards progress{accent-color:#69dfff;width:100%;height:6px}
+.dpAwards .earned{border-color:#f8cc6f99;background:linear-gradient(140deg,#55371e,#25183c)}
+.dpAwards .earned :is(b,svg),.dpEmpty svg{color:#ffdc81}
+.dpAwards .earned progress{accent-color:#ffdc81}
+.dpCups>div{background:linear-gradient(0deg,#07091c 2%,#080521a6 38%,transparent 80%),var(--venue) right center/auto 100%;min-height:186px;border:1px solid var(--tour);display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding:12px;border-radius:16px;text-shadow:0 1px 5px #000}
+.dpCups span,.dpCups small{color:var(--tour);font-weight:900}
+.dpEmpty{text-align:center;padding:36px 12px}
+.dpEmpty svg{margin:0 auto 15px}
+.dpPanel .dpRow{display:flex;width:100%;padding:16px 8px;border-bottom:1px solid #aea7ff29;gap:8px}
+.dpRow span{margin-right:auto;overflow-wrap:anywhere;text-align:left}
+.dpRow b{white-space:nowrap;color:#ffe5a2}
+.dartLab .dpIntro{position:absolute;inset:0;z-index:11;flex-direction:column;gap:7dvh;width:100%;height:100%;padding:14px;background-color:#080726}
+.dpIntro:before,.dpHero:before{content:'';position:absolute;inset:-40%;z-index:-1;background:conic-gradient(from 156deg at 50% 5%,transparent 0deg,#fffbcc38 8deg,transparent 11deg 27deg,#84edff33 33deg,transparent 40deg);animation:dpLight 4s ease-in-out infinite alternate}
+.dpIntro small{font-size:clamp(12px,3vw,20px);color:var(--tour)}
+.dpVersus{width:min(880px,100%);display:flex;gap:5%;position:relative}
+.dpVersus>div{width:47.5%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:4dvh 12px;border-radius:20px;gap:6px;background:linear-gradient(150deg,#105dbdcc,#0c102eea);border:1px solid #6be7ff;animation:dpSlide .5s both}
+.dpVersus>div+div{--from:100%;background:linear-gradient(210deg,#a51868ce,#10082aea);border-color:#ff74bf}
+.dpVersus strong{font-size:clamp(30px,8vmin,76px)}
+.dpVersus b{max-width:100%;font-size:clamp(19px,4.6vw,40px)}
+.dpIntro span{font-size:13px;font-weight:800}
+.dpVersus em{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-7deg);color:#ffeb9e;font:italic 1000 clamp(30px,7vw,72px)/1 Arial;text-shadow:0 4px 0 #935220,0 0 15px #10102b}
+.dpTension{position:absolute;z-index:3;top:3%;pointer-events:none;background:#090928ed;border:1px solid var(--tour);border-radius:20px;padding:6px 18px;animation:dpFade 2.2s both}
+@keyframes dpFade{0%,100%{opacity:0}15%,76%{opacity:1}}
+@keyframes dpLight{from{transform:rotate(-18deg)}to{transform:rotate(21deg)}}
+@keyframes dpSlide{from{opacity:0;transform:translateX(var(--from,-100%))}}
+@media(max-width:500px){.dpAwards{grid-template-columns:1fr}.dpStats div{padding:10px 3px}.dpCups>div{min-height:166px;background-position:85% center}.dpStats small{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.dpVersus>div,.dpIntro:before,.dpHero:before{animation:none}}
+.dartLab[data-event] .dtField{background:radial-gradient(ellipse at 50% 50%,#03052085 35%,transparent 80%),linear-gradient(180deg,#04052333,#060620bb),url('./stadium.webp') center/cover}
+.dartLab[data-event] .dtField:before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(116deg,var(--tour),transparent 25% 80%,var(--tour));opacity:.28;animation:dpPulse 5s ease-in-out infinite alternate}
+.dartLab[data-event] .dtDuel .active{box-shadow:inset 0 -3px var(--tour)}
+.dartLab[data-event] .dtCall:is([data-kind=maximum],[data-kind=checkout]){background:radial-gradient(ellipse,#090325ed 24%,#10052abf 55%,color-mix(in srgb,var(--tour) 44%,transparent))}
+.dpTension{left:50%;transform:translateX(-50%);white-space:nowrap}
+@keyframes dpPulse{from{opacity:.13}to{opacity:.34}}
+@media(prefers-reduced-motion:reduce){.dartLab[data-event] .dtField:before{animation:none}}

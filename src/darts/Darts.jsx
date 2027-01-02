@@ -1,3 +1,4 @@
+import Profiles from './Profiles.jsx'
 import {MyCountry} from './MyCountry.jsx'
 import {named,flag} from './countries.js'
 import Online from './Online.jsx'
@@ -18,6 +19,7 @@ import Workshop from './Workshop.jsx'
 import {colors,equipped,standard} from './style.js'
 import './darts.css'
 import './career.css'
+import './profiles.css'
 
 import {createFeedback} from './feedback.js'
 
@@ -47,6 +49,9 @@ function useKit(inherited){
   },[inherited])
   return [inherited||kit||{look:standard,country:'PL'},setKit]
 }
+export function GuestProfiles({close}){
+  return <div className="dartLab"><Profiles directory back={close}/></div>
+}
 export function GuestDarts({close}){
   const [kit]=useKit()
   return <div className="dartLab"><Online country={kit.country} guest back={close} renderMatch={session=><Darts key={session.key} competition={{...session,kit}} close={close}/>}/></div>
@@ -54,6 +59,12 @@ export function GuestDarts({close}){
 
 export default function Darts({close,competition=null}){
   const inputs=useRef([]),rolls=useRef([])
+  const [intro,present]=useState(!!competition?.opener)
+  useEffect(()=>{
+    if(!intro)return
+    const id=setTimeout(()=>present(false),2600)
+    return ()=>clearTimeout(id)
+  },[intro])
   const [sync,status]=useState('')
   const [home,setHome]=useState(!competition)
   const [kit,setKit]=useKit(competition?.kit)
@@ -234,9 +245,11 @@ export default function Darts({close,competition=null}){
   const controls=kind=>({onPointerDown:e=>down(e,kind),onPointerMove:move,onPointerUp:release,onLostPointerCapture:e=>{if(gesture.current?.id===e.pointerId)cancel()},onPointerCancel:e=>{if(gesture.current?.id===e.pointerId)cancel()}})
   const goal=score(aim.x,aim.y)
   const finish=g.remaining===50?'BULL':g.remaining<=40&&g.remaining%2===0?'D'+g.remaining/2:null
+  const champion=competition?.champion&&sync==='saved'&&!busy
+  useEffect(()=>{if(champion)audio.current?.trophy()},[champion])
   const soundButton=<button aria-label={mute?'Włącz dźwięk':'Wycisz'} onClick={()=>{audio.current?.mute(!mute);silence(!mute)}}>{mute?<VolumeX/>:<Volume2/>}</button>
   return <div className="dartLab" data-event={competition?.event} style={{'--glow':colors[look.color][2]+'55','--ink':colors[look.color][1]}} role="dialog" aria-modal="true" aria-label="Hitsteriada Darts" onContextMenu={e=>e.preventDefault()}>
-    <div className="dtPlayArea" hidden={home} inert={menu?'':undefined}>
+    <div className="dtPlayArea" hidden={home} inert={menu||intro||champion?'':undefined}>
     <div className="dtBar">
       <div className="dtBrand">{competition?<em>{competition.name}</em>:<>HITSTERIADA <em>DARTS</em></>}</div>
       {competition?<small className="dtStage">{competition.stage}</small>:<button className="dtMode" aria-label="Zasady i tryby gry" disabled={busy} onClick={()=>{cancel();show(true)}}>{modes[g.mode]} <ChevronDown size={16}/></button>}
@@ -245,6 +258,7 @@ export default function Darts({close,competition=null}){
       <button aria-label="Menu główne" disabled={busy||sync==='saving'} onClick={returnHome}><Home/></button>
     </div>
     <div className="dtField">
+      {competition?.tension&&!intro&&!g.count&&<div className="dpTension">{competition.tension}</div>}
       <div className="dtBoard" {...controls('aim')}>
         <div ref={camera}><canvas ref={face} width="1440" height="1440"/></div><canvas ref={overlay} width="1200" height="1200"/>
         {focus&&<canvas ref={lens} className={'dtLens '+focus} width="260" height="260"/>}
@@ -293,7 +307,14 @@ export default function Darts({close,competition=null}){
       </div>
     </div>
     </div>
-    {competition?.champion&&sync==='saved'&&!busy&&<div className="dtCeremony" role="dialog" aria-modal="true" aria-label="Wygrana">
+    {intro&&<button className="dpIntro" onClick={()=>present(false)} aria-label="Pomiń prezentację">
+      <small>{competition.name} · {competition.round}</small>
+      <div className="dpVersus">{[country,competition.player.country].map((c,i)=><div key={i}>
+        <strong>{flag(c)}</strong><b>{i?competition.player.name:'Ty'}</b><span>{competition.ranks[i]?'#'+competition.ranks[i]+' na świecie':'Kwalifikant'}</span>
+      </div>)}<em>VS</em></div>
+      <span>Dotknij, aby pominąć</span>
+    </button>}
+    {champion&&<div className="dtCeremony" role="dialog" aria-modal="true" aria-label="Wygrana">
       <div className="dtConfetti" aria-hidden="true">{Array.from({length:44},(_,i)=><i key={i} style={{left:(i*37%100)+'%',animationDelay:-(i%13)*.25+'s',animationDuration:2+i%5*.42+'s'}}/>)}</div>
       <div className="dtMedal"/>
       <div><small>{competition.name} · {competition.victory}</small>
@@ -305,8 +326,9 @@ export default function Darts({close,competition=null}){
     {home&&<Lobby covered={!!menu} face={face} look={look} close={stop} audio={soundButton}
       resume={(g.count||g.mode!=='training')&&!g.over?g.mode:null}
       play={()=>{if(g.over)reset('training');else setHome(false)}}
-      online={()=>show('online')} tour={()=>show('tour')} shop={()=>show('shop')} ranking={()=>show('ranking')} players={()=>show('players')} workshop={()=>show('looks')} options={()=>show(true)}/>}
-    {['tour','ranking'].includes(menu)&&<MyCountry.Provider value={country}><Tour initialTab={menu} back={()=>show(false)} renderMatch={session=><Darts key={session.key} competition={{...session,kit,muted:mute}} close={session.leave}/>}/></MyCountry.Provider>}
+      profiles={()=>show('profiles')} online={()=>show('online')} tour={()=>show('tour')} shop={()=>show('shop')} ranking={()=>show('ranking')} players={()=>show('players')} workshop={()=>show('looks')} options={()=>show(true)}/>}
+    {['tour','ranking'].includes(menu)&&<MyCountry.Provider value={country}><Tour enterArena={()=>audio.current?.enter()} initialTab={menu} back={()=>show(false)} renderMatch={session=><Darts key={session.key} competition={{...session,kit,muted:mute}} close={session.leave}/>}/></MyCountry.Provider>}
+    {menu==='profiles'&&<Profiles back={()=>show(false)}/>}
     {menu==='online'&&<Online country={country} back={()=>show(false)} renderMatch={session=><Darts key={session.key} competition={{...session,kit,muted:mute}} close={session.leave}/>}/>}
     {!competition&&bot&&g.over&&!busy&&!home&&<div className="dtCurtain dtCircuit"><section className="dtTour dtRoom"><article><section>
       <h2>{cpu?'Wygrywa '+named(bot.player):'Wygrywasz!'}</h2>

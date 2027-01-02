@@ -129,6 +129,13 @@ export function applyTour(data,input,now,rng=Math.random){
     s.year++
     s.index=0
     s.last=[]
+  }else if(input.action==='advance'){
+    if(!s||run||input.index!==index||!Number.isInteger(input.to)||input.to<=index||input.to>=schedule.length)return null
+    while(s.index<input.to){
+      const absent=entry(s)==='Bez kwalifikacji'
+      start(s,true,rng)
+      if(absent)s.results.at(-1).place='Brak awansu'
+    }
   }else if(input.action==='start'||input.action==='skip'){
     if(!s||run||!schedule[index]||input.index!==index)return null
     const absent=entry(s)==='Bez kwalifikacji'

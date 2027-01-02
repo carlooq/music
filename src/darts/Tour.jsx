@@ -49,7 +49,8 @@ function Board({s}){
     })}
   </>
 }
-function Calendar({s,home}){
+function Calendar({s,home,advance}){
+  const [target,pick]=useState(null)
   return <>{schedule.map((e,i)=>{
     const row=i<s.index?s.results.at(i-s.index):null
     return <details className={'dtDate '+(i===s.index?'dtMine':'')} key={i}>
@@ -61,16 +62,25 @@ function Calendar({s,home}){
       {row?<><p>Finał · {player(row.winner)} – {player(row.second)}</p>
         <div className="dtPay">Twoja nagroda · #{row.rank}<b>{cash(row.prize)}</b></div>
         <Reports reports={row.reports}/><details><summary>Wypłaty</summary>{row.pay.map((v,j)=>j%2?null:<div className="dtPay" key={j}>{player(v)}<b>{cash(row.pay[j+1])}</b></div>)}</details></>:i===s.index&&<button className="dtEnter" onClick={home}>Przejdź do zawodów</button>}
+      {i>s.index&&!s.run&&(target!==i?<button onClick={()=>pick(i)}>Przewiń do tych zawodów ›</button>:<>
+        <p>Symulacja obejmie {i-s.index} turniejów bez Twojego udziału, począwszy od {schedule[s.index].name}. Rywale zarobią H£, a ranking i kwalifikacja mogą się zmienić. Nie można tego cofnąć.</p>
+        <button className="dtEnter" onClick={()=>advance(i)}>Pomiń i przejdź do {e.name}</button><button onClick={()=>pick(null)}>Anuluj</button>
+      </>)}
     </details>
   })}</>
 }
 function game(s){
   const r=s.run,e=schedule[s.index]
-  return {games:r.reports?.length||0,key:[s.year,s.index,r.rounds.length,r.opponent,r.legCount].join('-'),match:r.match,playerIndex:r.opponent,player:players[r.opponent],
+  const ranks=standings(s)
+  const decider=r.score.map((n,i)=>n===r.target-1&&(!r.set||r.legs[i]===r.set-1))
+  return {round:r.title,opener:!r.legCount&&!r.match.human.count,
+    ranks:[0,r.opponent].map(id=>ranks.find(p=>p.id===id)?.rank),
+    tension:decider.every(Boolean)?'Decydujący leg':decider[0]?'Grasz o mecz':decider[1]?'Rywal gra o mecz':'',
+    games:r.reports?.length||0,key:[s.year,s.index,r.rounds.length,r.opponent,r.legCount].join('-'),match:r.match,playerIndex:r.opponent,player:players[r.opponent],
     event:e.art,name:e.name,stage:score(r),index:s.index,leg:r.legCount}
 }
 
-export default function Tour({back,renderMatch,initialTab='tour'}){
+export default function Tour({back,renderMatch,enterArena,initialTab='tour'}){
   const [state,set]=useState(null),[pending,wait]=useState(true),[error,fail]=useState('')
   const [tab,select]=useState(initialTab),[session,play]=useState(null)
   const [report,showReport]=useState(null)
@@ -89,6 +99,7 @@ export default function Tour({back,renderMatch,initialTab='tour'}){
       const payload=await tourRequest(action,{version:data?.version,index:s?.index,...body})
       if(action==='top')rank(payload)
       else set(payload)
+      if(action==='advance')select('tour')
     }catch(err){
       fail(err.message==='login'?'Zaloguj się do Hitsteriady.':'Nie udało się potwierdzić zapisu. Odśwież stan kariery.')
     }finally{wait(false)}
@@ -114,7 +125,7 @@ export default function Tour({back,renderMatch,initialTab='tour'}){
     })
   }
   if(report)return <div className="dtCurtain dtCircuit"><section className="dtTour"><article>
-    <section><small>{report.title} · Wynik meczu</small><h2>{report.score.join(' – ')}</h2>
+    <section><div className="dpHero dpResult"><small>{report.title} · Wynik meczu</small><h2>{report.score[0]>report.score[1]?'Zwycięstwo':'Porażka'} · {report.score.join(' – ')}</h2></div>
     <Stats pair={report.pair} names={[player(0),player(report.id)]}/>
     <button className="dtEnter" onClick={()=>showReport(null)}>Dalej</button></section>
   </article></section></div>
@@ -138,7 +149,7 @@ export default function Tour({back,renderMatch,initialTab='tour'}){
           <button className="dtEnter" onClick={()=>send('career')}>Rozpocznij karierę <ChevronRight/></button>
         </section>)}
         {tab==='ranking'&&s&&<Board s={s}/>}
-        {tab==='calendar'&&s&&<Calendar s={s} home={()=>select('tour')}/>}
+        {tab==='calendar'&&s&&<Calendar s={s} advance={to=>send('advance',{to})} home={()=>select('tour')}/>}
         {tab==='tour'&&s&&<>
           <div className="dtRecord">
             <span>Sezon {s.year}<b>{s.index}/57</b></span>
@@ -157,7 +168,7 @@ export default function Tour({back,renderMatch,initialTab='tour'}){
               {run.legCount%2===1&&run.match.human.count===0&&<p>Rywal rozpoczął leg serią za {run.match.computer.total} pkt.</p>}
               <p>501 · {run.set?'Do '+run.target+' setów, set do '+run.set+' wygranych legów':'Do '+run.target+' wygranych legów'}{e.type==='gp'?' · Zacznij i zakończ dublem':''}</p>
             </>:<><h2>{access}</h2><p>{e.rule}</p></>}
-            {!confirm?<><button className="dtEnter" onClick={()=>run?play(game(s)):send(absent?'skip':'start')}>
+            {!confirm?<><button className="dtEnter" onClick={()=>{if(!run)return send(absent?'skip':'start');const session=game(s);if(session.opener)enterArena?.();play(session)}}>
               {run?run.match.human.count?'Wznów leg':'Graj teraz':absent?'Symuluj turniej':'Losuj rywala'} <ChevronRight/></button>
               {!absent&&<button className="dtPass" onClick={()=>ask(true)}>{run?'Poddaj turniej':'Pomiń turniej'}</button>}</>:
               <><p>Rywalizacja potoczy się bez Ciebie. Nie można wrócić do tego turnieju.</p>
@@ -176,6 +187,7 @@ export default function Tour({back,renderMatch,initialTab='tour'}){
           {last&&<section className="dtRecent"><small>Ostatni turniej · {schedule[last.i].name}</small>
             <h2>🏆 {player(last.winner)}</h2><div className="dtPay">{last.place}<b>+{cash(last.prize)}</b></div>
             <Reports reports={last.reports}/><Draw rounds={s.last}/></section>}
+          {e&&!run&&<button className="dtPass" onClick={()=>select('calendar')}>Przewiń sezon w kalendarzu ›</button>}
           <p>Po każdym turnieju rywale otrzymują nagrody. Pominięcie zawodów też zmienia ranking. Postęp zapisuje się po pełnej serii lotek.</p>
         </>}
         {tab==='history'&&<>

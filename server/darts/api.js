@@ -1,3 +1,4 @@
+import {publicProfile} from './profile.js'
 import {online} from './online.js'
 import {applyTour,calendar,initial,events} from './tour.js'
 
@@ -12,7 +13,8 @@ export async function tourRequest({database,headers,uid,keys,input,send,now}){
     return keys?keys.open(owner(id),signed):signed.data
   }
   const {week,season}=calendar(now)
-  if(input.action==='top'){
+  const profiles=input.action==='profiles'
+  if(input.action==='top'||profiles){
     const structuredQuery={from:[{collectionId:'userStats'}],select:{fields:[{fieldPath:field},{fieldPath:'username'}]}}
     const res=await fetch(database+':runQuery',{method:'POST',headers,body:JSON.stringify({structuredQuery})})
     if(!res.ok)throw Error('Ranking')
@@ -22,9 +24,12 @@ export async function tourRequest({database,headers,uid,keys,input,send,now}){
       const id=doc.name.split('/').pop()
       try{
         const data=read(doc,id)
-        if(data.total)rows.push({country:data.country||'PL',name:doc.fields.username?.stringValue||'Gracz',me:id===uid,total:data.total,season:data.seasons[season]||0})
+        if(profiles){
+          if(data.circuit||data.history.length||id===uid)rows.push(publicProfile(data,doc.fields.username?.stringValue,id===uid))
+        }else if(data.total)rows.push({country:data.country||'PL',name:doc.fields.username?.stringValue||'Gracz',me:id===uid,total:data.total,season:data.seasons[season]||0})
       }catch{continue}
     }
+    if(profiles&&!rows.some(p=>p.me))rows.unshift(publicProfile(initial(),'Ty',true))
     return send(200,{rows,season})
   }
   const path=database+'/userStats/'+encodeURIComponent(uid)
