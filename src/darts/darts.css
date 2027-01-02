@@ -251,3 +251,6 @@
 .dtDifficulty .dtLevel span:last-child{color:#ffdc88}
 .dtDifficulty .dtLevel+p{margin-top:14px;font-size:13px}
 .dtDifficulty .dtSaveLevel{width:100%;border-radius:14px;font-weight:900;min-height:46px}
+.dtDifficulty .dtVoice{width:100%;margin:12px 0;padding:10px 0;justify-content:space-between;font-weight:700;border-bottom:1px solid #9487da47}
+.dtVoice b{font-size:14px;color:#aca3cc}
+.dtVoice[aria-checked=true] b{color:#78efff}

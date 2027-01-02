@@ -1,3 +1,4 @@
+import {voiceEnabled} from './caller.js'
 import React,{useEffect,useState} from 'react'
 import {Check,X} from 'lucide-react'
 import {levels} from './opponent.js'
@@ -10,6 +11,7 @@ export default function Difficulty({close,update}){
   const [error,fail]=useState('')
   const [saving,wait]=useState(false)
   const [attempt,retry]=useState(0)
+  const [voice,toggle]=useState(voiceEnabled)
   useEffect(()=>{
     let active=true
     tourRequest('load').then(({data})=>{
@@ -34,6 +36,9 @@ export default function Difficulty({close,update}){
   return <div className="dtCurtain"><section className="dtMenu dtDifficulty" role="dialog" aria-modal="true" aria-label="Opcje darta">
     <button disabled={saving} aria-label="Wróć" onClick={close}><X/></button>
     <small>Opcje · Kariera i sparing</small>
+    <button className="dtVoice" role="switch" aria-checked={voice} onClick={()=>{
+      try{localStorage.setItem("hit.darts.caller",voice?"off":"on");toggle(!voice)}catch{fail("Nie można zapisać ustawień dźwięku.")}
+    }}>Głos sędziego <b>{voice?"Włączony":"Wyłączony"}</b></button>
     <h2>Poziom trudności</h2>
     <p>Wybierz, o ile obniżyć średnią rywali na trzy lotki. Forma zawodnika może się zmieniać z meczu na mecz.</p>
     <header><span>Poziom</span><span>Poza TOP 15</span><span>TOP 15</span></header>

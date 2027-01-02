@@ -1,3 +1,4 @@
+import {visitCall} from './caller.js'
 import Difficulty from './Difficulty.jsx'
 import MatchIntro from './MatchIntro.jsx'
 import Profiles from './Profiles.jsx'
@@ -125,7 +126,7 @@ export default function Darts({close,competition=null}){
     return ()=>{
       document.body.style.overflow=prev
       cancelAnimationFrame(raf.current)
-      audio.current?.close()
+      audio.current?.close(!!competition?.online)
     }
   },[])
   useEffect(()=>{
@@ -228,6 +229,8 @@ export default function Darts({close,competition=null}){
           else set(next)
           mark(kind)
           audio.current?.land(cpu&&next.over?'single':kind,shot.speed)
+          const call=visitCall(next,competition?.finishes?.[cpu?1:0])
+          if(call!==null)audio.current?.announce(call)
         }
         paintDarts(overlay.current,next.turn,null,v,skin)
         if(v.done){

@@ -1,3 +1,4 @@
+import {referee,warm} from './voice.js'
 import ovation from './ovation.mp3'
 import impact from './impact.mp3'
 import release from './throw.mp3'
@@ -11,6 +12,7 @@ const patterns={
 }
 
 export function createFeedback(){
+  const caller=referee()
   let opening=false,ctx,muted=false,closed=false
   const samples={},playing=new Set()
   const files=Object.entries({impact,release,accent,crowd,ovation}).map(([name,url])=>
@@ -20,6 +22,7 @@ export function createFeedback(){
     try{
       if(!ctx){
         ctx=new (window.AudioContext||window.webkitAudioContext)()
+        warm(ctx)
         for(const [name,file] of files)file.then(async bytes=>{
           if(bytes&&!closed)samples[name]=await ctx.decodeAudioData(bytes)
           if(name==='crowd'&&opening){opening=false;play('crowd',.5,.87)}
@@ -39,6 +42,7 @@ export function createFeedback(){
     node.start(ctx.currentTime+delay)
   }
   function stop(){
+    caller.stop()
     opening=false
     for(const node of playing)node.stop()
     playing.clear()
@@ -46,10 +50,16 @@ export function createFeedback(){
   }
   return {
     enable,stop,
+    announce(id){if(!closed&&!muted)caller.announce(ctx,id).catch(()=>{})},
     enter(){enable();opening=!samples.crowd&&!muted;play('crowd',.5,.87)},
     trophy(){play('ovation',.8,1)},
     mute(value){muted=value;if(value)stop();else enable()},
-    close(){closed=true;stop();ctx?.close().catch(()=>{})},
+    close(finishCall=false){
+      closed=true
+      const dispose=()=>{if(ctx){stop();ctx.close().catch(()=>{});ctx=null}}
+      if(finishCall)caller.drain(dispose)
+      else dispose()
+    },
     launch(speed){play('release',.82,speed/10.8)},
     land(kind,speed){
       if(muted||closed)return

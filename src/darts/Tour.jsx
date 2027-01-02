@@ -1,3 +1,4 @@
+import {finishCall} from './caller.js'
 import {levels} from './opponent.js'
 import {preview} from './preview.js'
 import {Reports,Stats} from './Stats.jsx'
@@ -75,7 +76,7 @@ function game(s){
   const r=s.run,e=schedule[s.index]
   const decider=r.score.map((n,i)=>n===r.target-1&&(!r.set||r.legs[i]===r.set-1))
   const opener=!r.legCount&&!r.match.human.count
-  return {opener,preview:opener?preview(s):null,
+  return {opener,finishes:[finishCall(r,0),finishCall(r,1)],preview:opener?preview(s):null,
     tension:decider.every(Boolean)?'Decydujący leg':decider[0]?'Grasz o mecz':decider[1]?'Rywal gra o mecz':'',
     games:r.reports?.length||0,key:[s.year,s.index,r.rounds.length,r.opponent,r.legCount].join('-'),match:r.match,playerIndex:r.opponent,player:players[r.opponent],
     event:e.art,name:e.name,stage:score(r),index:s.index,leg:r.legCount}
