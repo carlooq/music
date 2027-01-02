@@ -1,13 +1,17 @@
 import {rings,sectors} from './game.js'
+import {colors,metals,standard} from './style.js'
 import {gradient} from './board.js'
 
 // The barrel foreshortens toward the board, while the flights keep their span.
-export function dart(c,x,y,scale,angle,depth,spin,shade=false){
+export function dart(c,x,y,scale,angle,depth,spin,shade=false,style=standard){
   c.save()
   c.translate(x,y)
   c.rotate(angle)
   c.scale(scale,scale)
   const steel=gradient(c,0,-4,0,4,['#222933','#8e9ba8','#fff','#596775','#121825','#abb7c4','#424759'])
+  const [,light,mid,dark]=colors[style.color]
+  const [,base,glint,low]=metals[style.metal]
+  const barrel=gradient(c,0,-5,0,5,[low,base,glint,base,low,'#111831',base])
   function poly(points,fill){
     c.beginPath()
     for(const [u,v] of points)c.lineTo(u*depth,v)
@@ -18,29 +22,43 @@ export function dart(c,x,y,scale,angle,depth,spin,shade=false){
     poly([[l,-a],[r,-b],[r,b],[l,a]],color)
   }
   tube(0,30,.25,1.3,steel)
-  tube(27,34,1.4,3.8,steel)
-  tube(34,77,3.8,3.55,steel)
-  tube(77,83,3.55,2,steel)
-  tube(82,138,2.1,1.35,gradient(c,0,-2,0,2,['#172539','#83efff','#006eba','#041333']))
-  for(let i=35;i<77;i+=2){
-    tube(i,i+1.15,3.85,3.85,i%10===5?'#009edc':'#151c25')
-    tube(i+1,i+1.36,3.85,3.85,'#f3fbff96')
+  tube(27,34,1.4,4.6,barrel)
+  tube(34,77,4.6,4.25,barrel)
+  tube(77,83,4.25,2.4,barrel)
+  tube(82,138,2.65,1.65,gradient(c,0,-2.5,0,2.5,[dark,light,mid,dark]))
+  for(let i=35;i<77;i+=3){
+    tube(i,i+1.25,4.6,4.6,'#08101ead')
+    tube(i+1,i+1.42,4.6,4.6,glint)
   }
-  for(const a of [80,83,86,111,113])tube(a,a+1.8,2.3,2.3,steel)
+  for(const a of [38,44,68,74]){
+    tube(a,a+2.6,4.7,4.7,mid)
+    tube(a,a+.9,4.7,4.7,light)
+  }
+  for(const a of [80,83,86,111,113])tube(a,a+1.8,2.8,2.8,barrel)
   const wings=Array.from({length:4},(_,i)=>spin+i*Math.PI/2).sort((a,b)=>Math.cos(a)-Math.cos(b))
   for(const a of wings){
-    const v=Math.sin(a)*16
-    const u=Math.cos(a)*14*Math.sqrt(1-depth*depth)/depth
-    const color=gradient(c,110*depth,0,(148+u)*depth,v,['#001133','#07488c','#00b9fc','#0054a4','#071733'])
-    poly([[108,0],[129+u,v],[149+u,v*.88],[157+u*.36,v*.34],[154,0]],color)
-    poly([[113,0],[129+u,v],[132+u,v*.99],[119,0]],'#a6f5ff')
-    poly([[128,0],[144+u,v*.92],[149+u,v*.88],[137+u*.25,v*.3],[146+u*.3,v*.35]],'#e3faff')
-    poly([[109,0],[154,0],[154,.65],[109,.65]],'#89cdef')
+    const v=Math.sin(a)*19
+    const u=Math.cos(a)*16*Math.sqrt(1-depth*depth)/depth
+    const color=gradient(c,110*depth,0,(148+u)*depth,v,[dark,mid,light,mid,dark])
+    // Project the insignia with its fin so the artwork turns with the dart.
+    const fin=(coords,fill)=>poly(coords.map(([x,y])=>[x+u*y,y*v]),fill)
+    fin([[108,0],[129,1],[149,.88],[157,.34],[154,0]],color)
+    fin([[108,0],[129,1],[149,.88],[130,.91],[115,0]],light)
+    fin([[109,0],[154,0],[156,.26],[130,.27]],'#080d4c50')
+    if(style.pattern===0){
+      fin([[115,.09],[132,.6],[130,.34],[147,.82],[138,.38],[141,.4]],'#fff')
+    }else if(style.pattern===1){
+      for(const x of [120,128,136])fin([[x,.06],[x+10,.53],[x+14,.51],[x+4,.06]],'#fff')
+    }else{
+      fin([[120,.14],[133,.76],[148,.36],[137,.08]],'#fff')
+      fin([[128,.22],[134,.57],[142,.34],[136,.18]],dark)
+    }
+    poly([[109,0],[154,0],[154,.75],[109,.75]],light)
   }
   c.restore()
 }
 
-export function paintDarts(canvas,turn,aim,view){
+export function paintDarts(canvas,turn,aim,view,style=standard){
   const c=canvas.getContext('2d')
   // Render in screen space so the flights can cross the edge of the
   // magnified board and remain sharp while the camera moves.
@@ -57,9 +75,9 @@ export function paintDarts(canvas,turn,aim,view){
     if(age<500&&!view.reduce)illuminate(c,d,age,view.kind)
     const swing=view?.reduce?0:.13*Math.exp(-age/86)*Math.sin(age/16)
     c.save();c.globalAlpha=.28
-    dart(c,d.x,d.y+1,1,angle+.78,.42,spin,true)
+    dart(c,d.x,d.y+1,1,angle+.78,.42,spin,true,style)
     c.restore()
-    dart(c,d.x,d.y,1,angle+swing,depth,spin)
+    dart(c,d.x,d.y,1,angle+swing,depth,spin,false,style)
     if(age<600&&view.training){
       const x=d.x-d.errorX,y=d.y-d.errorY
       c.save()
@@ -85,19 +103,19 @@ export function paintDarts(canvas,turn,aim,view){
     const {tip:{x,y,scale},pose:{angle,depth,spin},f}=view
     if(f>.8){
       c.save();c.globalAlpha=.28*((f-.8)*5)**2
-      dart(c,x,y+1+135*(1-f),1,angle+.78,.42,spin,true)
+      dart(c,x,y+1+135*(1-f),1,angle+.78,.42,spin,true,style)
       c.restore()
     }
     if(!view.reduce&&f>.12&&f<.94){
       c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale)
       c.globalAlpha=.48*Math.sin(f*Math.PI)
       for(const side of [-1,1]){
-        c.strokeStyle=gradient(c,70*depth,0,230*depth,0,["#90edff00","#95edff","#75eaff00"])
+        c.strokeStyle=gradient(c,70*depth,0,230*depth,0,[colors[style.color][1]+'00',colors[style.color][1],colors[style.color][1]+'00'])
         c.lineWidth=.85;c.beginPath();c.moveTo(70*depth,side*3);c.lineTo(230*depth,side*11);c.stroke()
       }
       c.restore()
     }
-    dart(c,x,y,scale,angle,depth,spin)
+    dart(c,x,y,scale,angle,depth,spin,false,style)
   }else if(aim){
     c.save();c.translate(aim.x,aim.y)
     for(const [w,color] of [[3.5,'#021126'],[1.65,'#5cf5ff']]){

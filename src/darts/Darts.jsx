@@ -1,9 +1,11 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {ArrowUp,RotateCcw,Volume2,VolumeX,X,HelpCircle,ChevronDown,Target} from 'lucide-react'
+import {ArrowUp,RotateCcw,Volume2,VolumeX,X,Palette,ChevronDown,Target} from 'lucide-react'
 import {collect,record,launch,modes,fresh,turnSum,score,reaction} from './game.js'
 import {stroke,view,fineAim} from './flight.js'
 import {board} from './board.js'
 import {paintDarts,dart,loupe} from './dart.js'
+import Workshop from './Workshop.jsx'
+import {colors,restoreStyle,saveStyle} from './style.js'
 import './darts.css'
 
 import {createFeedback} from './feedback.js'
@@ -23,6 +25,7 @@ function correction({errorX:x,errorY:y}){
 }
 const center={x:0,y:0}
 export default function Darts({close}){
+  const [look,setLook]=useState(restoreStyle)
   const [g,set]=useState(()=>fresh('training'))
   const [aim,place]=useState(center),[busy,lock]=useState(false)
   const [focus,inspect]=useState(null),lens=useRef()
@@ -48,7 +51,12 @@ export default function Darts({close}){
     document.body.style.overflow='hidden'
     audio.current=createFeedback()
     board(face.current.getContext('2d'))
-    const key=e=>{if(e.key==='Escape'){e.stopPropagation();stop()}}
+    const key=e=>{
+      if(e.key!=='Escape')return
+      e.stopPropagation()
+      if(document.querySelector('.dartLab .dtCurtain'))show(false)
+      else stop()
+    }
     window.addEventListener('keydown',key,true)
     return ()=>{
       document.body.style.overflow=prev
@@ -58,16 +66,16 @@ export default function Darts({close}){
     }
   },[])
   useEffect(()=>{
-    if(!busy)paintDarts(overlay.current,g.turn,waiting?null:aim)
+    if(!busy)paintDarts(overlay.current,g.turn,waiting?null:aim,null,look)
     if(focus)loupe(lens.current,face.current,aim)
-  },[aim,g,busy,focus])
+  },[aim,g,busy,focus,look])
   useEffect(()=>{
     const c=grip.current?.getContext('2d')
     if(c){
       c.clearRect(0,0,180,360)
-      dart(c,90,8,2.1,Math.PI/2,.99,.6)
+      dart(c,90,8,2.1,Math.PI/2,.99,.6,false,look)
     }
-  },[waiting])
+  },[waiting,look])
   function down(e,kind){
     if(busy||waiting||menu||gesture.current||e.button!==0||!e.isPrimary)return
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -118,13 +126,13 @@ export default function Darts({close}){
       v.kind=kind
       v.training=g.mode==='training'
       camera.current.style.transform='translate('+v.panX/4.8+'%,'+v.panY/4.8+'%) scale('+v.zoom+')'
-      if(v.f<1)paintDarts(overlay.current,g.turn,null,v)
+      if(v.f<1)paintDarts(overlay.current,g.turn,null,v,look)
       else{
         if(!landed){
           landed=true;set(next);mark(kind)
           audio.current?.land(kind,shot.speed)
         }
-        paintDarts(overlay.current,next.turn,null,v)
+        paintDarts(overlay.current,next.turn,null,v,look)
         if(v.done){
           camera.current.style.transform=''
           mark(false);lock(false);return
@@ -137,11 +145,11 @@ export default function Darts({close}){
   const controls=kind=>({onPointerDown:e=>down(e,kind),onPointerMove:move,onPointerUp:release,onLostPointerCapture:e=>{if(gesture.current?.id===e.pointerId)cancel()},onPointerCancel:e=>{if(gesture.current?.id===e.pointerId)cancel()}})
   const goal=score(aim.x,aim.y)
   const finish=g.remaining===50?'BULL':g.remaining<=40&&g.remaining%2===0?'D'+g.remaining/2:null
-  return <div className="dartLab" role="dialog" aria-modal="true" aria-label="Hitsteriada Darts" onContextMenu={e=>e.preventDefault()}>
+  return <div className="dartLab" style={{'--glow':colors[look.color][2]+'55','--ink':colors[look.color][1]}} role="dialog" aria-modal="true" aria-label="Hitsteriada Darts" onContextMenu={e=>e.preventDefault()}>
     <div className="dtBar">
       <div className="dtBrand">HITSTERIADA <em>DARTS</em></div>
-      <button className="dtMode" disabled={busy} onClick={()=>{cancel();show(true)}}>{modes[g.mode]} <ChevronDown size={16}/></button>
-      <button aria-label="Zasady i tryby" disabled={busy} onClick={()=>{cancel();show(true)}}><HelpCircle/></button>
+      <button className="dtMode" aria-label="Zasady i tryby gry" disabled={busy} onClick={()=>{cancel();show(true)}}>{modes[g.mode]} <ChevronDown size={16}/></button>
+      <button className="dtLooks" disabled={busy} onClick={()=>{cancel();show('looks')}}><Palette/>Lotki</button>
       <button aria-label={mute?'Włącz dźwięk':'Wycisz'} onClick={()=>{audio.current?.mute(!mute);silence(!mute)}}>{mute?<VolumeX/>:<Volume2/>}</button>
       <button aria-label="Zamknij" onClick={stop}><X/></button>
     </div>
@@ -173,7 +181,12 @@ export default function Darts({close}){
         </div>}
       </div>
     </div>
-    {menu&&<div className="dtCurtain"><div className="dtMenu">
+    {menu==='looks'&&<Workshop initial={look} onCancel={()=>show(false)} onApply={value=>{
+      setLook(value)
+      warn(saveStyle(value)?'':'Zapis niedostępny')
+      show(false)
+    }}/>}
+    {menu===true&&<div className="dtCurtain"><div className="dtMenu">
       <button aria-label="Wróć" onClick={()=>show(false)}><X/></button>
       <small>Hitsteriada Darts</small><h2>Nowa rozgrywka</h2>
       <p>Dotknij tarczy i przesuń palec, żeby wycelować z lupą. Rzut zacznij na panelu z lotką.</p>

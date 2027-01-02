@@ -73,3 +73,37 @@
 @keyframes dtPop{from{transform:translateY(7px) scale(.9);opacity:.2}35%{transform:scale(1.09);opacity:1}to{transform:none}}
 @media(prefers-reduced-motion:reduce){.dtHit{animation:none}}
 @media(max-height:700px){.dtFlick span{font-size:10px}.dtFlick>div{gap:1px}}
+.dtBar .dtLooks{color:#8bf4ff;font-size:13px;font-weight:800;padding:0 6px}
+@media(max-width:415px){.dtBrand em{display:block}.dtBar{padding-inline:6px;gap:1px}.dtBar .dtMode{padding-inline:5px}}
+@media(max-width:340px){.dtLooks svg{display:none}.dtBar .dtLooks{padding-inline:2px}}
+.dtStudio{position:relative;width:min(450px,96vw);max-height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;padding:20px;border:1px solid #6f96bf66;border-radius:22px;background:linear-gradient(145deg,#172e51,#08162f 60%);box-shadow:0 16px 70px #020415bb}
+.dtStudio .dtExit{position:absolute;right:13px;top:14px}
+.dtStudio h2{margin:0 0 12px;font-size:26px;font-weight:900}
+.dtStudio canvas{display:block;width:100%;border-radius:14px;background:radial-gradient(ellipse at 75% 50%,color-mix(in srgb,var(--tint) 33%,transparent),transparent 66%),repeating-linear-gradient(120deg,#ffffff06 0 1px,transparent 1px 14px),#030b1d}
+.dtStudio fieldset{margin:15px 0 0;padding:0;min-width:0;border:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dtStudio fieldset:first-of-type{grid-template-columns:repeat(6,minmax(0,1fr))}
+.dtStudio legend{font-weight:800;font-size:14px;padding:0 0 6px}
+.dtStudio fieldset button{min-width:0;min-height:44px;background:#050e21a8;border:1px solid #7295bc59;border-radius:10px;font-size:13px;font-weight:800}
+.dtStudio button[aria-pressed=true]{border-color:var(--light);color:var(--light);background:#193151;box-shadow:inset 0 0 0 1px var(--light)}
+.dtStudio span{display:grid;place-items:center;width:min(30px,100%);aspect-ratio:1;border-radius:50%;color:#04132b}
+.dtStudio i{width:12px;height:12px;border-radius:50%}
+.dtStudio .dtApply{width:100%;margin-top:20px;background:var(--light);min-height:46px;color:#05152a;font-weight:900;border-radius:12px}
+@media(max-height:500px) and (min-width:620px){
+.dtStudio{width:min(780px,95vw);padding:12px 16px;display:grid;grid-template-columns:40% 1fr;column-gap:20px}
+.dtStudio h2,.dtStudio small,.dtStudio canvas,.dtStudio .dtApply{grid-column:1}
+.dtStudio fieldset{grid-column:2;margin:4px 0}
+.dtStudio fieldset:first-of-type{grid-row:1/3}
+.dtStudio fieldset:nth-of-type(2){grid-row:3}
+.dtStudio fieldset:last-of-type{grid-row:4}
+.dtStudio .dtExit{left:34%;right:auto;top:6px}
+}
+.dtCurtain{grid-template-rows:minmax(0,1fr)}
+.dtStudio{max-height:min(100%,94dvh)}
+.dtScore,.dtFlick,.dtCollect{border-radius:16px}
+.dtScore{border-left:1px solid #78bafa66;background:linear-gradient(130deg,#152f57,#09162f 80%)}
+.dtMain{background:radial-gradient(ellipse at 30% 0%,#248bcb,transparent 90%),linear-gradient(130deg,#154d9b,#101f49)}
+.dtMain small{color:#e2f6ff}
+.dtVisit span{border-radius:7px}
+.dtVisit span.dtFilled{background:linear-gradient(150deg,#1963a6,#143d70)}
+.dtFlick{background:radial-gradient(ellipse at 50% 95%,var(--glow),transparent 52%),linear-gradient(120deg,#13294a,#09162e);border-color:#6495cb63}
+.dtBar .dtLooks{color:var(--ink)}
