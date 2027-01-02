@@ -55,7 +55,7 @@ export function paintTitle(canvas,face,look){
   c.restore()
 }
 
-export default function Lobby({covered,face,look,close,workshop,tour,players,play,options,resume,audio}){
+export default function Lobby({covered,face,look,close,workshop,tour,shop,ranking,players,play,options,resume,audio}){
   const title=useRef(),preview=useRef()
   useEffect(()=>{
     paintTitle(title.current,face.current,look)
@@ -70,11 +70,12 @@ export default function Lobby({covered,face,look,close,workshop,tour,players,pla
       <canvas ref={title} width="1000" height="760" role="img" aria-label="Darts"/>
     </div>
     <div className="dtChoices">
-      <button className="dtStart" onClick={play}><Play fill="currentColor"/>{resume?'Wznów · '+modes[resume]:'Trening'}</button>
+      <button className="dtStart" onClick={tour}><Trophy/>Kariera <ChevronRight/></button>
       <div className="dtFuture">
-        <button className="dtPlayers" onClick={players}><UserRound/><b>Sparing</b><small>Wybierz rywala <ChevronRight/></small></button>
-        <button className="dtPlayers" onClick={tour}><Trophy/><b>Kariera</b><small>1 gracz <ChevronRight/></small></button>
+        <button className="dtPlayers" onClick={players}><UserRound/><b>Sparing</b><small>Wybierz rywala</small></button>
+        <button className="dtPlayers" onClick={play}><Play/><b>{resume?'Wznów':'Trening'}</b><small>{resume?modes[resume]:'Rzuty do celu'}</small></button>
       </div>
+      <div className="dtLinks"><button onClick={ranking}>Ranking świata</button><button onClick={shop}>Sklep H£</button></div>
       <button className="dtCustomize" onClick={workshop}>
         <canvas width="330" height="120" ref={preview}/>
         <span><b><Palette size={17}/>Moje lotki</b><span>{[colors[look.color][0],patterns[look.pattern],metals[look.metal][0]].join(' · ')}</span></span>

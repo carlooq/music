@@ -24,6 +24,10 @@ export function fresh(mode){
 export const turnSum=g=>g.turn.reduce((sum,d)=>sum+d.hit.points,0)
 export function record(g,dart){
   if(g.over||g.bust||g.turn.length===3)return g
+  if(g.doubleIn){
+    if(dart.hit.double)g={...g,doubleIn:false}
+    else dart={...dart,hit:{...dart.hit,points:0}}
+  }
   const turn=[...g.turn,dart], count=g.count+1
   const {points,double}=dart.hit
   const x01=!!Number(g.mode)

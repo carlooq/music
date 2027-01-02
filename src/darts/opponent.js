@@ -73,7 +73,7 @@ export function spread(bot,target,otherLeft){
 export function computerShot(bot,otherLeft,rng=Math.random){
   const g=bot.game
   if(!bot.active||g.over||g.bust||g.turn.length===3)return null
-  const target=targetFor(g.remaining,3-g.turn.length)
+  const target=g.doubleIn?targetFor(40,1):targetFor(g.remaining,3-g.turn.length)
   const sigma=spread(bot,target,otherLeft)
   // Sample hand error before launch. The common trajectory and board decide the hit.
   const radius=sigma*Math.sqrt(-2*Math.log(Math.max(1e-8,rng())))

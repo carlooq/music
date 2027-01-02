@@ -1,3 +1,5 @@
+import {newSeason,start,finishLeg,concede} from './season.js'
+import {schedule,entry,players} from '../../src/darts/season.js'
 import {career} from '../../src/darts/career.js'
 import {shop} from '../../src/darts/style.js'
 import {fresh,collect,record,launch} from '../../src/darts/game.js'
@@ -99,20 +101,42 @@ export function applyTour(data,input,now,rng=Math.random){
   if(data.version!==input.version)return null
   const next=structuredClone(data)
   const {week,season}=calendar(now)
-  const run=next.run
+  const s=next.circuit
+  const run=s?.run||next.run
+  const index=s?.index
   let rolls=[]
+  const endLeg=won=>s?finishLeg(s,won,rng):finishMatch(next,won,rng)
   if(input.action==='buy'){
     const item=shop.find(i=>i.pattern===input.pattern)
     if(!item||next.owned.includes(item.pattern)||next.wallet<item.price)return null
     next.wallet-=item.price
     next.owned.push(item.pattern)
-  }else if(input.action==='enter'){
+  }else if(input.action==='career'){
+    if(s||run?.match)return null
+    next.circuit=newSeason()
+    next.run=null
+  }else if(input.action==='nextYear'){
+    if(!s||s.index!==schedule.length)return null
+    const year=s.results.slice(-57)
+    s.archive.unshift({year:s.year,rank:year.at(-1).rank,titles:year.filter(r=>!r.winner).length,earned:year.reduce((a,r)=>a+r.prize,0)})
+    s.year++
+    s.index=0
+    s.last=[]
+  }else if(input.action==='start'||input.action==='skip'){
+    if(!s||run||!schedule[index]||input.index!==index)return null
+    const absent=entry(s)==='Bez kwalifikacji'
+    if(absent&&input.action==='start')return null
+    start(s,input.action==='skip',rng)
+    if(absent)s.results.at(-1).place='Brak awansu'
+  }else if(input.action==='concede'&&s?.run){
+    concede(s,rng)
+  }else if(input.action==='enter'&&!s){
     const event=events.find(e=>e.id===input.event)
     if(event?.id==='world'&&!career(data).qualified)return null
     if(!event||run?.match||data.history.some(h=>h.week===week&&h.event===event.id))return null
     next.run={event:event.id,week,season,stage:0,rounds:[]}
     round(next.run,qualifiers(rng),rng)
-  }else if(input.action==='withdraw'&&run?.match){
+  }else if(input.action==='withdraw'&&!s&&run?.match){
     run.match=null
     run.withdrawn=true
     next.history.unshift({week:run.week,season:run.season,event:run.event,stage:run.stage,prize:0,withdrawn:true})
@@ -126,20 +150,26 @@ export function applyTour(data,input,now,rng=Math.random){
       if(!f||!Number.isFinite(f.pace)||!Number.isFinite(f.slope))return null
       m.human=record(m.human,launch({x:d.x,y:d.y},f.pace,f.slope))
     }
-    if(m.human.over)finishMatch(next,true,rng)
+    if(m.human.over)endLeg(true)
     else{
       if(!m.human.bust&&m.human.turn.length!==3)return null
       m.human=collect(m.human)
-      const bot={...profile(run.rounds.at(-1).bracket[1]),game:m.computer,form:m.form,active:true}
+      const bot={...profile(s?players[run.opponent]:run.rounds.at(-1).bracket[1]),game:m.computer,form:m.form,active:true}
       while(!bot.game.over&&!bot.game.bust&&bot.game.turn.length<3){
         const values=Array.from({length:4},rng)
         rolls.push([...values])
         bot.game=record(bot.game,computerShot(bot,m.human.remaining,()=>values.shift()))
       }
-      if(bot.game.over)finishMatch(next,false,rng)
+      if(bot.game.over)endLeg(false)
       else m.computer=collect(bot.game)
     }
   }else return null
+  if(s&&s.index===index+1){
+    const prize=s.results.at(-1).prize
+    next.wallet+=prize
+    next.total+=prize
+    next.seasons[season]=(next.seasons[season]||0)+prize
+  }
   next.version++
   return {data:next,rolls}
 }
