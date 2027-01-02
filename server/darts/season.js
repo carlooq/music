@@ -1,3 +1,4 @@
+import {combine,line} from '../../src/darts/stats.js'
 import {players,schedule,standings,entrants,roundName} from '../../src/darts/season.js'
 import {profile,computerShot} from '../../src/darts/opponent.js'
 import {fresh,collect,record} from '../../src/darts/game.js'
@@ -42,6 +43,7 @@ function leg(run,rng){
  }
 }
 function begin(run,id,rng){
+ run.acc=[]
  run.opponent=id
  run.score=[0,0]
  run.legs=[0,0]
@@ -116,7 +118,7 @@ function groups(run,rng){
 function finish(s,r,e,winner,second){
  pay(r,winner,e.prizes.at(-1))
  const before=standings(s)
- const row={i:s.index,winner,second,pay:r.pay,prize:r.prize||0,place:winner===0?'Mistrz':r.place}
+ const row={reports:r.reports||[],i:s.index,winner,second,pay:r.pay,prize:r.prize||0,place:winner===0?'Mistrz':r.place}
  s.results.push(row)
  if(s.results.length>114)s.results.shift()
  s.index++
@@ -179,12 +181,17 @@ export function start(s,skip,rng=Math.random){
 }
 export function finishLeg(s,won,rng){
  const r=s.run,k=won?0:1
+ r.acc=[r.match.human,r.match.computer].map((game,i)=>combine(r.acc?.[i],line(game)))
  r.legCount++
  if(++r.legs[k]>=(r.set||1)){
    r.score[k]++
    r.legs=[0,0]
  }
  if(r.score[k]<r.target){leg(r,rng);return}
+ if(r.acc.some(a=>a.darts)){
+   r.reports??=[]
+   r.reports.push({id:r.opponent,title:r.title,score:r.score,pair:r.acc})
+ }
  result(r,0,r.opponent,r.score)
  progress(s,rng)
 }

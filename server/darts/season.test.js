@@ -91,6 +91,12 @@ test('Server visits continue between legs, preserve purchases, pay exactly once'
    act('visit',darts)
  }
  assert.equal(d.circuit.index,2)
+ const reports=d.circuit.results.at(-1).reports
+ assert.equal(reports.length,7)
+ assert.deepEqual(reports.at(-1).score,[8,0])
+ assert.equal(reports.at(-1).pair[0].outs,8)
+ assert.equal(reports.at(-1).pair[0].points,501*8)
+ assert.ok(reports.at(-1).pair[1].darts>0)
  assert.equal(d.wallet,15100)
  assert.deepEqual(d.owned,[5])
  assert.equal(d.total,15000)

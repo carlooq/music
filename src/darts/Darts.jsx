@@ -1,3 +1,6 @@
+import Online from './Online.jsx'
+import {Stats} from './Stats.jsx'
+import {line} from './stats.js'
 import React,{useLayoutEffect,useEffect,useRef,useState} from 'react'
 import {ArrowUp,RotateCcw,Volume2,VolumeX,X,Home,Palette,ChevronDown,Target} from 'lucide-react'
 import {collect,record,launch,modes,fresh,score,reaction} from './game.js'
@@ -30,6 +33,10 @@ function correction({errorX:x,errorY:y}){
   return y>0?'Trochę szybciej':'Trochę wolniej'
 }
 const center={x:0,y:0}
+export function GuestDarts({close}){
+  return <div className="dartLab"><Online guest back={close} renderMatch={session=><Darts key={session.key} competition={session} close={close}/>}/></div>
+}
+
 export default function Darts({close,competition=null}){
   const inputs=useRef([]),rolls=useRef([])
   const [sync,status]=useState('')
@@ -102,7 +109,7 @@ export default function Darts({close,competition=null}){
   useEffect(()=>{
     const key=e=>{
       if(e.key!=='Escape'||sync==='saving')return
-      if(['tour','shop','ranking'].includes(menu)){if(!document.querySelector('.dartLab .dartLab'))show(false);return}
+      if(['tour','shop','ranking','online'].includes(menu)){if(!document.querySelector('.dartLab .dartLab'))show(false);return}
       e.stopPropagation()
       if(menu)show(false)
       else if(home)stop()
@@ -239,7 +246,7 @@ export default function Darts({close,competition=null}){
       <div className="dtScore" aria-live="polite">
         {bot?<div className="dtDuel">
           <div className={!cpu?'active':''}><small>Ty</small><b>{human.remaining}</b></div>
-          <div className={cpu?'active':''}><small>{bot.player.name.split(' ').slice(1).join(' ')}</small><b>{bot.game.remaining}</b></div>
+          <div className={cpu?'active':''}><small>{competition?.online?bot.player.name:bot.player.name.split(' ').slice(1).join(' ')}</small><b>{bot.game.remaining}</b></div>
         </div>:<div className="dtMain"><small>{label}</small><b key={value}>{value}</b></div>}
         <div className="dtVisit">
           <div><small>{bot?(cpu?'Rywal':'Twój ruch'):last&&g.mode==='training'?'Od celu '+Math.round(Math.hypot(last.errorX,last.errorY))+' mm':g.mode==='high'?'Suma '+g.total:'Runda '+(Math.floor((g.count-g.turn.length)/3)+1)}</small><strong>{g.bust?'0 pkt':'Seria +'+visit}</strong></div>
@@ -256,10 +263,11 @@ export default function Darts({close,competition=null}){
           {bot&&g.over?<small>Średnia na 3 lotki · Ty {(human.total*3/human.count).toFixed(1)} · Rywal {bot.game.count?(bot.game.total*3/bot.game.count).toFixed(1):'–'}</small>:<small>Najlepsza seria {g.best} · Średnia na 3 lotki {(g.total*3/g.count).toFixed(1)}</small>}
           {competition?<button disabled={busy||(!cpu&&(!sync||sync==='saving'))} onClick={()=>{
             if(sync==='error')submitVisit()
+            else if(competition.online)close()
             else if(g.over&&competition.nextLeg)competition.nextLeg()
             else if(g.over||sync==='conflict')close()
             else advance()
-          }}>{sync==='error'?'Ponów zapis':sync==='conflict'?'Odśwież drabinkę':sync==='saving'?'Zapisywanie…':g.over?(competition.nextLeg?'Następny leg':'Wynik meczu'):'Ruch rywala'}</button>:
+          }}>{sync==='error'?'Ponów zapis':sync==='conflict'?(competition.online?'Wróć do pokoju':'Odśwież drabinkę'):sync==='saving'?'Zapisywanie…':g.over?(competition.nextLeg?'Następny leg':'Wynik meczu'):'Ruch rywala'}</button>:
           <button disabled={busy} onClick={()=>g.over?reset(g.mode,bot?.player):advance()}><RotateCcw size={17}/>{g.over?(bot?'Rewanż':'Zagraj ponownie'):bot?'Ruch rywala':'Zbierz lotki'}</button>}
         </div>:<div className="dtFlick" {...controls('throw')}>
           <div><small><Target size={15}/> {g.doubleIn?'Zacznij od dubla':'Cel · '+goal.label}</small><b>{focus?'Dostosuj cel':'Dotknij tarczy'}</b><span>{x01&&finish?'Zakończ na '+finish:'Przytrzymaj dla lupy'}</span></div>
@@ -281,8 +289,15 @@ export default function Darts({close,competition=null}){
     {home&&<Lobby covered={!!menu} face={face} look={look} close={stop} audio={soundButton}
       resume={(g.count||g.mode!=='training')&&!g.over?g.mode:null}
       play={()=>{if(g.over)reset('training');else setHome(false)}}
-      tour={()=>show('tour')} shop={()=>show('shop')} ranking={()=>show('ranking')} players={()=>show('players')} workshop={()=>show('looks')} options={()=>show(true)}/>}
+      online={()=>show('online')} tour={()=>show('tour')} shop={()=>show('shop')} ranking={()=>show('ranking')} players={()=>show('players')} workshop={()=>show('looks')} options={()=>show(true)}/>}
     {['tour','shop','ranking'].includes(menu)&&<Tour initialTab={menu} look={look} equip={s=>{setLook(s);saveStyle(s)}} back={()=>show(false)} renderMatch={session=><Darts key={session.key} competition={{...session,muted:mute}} close={session.leave}/>}/>}
+    {menu==='online'&&<Online back={()=>show(false)} renderMatch={session=><Darts key={session.key} competition={{...session,muted:mute}} close={session.leave}/>}/>}
+    {!competition&&bot&&g.over&&!busy&&!home&&<div className="dtCurtain dtCircuit"><section className="dtTour dtRoom"><article><section>
+      <h2>{cpu?'Wygrywa '+bot.player.name:'Wygrywasz!'}</h2>
+      <Stats pair={[line(human),line(bot.game)]} names={['Ty',bot.player.name]}/>
+      <button className="dtEnter" onClick={()=>reset(g.mode,bot.player)}>Rewanż</button>
+      <button onClick={returnHome}>Menu główne</button>
+    </section></article></section></div>}
     {menu==='players'&&<Roster ongoing={(human.count>0||!!bot)&&!g.over} start={reset} back={()=>show(false)}/>}
     {menu==='looks'&&<Workshop initial={look} onCancel={()=>show(false)} onApply={value=>{
       setLook(value)

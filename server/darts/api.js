@@ -1,6 +1,8 @@
+import {online} from './online.js'
 import {applyTour,calendar,initial,events} from './tour.js'
 
 export async function tourRequest({database,headers,uid,keys,input,send,now}){
+  if(input.online===true)return online({database,headers,uid,keys,input,send,now})
   const field=keys?'dartsTourV1':'dartsPracticeV1'
   const owner=id=>'darts/v1/'+id
   function read(doc,id){

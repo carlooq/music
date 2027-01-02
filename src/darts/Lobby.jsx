@@ -55,7 +55,7 @@ export function paintTitle(canvas,face,look){
   c.restore()
 }
 
-export default function Lobby({covered,face,look,close,workshop,tour,shop,ranking,players,play,options,resume,audio}){
+export default function Lobby({covered,face,look,close,workshop,tour,online,shop,ranking,players,play,options,resume,audio}){
   const title=useRef(),preview=useRef()
   useEffect(()=>{
     paintTitle(title.current,face.current,look)
@@ -81,7 +81,7 @@ export default function Lobby({covered,face,look,close,workshop,tour,shop,rankin
         <span><b><Palette size={17}/>Moje lotki</b><span>{[colors[look.color][0],patterns[look.pattern],metals[look.metal][0]].join(' · ')}</span></span>
         <ChevronRight/>
       </button>
-      <div className="dtExtra"><button className="dtRules" onClick={options}>Zasady <ChevronRight size={16}/></button><span>Online · wkrótce</span></div>
+      <div className="dtExtra"><button className="dtRules" onClick={options}>Zasady <ChevronRight size={16}/></button><button className="dtOnline" onClick={online}>Online · 1 na 1 <ChevronRight size={16}/></button></div>
     </div>
   </section>
 }

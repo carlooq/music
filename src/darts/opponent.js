@@ -79,5 +79,7 @@ export function computerShot(bot,otherLeft,rng=Math.random){
   const radius=sigma*Math.sqrt(-2*Math.log(Math.max(1e-8,rng())))
   const angle=rng()*Math.PI*2
   const aim={x:target.x+radius*Math.cos(angle),y:target.y+radius*Math.sin(angle)}
-  return launch(aim,.96*Math.exp((rng()-.5)*.19),(rng()-.5)*.065)
+  const shot=launch(aim,.96*Math.exp((rng()-.5)*.19),(rng()-.5)*.065)
+  shot.target={points:target.points,double:target.factor===2}
+  return shot
 }

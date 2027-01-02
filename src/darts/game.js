@@ -1,3 +1,4 @@
+import {tally} from './stats.js'
 import {trajectory} from './flight.js'
 // Millimetres on the board, positive Y down. Shared by artwork and scoring.
 export const sectors=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5]
@@ -15,7 +16,7 @@ export function score(x,y){
 
 export function launch(aim,pace,slope){
   const shot=trajectory(aim,pace,slope)
-  return {...shot,hit:score(shot.x,shot.y)}
+  return {...shot,target:score(aim.x,aim.y),hit:score(shot.x,shot.y)}
 }
 export const modes={training:'Trening',high:'15 lotek',301:'301',501:'501'}
 export function fresh(mode){
@@ -36,7 +37,8 @@ export function record(g,dart){
   const over=x01?left===0&&!bust:g.mode==='high'&&count===15
   const total=bust?g.total-turnSum(g):g.total+points
   const best=!bust&&(over||turn.length===3)?Math.max(g.best,turnSum({turn})):g.best
-  return {...g,turn,count,bust,over,total,best,remaining:x01?Number(g.mode)-total:0}
+  const stats=x01?tally(g,dart,over,bust,turnSum({turn}),turn.length===3||over):g.stats
+  return {...g,stats,turn,count,bust,over,total,best,remaining:x01?Number(g.mode)-total:0}
 }
 export function collect(g){
   return !g.over&&(g.bust||g.turn.length===3)?{...g,bust:false,turn:[]}:g

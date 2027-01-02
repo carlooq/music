@@ -25,8 +25,14 @@ export function dart(c,x,y,scale,angle,depth,spin,shade=false,style=standard){
   tube(27,34,1.4,4.6,barrel)
   tube(34,77,4.6,4.25,barrel)
   tube(77,83,4.25,2.4,barrel)
-  tube(82,138,2.65,1.65,gradient(c,0,-2.5,0,2.5,[dark,light,mid,dark]))
+  const [,hi,accent,lo]=colors[style.shaft??style.color]
+  tube(82,138,2.65,1.65,gradient(c,0,-2.5,0,2.5,[lo,hi,accent,lo]))
   for(let i=35;i<77;i+=3){
+    if(style.grip===1&&i>44&&i<66)continue
+    if(style.grip===2){
+      poly([[i,-4.5],[i+1.4,-4.5],[i+5,4.3],[i+3.6,4.3]],low)
+      continue
+    }
     tube(i,i+1.25,4.6,4.6,'#08101ead')
     tube(i+1,i+1.42,4.6,4.6,glint)
   }
@@ -37,15 +43,33 @@ export function dart(c,x,y,scale,angle,depth,spin,shade=false,style=standard){
   for(const a of [80,83,86,111,113])tube(a,a+1.8,2.8,2.8,barrel)
   const wings=Array.from({length:4},(_,i)=>spin+i*Math.PI/2).sort((a,b)=>Math.cos(a)-Math.cos(b))
   for(const a of wings){
-    const v=Math.sin(a)*19
+    const v=Math.sin(a)*(style.shape===1?12:19)
     const u=Math.cos(a)*16*Math.sqrt(1-depth*depth)/depth
     const color=gradient(c,110*depth,0,(148+u)*depth,v,[dark,mid,light,mid,dark])
     // Project the insignia with its fin so the artwork turns with the dart.
     const fin=(coords,fill)=>poly(coords.map(([x,y])=>[x+u*y,y*v]),fill)
-    fin([[108,0],[129,1],[149,.88],[157,.34],[154,0]],color)
+    const outline=style.shape===2?[[108,0],[136,1.08],[157,.24],[150,0]]:[[108,0],[129,1],[149,.88],[157,.34],[154,0]]
+    fin(outline,color)
+    c.save()
+    c.clip()
     fin([[108,0],[129,1],[149,.88],[130,.91],[115,0]],light)
     fin([[109,0],[154,0],[156,.26],[130,.27]],'#080d4c50')
-    if(style.pattern===0){
+    if(style.pattern===6){
+      for(let j=0;j<4;j++)for(let k=0;k<6;k++){
+        if((j+k)%2)continue
+        const x=118+5*k,y=j*.22
+        fin([[x,y],[x+5,y],[x+5,y+.22],[x,y+.22]],'#fff')
+      }
+    }else if(style.pattern===7){
+      for(const h of [.07,.26])fin([[115,h],[128,h+.34],[136,h+.14],[151,h+.5],[136,h+.28],[128,h+.48]],'#fff')
+    }else if(style.pattern===8){
+      for(const [x,y] of [[124,.3],[134,.57],[144,.36]])fin([[x-5,y],[x-1,y+.06],[x,y+.24],[x+1,y+.06],[x+5,y],[x+1,y-.06],[x,y-.24],[x-1,y-.06]],'#fff6a6')
+    }else if(style.pattern===9){
+      for(const f of [-1,1])fin([[134,.42],[134+f*10,.42+f*.08],[134+f*6,.42+f*.33],[134+f*12,.42+f*.32]],'#fff')
+    }else if(style.pattern===10){
+      fin([[119,.12],[129,.6],[129,.24],[140,.84],[137,.4],[148,.62],[143,.07]],'#ff6c24')
+      fin([[126,.09],[135,.51],[134,.2],[140,.34],[139,.09]],'#ffef88')
+    }else if(style.pattern===0){
       fin([[115,.09],[132,.6],[130,.34],[147,.82],[138,.38],[141,.4]],'#fff')
     }else if(style.pattern===1){
       for(const x of [120,128,136])fin([[x,.06],[x+10,.53],[x+14,.51],[x+4,.06]],'#fff')
@@ -64,6 +88,7 @@ export function dart(c,x,y,scale,angle,depth,spin,shade=false,style=standard){
       fin([[120,.14],[133,.76],[148,.36],[137,.08]],'#fff')
       fin([[128,.22],[134,.57],[142,.34],[136,.18]],dark)
     }
+    c.restore()
     poly([[109,0],[154,0],[154,.75],[109,.75]],light)
   }
   c.restore()

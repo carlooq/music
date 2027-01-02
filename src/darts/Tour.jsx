@@ -1,3 +1,4 @@
+import {Reports,Stats} from './Stats.jsx'
 import React,{useEffect,useState} from 'react'
 import {X,Trophy,ChevronRight} from 'lucide-react'
 import {shop,patterns} from './style.js'
@@ -58,19 +59,20 @@ function Calendar({s,home}){
       <div className="dtPay">Zwycięzca<b>{cash(e.prizes.at(-1))}</b></div>
       {row?<><p>Finał · {player(row.winner)} – {player(row.second)}</p>
         <div className="dtPay">Twoja nagroda · #{row.rank}<b>{cash(row.prize)}</b></div>
-        <details><summary>Wypłaty</summary>{row.pay.map((v,j)=>j%2?null:<div className="dtPay" key={j}>{player(v)}<b>{cash(row.pay[j+1])}</b></div>)}</details></>:i===s.index&&<button className="dtEnter" onClick={home}>Przejdź do zawodów</button>}
+        <Reports reports={row.reports}/><details><summary>Wypłaty</summary>{row.pay.map((v,j)=>j%2?null:<div className="dtPay" key={j}>{player(v)}<b>{cash(row.pay[j+1])}</b></div>)}</details></>:i===s.index&&<button className="dtEnter" onClick={home}>Przejdź do zawodów</button>}
     </details>
   })}</>
 }
 function game(s){
   const r=s.run,e=schedule[s.index]
-  return {key:[s.year,s.index,r.rounds.length,r.opponent,r.legCount].join('-'),match:r.match,playerIndex:r.opponent,player:players[r.opponent],
+  return {games:r.reports?.length||0,key:[s.year,s.index,r.rounds.length,r.opponent,r.legCount].join('-'),match:r.match,playerIndex:r.opponent,player:players[r.opponent],
     event:e.art,name:e.name,stage:score(r),index:s.index,leg:r.legCount}
 }
 
 export default function Tour({back,renderMatch,look,equip,initialTab='tour'}){
   const [state,set]=useState(null),[pending,wait]=useState(true),[error,fail]=useState('')
   const [tab,select]=useState(initialTab),[session,play]=useState(null)
+  const [report,showReport]=useState(null)
   const [confirm,ask]=useState(false)
   const [leaders,rank]=useState(null),[all,history]=useState(false)
   const data=state?.data,s=data?.circuit,run=s?.run,e=s&&schedule[s.index]
@@ -103,9 +105,18 @@ export default function Tour({back,renderMatch,look,equip,initialTab='tour'}){
         set(response)
         return response.rolls
       },
-      leave(){play(null);send('load')}
+      leave(){
+        const reports=ended?last?.reports:run?.reports
+        if(reports?.length>session.games)showReport(reports.at(-1))
+        play(null);send('load')
+      }
     })
   }
+  if(report)return <div className="dtCurtain dtCircuit"><section className="dtTour"><article>
+    <section><small>{report.title} · Wynik meczu</small><h2>{report.score.join(' – ')}</h2>
+    <Stats pair={report.pair} names={['Ty',player(report.id)]}/>
+    <button className="dtEnter" onClick={()=>showReport(null)}>Dalej</button></section>
+  </article></section></div>
   const previous=run?.rounds.flatMap(r=>r.games).filter(([a,b])=>!a||!b).at(-1)
   const access=e&&!run?entry(s):''
   const absent=access==='Bez kwalifikacji'
@@ -151,7 +162,7 @@ export default function Tour({back,renderMatch,look,equip,initialTab='tour'}){
               <><p>Rywalizacja potoczy się bez Ciebie. Nie można wrócić do tego turnieju.</p>
               <button onClick={()=>send(run?'concede':'skip')}>Potwierdź</button> <button onClick={()=>ask(false)}>Anuluj</button></>}
             {previous&&<div className="dtPay"><span>Ostatni mecz · {player(previous[0]||previous[1])}</span><b>{previous[0]?previous[3]:previous[2]} – {previous[0]?previous[2]:previous[3]}</b></div>}
-            <Draw rounds={run?.rounds}/>
+            <Reports reports={run?.reports}/><Draw rounds={run?.rounds}/>
             <details><summary>Nagrody i format</summary><p>{e.rule}</p>
             {e.prizes.map((n,i)=><div className="dtPay" key={i}>{i===e.targets.length?'Mistrz':e.type==='uk'&&i<3?roundName(160-i*32):e.type==='slam'&&i===0?'3. w grupie':roundName(i===0?e.size:2**(e.targets.length-i))}<b>{cash(n)}</b></div>)}
             {e.type==='slam'&&<p>2. w grupie · 12 500 H£</p>}
@@ -163,13 +174,15 @@ export default function Tour({back,renderMatch,look,equip,initialTab='tour'}){
           {s.index<56&&<button className="dtUpcoming" onClick={()=>select('calendar')}><span>Dalej · {day(schedule[s.index+1])}</span><b>{schedule[s.index+1].name}</b><ChevronRight size={16}/></button>}
           {last&&<section className="dtRecent"><small>Ostatni turniej · {schedule[last.i].name}</small>
             <h2>🏆 {player(last.winner)}</h2><div className="dtPay">{last.place}<b>+{cash(last.prize)}</b></div>
-            <Draw rounds={s.last}/></section>}
+            <Reports reports={last.reports}/><Draw rounds={s.last}/></section>}
           <p>Po każdym turnieju rywale otrzymują nagrody. Pominięcie zawodów też zmienia ranking. Postęp zapisuje się po pełnej serii lotek.</p>
         </>}
         {tab==='history'&&<>
           <h2>Wygrane łącznie · {cash(data.total)}</h2>
-          {s?.archive.map(a=><div key={a.year} className="dtPay">Sezon {a.year} · #{a.rank} · 🏆 {a.titles}<b>{cash(a.earned)}</b></div>)}
-          {year.slice().reverse().map(r=><section key={r.i}><small>{schedule[r.i].name} · #{r.rank}</small><div className="dtPay">{r.place}<b>{cash(r.prize)}</b></div></section>)}
+          {s?.archive.map(a=><details key={a.year}><summary>Sezon {a.year} · #{a.rank} · 🏆 {a.titles} · {cash(a.earned)}</summary>
+            {a.year===s.year-1?s.results.slice(57-s.index,114-s.index).filter(r=>r.reports?.length).map(r=><section key={r.i}><small>{schedule[r.i].name}</small><Reports reports={r.reports}/></section>):<p>Starsze sezony zachowują tylko podsumowanie.</p>}
+          </details>)}
+          {year.slice().reverse().map(r=><section key={r.i}><small>{schedule[r.i].name} · #{r.rank}</small><div className="dtPay">{r.place}<b>{cash(r.prize)}</b></div><Reports reports={r.reports}/></section>)}
           {data.history.map((h,i)=><section key={i}><small>{h.week} · {name(h.event)}</small><div className="dtPay">{h.withdrawn?'Rezygnacja':stages[h.stage]}<b>{cash(h.prize)}</b></div></section>)}
           <button onClick={()=>send('top')}>Porównaj wygrane graczy Hitsteriady</button>
           {leaders&&<>

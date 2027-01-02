@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react'
 import {Check,X} from 'lucide-react'
 import {tourRequest} from './Tour.jsx'
 import {dart} from './dart.js'
-import {colors,metals,patterns} from './style.js'
+import {colors,metals,patterns,shop,grips,shapes} from './style.js'
 
 export default function Workshop({initial,onCancel,onApply}){
   const [look,setLook]=useState(initial)
@@ -19,7 +19,7 @@ export default function Workshop({initial,onCancel,onApply}){
     dart(c,48,162,5,-.085,.99,.54,false,look)
   },[look])
   function option(field,i){
-    return {'aria-pressed':look[field]===i,onClick:()=>setLook({...look,[field]:i})}
+    return {'aria-pressed':(look[field]??(field==='shaft'?look.color:0))===i,onClick:()=>setLook({...look,[field]:i})}
   }
   return <div className="dtCurtain">
     <section className="dtStudio" role="dialog" aria-modal="true" aria-label="Moje lotki" style={{'--light':light,'--tint':mid}}>
@@ -33,13 +33,20 @@ export default function Workshop({initial,onCancel,onApply}){
         </button>)}
       </fieldset>
       <fieldset><legend>Wzór piórek</legend>
-        {patterns.map((name,i)=>(i<3||owned.includes(i)||initial.pattern===i)&&<button key={name} {...option('pattern',i)}>{name}</button>)}
+        {patterns.map((name,i)=>(!shop.some(p=>p.pattern===i)||owned.includes(i)||initial.pattern===i)&&<button key={name} {...option('pattern',i)}>{name}</button>)}
       </fieldset>
       <fieldset><legend>Korpus</legend>
         {metals.map(([name,base,hi,lo],i)=><button key={name} {...option('metal',i)}>
           <i style={{background:'linear-gradient(125deg,'+base+','+hi+','+lo+')'}}/>{name}
         </button>)}
       </fieldset>
+      <fieldset className="dtShaft"><legend>Trzonek · {colors[look.shaft??look.color][0]}</legend>
+        {colors.map(([name,hi,base,lo],i)=><button key={name} {...option('shaft',i)} aria-label={name}>
+          <span style={{background:'linear-gradient(145deg,'+hi+','+base+' 55%,'+lo+')'}}>{(look.shaft??look.color)===i&&<Check size={18}/>}</span>
+        </button>)}
+      </fieldset>
+      <fieldset><legend>Profil piórek</legend>{shapes.map((name,i)=><button key={name} {...option('shape',i)}>{name}</button>)}</fieldset>
+      <fieldset><legend>Chwyt</legend>{grips.map((name,i)=><button key={name} {...option('grip',i)}>{name}</button>)}</fieldset>
       <button className="dtApply" onClick={()=>onApply(look)}><Check size={18}/>Zastosuj</button>
     </section>
   </div>

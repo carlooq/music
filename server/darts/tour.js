@@ -2,8 +2,8 @@ import {newSeason,start,finishLeg,concede} from './season.js'
 import {schedule,entry,players} from '../../src/darts/season.js'
 import {career} from '../../src/darts/career.js'
 import {shop} from '../../src/darts/style.js'
-import {fresh,collect,record,launch} from '../../src/darts/game.js'
-import {stroke} from '../../src/darts/flight.js'
+import {fresh,collect,record} from '../../src/darts/game.js'
+import {visit} from './visit.js'
 import {startOpponent,computerShot,profile} from '../../src/darts/opponent.js'
 import {roster} from '../../src/darts/roster.js'
 
@@ -142,14 +142,9 @@ export function applyTour(data,input,now,rng=Math.random){
     next.history.unshift({week:run.week,season:run.season,event:run.event,stage:run.stage,prize:0,withdrawn:true})
   }else if(input.action==='visit'&&run?.match){
     const m=run.match
-    if(!Array.isArray(input.darts)||!input.darts.length||input.darts.length>3)return null
-    for(const d of input.darts){
-      if(m.human.bust||m.human.over||!Number.isFinite(d?.x)||!Number.isFinite(d?.y)||Math.hypot(d.x,d.y)>198.001)return null
-      if(!Array.isArray(d.samples)||d.samples.length>2048||!d.samples.every((p,i)=>Number.isFinite(p?.t)&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(!i||p.t>=d.samples[i-1].t)))return null
-      const f=stroke(d.samples)
-      if(!f||!Number.isFinite(f.pace)||!Number.isFinite(f.slope))return null
-      m.human=record(m.human,launch({x:d.x,y:d.y},f.pace,f.slope))
-    }
+    const game=visit(m.human,input.darts)
+    if(!game)return null
+    m.human=game
     if(m.human.over)endLeg(true)
     else{
       if(!m.human.bust&&m.human.turn.length!==3)return null
@@ -160,8 +155,8 @@ export function applyTour(data,input,now,rng=Math.random){
         rolls.push([...values])
         bot.game=record(bot.game,computerShot(bot,m.human.remaining,()=>values.shift()))
       }
+      m.computer=collect(bot.game)
       if(bot.game.over)endLeg(false)
-      else m.computer=collect(bot.game)
     }
   }else return null
   if(s&&s.index===index+1){
